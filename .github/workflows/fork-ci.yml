@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Generate the Xcode project
-        run: brew install --quiet xcodegen && cd ios && xcodegen generate
+        run: bash ios/scripts/fork_xcodegen.sh
       - name: Build for iPhone
         working-directory: ios
         run: |
@@ -78,7 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Generate the Xcode project
-        run: brew install --quiet xcodegen && cd ios && xcodegen generate
+        run: bash ios/scripts/fork_xcodegen.sh
       - name: Pick and boot a simulator
         run: |
           set -euo pipefail
