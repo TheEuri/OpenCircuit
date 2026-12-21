@@ -1,0 +1,5 @@
+# name | appearance | text size | language | launch arguments
+base-hoje       | light | large | pt-BR | -OCDemoData YES
+base-hoje-dark  | dark  | large | pt-BR | -OCDemoData YES
+base-setup      | light | large | pt-BR | -OCDemoData YES -OCDemoScreen helio-setup
+base-sono-score | light | large | pt-BR | -OCDemoData YES -OCDemoScreen sleep-score
