@@ -20,7 +20,7 @@ env:
 jobs:
   kit:
     name: Kit tests
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -36,7 +36,7 @@ jobs:
 
   ipa:
     name: Unsigned IPA
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -73,7 +73,11 @@ jobs:
 
   simulator:
     name: App tests and screenshots
-    runs-on: macos-26-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -101,7 +105,7 @@ jobs:
         run: bash ios/scripts/fork_screens.sh "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
       - if: always() && hashFiles('ios/scripts/fork_screens.sh') != ''
         uses: actions/upload-artifact@v4
-        with: { name: screens, path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
+        with: { name: 'screens-${{ matrix.os }}', path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
       - name: App tests
         working-directory: ios
         run: |
@@ -111,4 +115,4 @@ jobs:
             test-without-building 2>&1 | tee "$RUNNER_TEMP/sim-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
       - if: failure()
         uses: actions/upload-artifact@v4
-        with: { name: sim-logs, path: '${{ runner.temp }}/sim-*.log', retention-days: 3 }
+        with: { name: 'sim-logs-${{ matrix.os }}', path: '${{ runner.temp }}/sim-*.log', retention-days: 3 }
