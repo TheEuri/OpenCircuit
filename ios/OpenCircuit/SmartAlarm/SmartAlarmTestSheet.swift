@@ -376,6 +376,10 @@ private struct SmartAlarmTestOutcome: View {
                     VStack(alignment: .leading, spacing: 12) {
                         card(String(localized: "Turn the iPhone up"), phoneAdvice)
                         SmartAlarmCapsuleButton(title: playTitle, action: play).disabled(playsAt != nil)
+                        if playsAt != nil {
+                            // On an iPhone in use iOS shows it without the full sound.
+                            Text("Lock the iPhone now").font(.subheadline.weight(.semibold))
+                        }
                         SmartAlarmCapsuleButton(title: String(localized: "Open Settings"), action: openSettings)
                     }
                 }

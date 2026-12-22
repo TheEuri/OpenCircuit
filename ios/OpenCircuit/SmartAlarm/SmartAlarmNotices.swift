@@ -123,16 +123,27 @@ final class SmartAlarmNotices {
     }
 
     private let center: any SmartAlarmNoticeCenter
+    /// As last read; nil before the first look.
+    private(set) var permission: SmartAlarmPhonePermission?
     /// What iOS was given last, so that asking for the same again costs nothing.
     private var planned: [String: Planned]?
     private var worker: Task<Void, Never>?
 
     init(center: any SmartAlarmNoticeCenter) { self.center = center }
 
-    func permission() async -> SmartAlarmPhonePermission { await center.permission() }
+    /// Reads the permission again.
+    /// - Returns: iOS threw away what it was given while it said no, so everything has to be planned anew.
+    func check() async -> Bool {
+        let before = permission, answer = await center.permission()
+        permission = answer
+        guard answer == .allowed, let before, before != .allowed else { return false }
+        planned = nil
+        return true
+    }
 
     func askPermission() async -> SmartAlarmPhonePermission {
         let answer = await center.askPermission()
+        permission = answer
         planned = nil   // what was refused before can be added now
         return answer
     }
@@ -180,11 +191,8 @@ final class SmartAlarmSystemNotices: SmartAlarmNoticeCenter {
     private var center: UNUserNotificationCenter { .current() }
 
     func permission() async -> SmartAlarmPhonePermission {
-        switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined: return .notAsked
-        case .denied: return .denied
-        default: return .allowed
-        }
+        let settings = await center.notificationSettings()
+        return .init(settings.authorizationStatus, isEnough: settings.alertSetting == .enabled || settings.lockScreenSetting == .enabled)
     }
 
     func askPermission() async -> SmartAlarmPhonePermission {

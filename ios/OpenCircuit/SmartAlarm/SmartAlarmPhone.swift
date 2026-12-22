@@ -15,6 +15,16 @@ enum SmartAlarmPhonePermission: Equatable, Sendable {
     case notAsked
     case allowed
     case denied
+
+    init(_ status: UNAuthorizationStatus, isEnough: Bool) {
+        switch status {
+        // Provisional: iOS delivers them quietly, without a sound and only in the list, and still asks when told to.
+        case .notDetermined, .provisional: self = .notAsked
+        case .authorized, .ephemeral: self = isEnough ? .allowed : .denied
+        case .denied: self = .denied
+        @unknown default: self = .denied
+        }
+    }
 }
 
 /// What can sound an alarm on this iPhone at a set time with no app running: iOS's own alarms from iOS 26
@@ -271,12 +281,12 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
         try? manager.cancel(id: id)
     }
 
-    private static func schedule(_ when: SmartWakePhoneAlarm.When) -> Alarm.Schedule {
+    static func schedule(_ when: SmartWakePhoneAlarm.When, at now: Date = Date()) -> Alarm.Schedule {
         switch when {
         case .once(let date):
             // Tomorrow morning's follows the iPhone into another time zone, as the weekly ones do. A date further off
             // can't be said like that, and one only minutes away was reported to land on the next day.
-            let ahead = date.timeIntervalSinceNow, at = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
+            let ahead = date.timeIntervalSince(now), at = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
             guard ahead > 600, ahead < 86_400, at.second == 0, let hour = at.hour, let minute = at.minute else { return .fixed(date) }
             return .relative(.init(time: .init(hour: hour, minute: minute), repeats: .never))
         case .weekly(let weekday, let minuteOfDay):
@@ -342,12 +352,10 @@ final class SmartAlarmNotificationSounder: SmartAlarmSounder {
         return UNNotificationSound(named: UNNotificationSoundName(name))
     }()
 
+    /// Without its sound a notification wakes nobody.
     func permission() async -> SmartAlarmPhonePermission {
-        switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined: return .notAsked
-        case .denied: return .denied
-        default: return .allowed
-        }
+        let settings = await center.notificationSettings()
+        return .init(settings.authorizationStatus, isEnough: settings.soundSetting == .enabled)
     }
 
     func askPermission() async -> SmartAlarmPhonePermission {
@@ -366,19 +374,21 @@ final class SmartAlarmNotificationSounder: SmartAlarmSounder {
         let content = UNMutableNotificationContent()
         content.title = String(localized: SmartAlarmPhoneCopy.title)
         content.sound = Self.sound
-        let trigger: UNCalendarNotificationTrigger
-        switch alarm.when {
+        try await center.add(UNNotificationRequest(identifier: Self.prefix + alarm.id.uuidString, content: content,
+                                                   trigger: Self.trigger(alarm.when)))
+    }
+
+    static func trigger(_ when: SmartWakePhoneAlarm.When) -> UNCalendarNotificationTrigger {
+        switch when {
         case .once(let date):
-            trigger = UNCalendarNotificationTrigger(
+            return UNCalendarNotificationTrigger(
                 dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date),
                 repeats: false)
         case .weekly(let weekday, let minuteOfDay):
-            trigger = UNCalendarNotificationTrigger(
+            return UNCalendarNotificationTrigger(
                 dateMatching: DateComponents(hour: minuteOfDay / 60, minute: minuteOfDay % 60, weekday: weekday),
                 repeats: true)
         }
-        try await center.add(UNNotificationRequest(identifier: Self.prefix + alarm.id.uuidString, content: content,
-                                                   trigger: trigger))
     }
 
     func remove(_ id: UUID) async {

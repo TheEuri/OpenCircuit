@@ -665,41 +665,6 @@
         }
       }
     },
-    "Average use per night followed." : {
-      "comment" : "Smart wake alarm: past mornings",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durchschnittlicher Verbrauch pro überwachter Nacht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consumo promedio por noche con seguimiento."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consommation moyenne par nuit suivie."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consumo medio per notte monitorata."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gasto médio por noite acompanhada."
-          }
-        }
-      }
-    },
     "Both work" : {
       "comment" : "Smart wake alarm: the test",
       "localizations" : {
@@ -4220,6 +4185,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada vai vibrar nem tocar."
+          }
+        }
+      }
+    },
+    "Notifications are off, so there's no reminder in the evening and no “I'm up” button on the Lock Screen." : {
+      "comment" : "Smart wake alarm, small print under tonight's rows when iOS doesn't show the app's notifications",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind aus. Deshalb gibt es abends keine Erinnerung und auf dem Sperrbildschirm keine Taste „Ich bin schon auf“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones están desactivadas: no hay recordatorio por la noche ni botón “Ya me levanté” en la pantalla bloqueada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont désactivées : pas de rappel le soir ni de bouton « Je suis debout » sur l’écran verrouillé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche sono disattivate: niente promemoria la sera e niente pulsante “Sono già in piedi” nella schermata di blocco."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notificações estão desligadas: não há lembrete à noite nem botão “Já levantei” na tela bloqueada."
           }
         }
       }
@@ -8879,6 +8879,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dois minutos depois"
+          }
+        }
+      }
+    },
+    "Typical use per night followed." : {
+      "comment" : "Smart wake alarm, past mornings, under 'Strap battery' with a percentage: the median of the nights that were followed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typischer Verbrauch pro überwachter Nacht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo típico por noche con seguimiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consommation typique par nuit suivie."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consumo tipico per notte monitorata."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gasto típico por noite acompanhada."
           }
         }
       }

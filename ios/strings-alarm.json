@@ -1799,14 +1799,6 @@
   "it": "Batteria della fascia",
   "fr": "Batterie du bracelet"
  },
- "Average use per night followed.": {
-  "comment": "Smart wake alarm: past mornings",
-  "es": "Consumo promedio por noche con seguimiento.",
-  "de": "Durchschnittlicher Verbrauch pro überwachter Nacht.",
-  "pt-BR": "Gasto médio por noite acompanhada.",
-  "it": "Consumo medio per notte monitorata.",
-  "fr": "Consommation moyenne par nuit suivie."
- },
  "Only you can tell whether it's worth it. To keep just the set time, tap Edit on the alarm screen.": {
   "comment": "Smart wake alarm: past mornings",
   "es": "Solo tú sabes si vale la pena. Para quedarte solo con la hora fijada, toca Editar en la pantalla de la alarma.",
@@ -2103,5 +2095,21 @@
   "pt-BR": "Sem frequência cardíaca desde as %1$@. O alarme das %2$@ continua valendo.",
   "it": "Nessuna frequenza cardiaca dalle %1$@. La sveglia delle %2$@ resta attiva.",
   "fr": "Aucune fréquence cardiaque depuis %1$@. L’alarme de %2$@ reste active."
+ },
+ "Typical use per night followed.": {
+  "comment": "Smart wake alarm, past mornings, under 'Strap battery' with a percentage: the median of the nights that were followed",
+  "es": "Consumo típico por noche con seguimiento.",
+  "de": "Typischer Verbrauch pro überwachter Nacht.",
+  "pt-BR": "Gasto típico por noite acompanhada.",
+  "it": "Consumo tipico per notte monitorata.",
+  "fr": "Consommation typique par nuit suivie."
+ },
+ "Notifications are off, so there's no reminder in the evening and no “I'm up” button on the Lock Screen.": {
+  "comment": "Smart wake alarm, small print under tonight's rows when iOS doesn't show the app's notifications",
+  "es": "Las notificaciones están desactivadas: no hay recordatorio por la noche ni botón “Ya me levanté” en la pantalla bloqueada.",
+  "de": "Mitteilungen sind aus. Deshalb gibt es abends keine Erinnerung und auf dem Sperrbildschirm keine Taste „Ich bin schon auf“.",
+  "pt-BR": "As notificações estão desligadas: não há lembrete à noite nem botão “Já levantei” na tela bloqueada.",
+  "it": "Le notifiche sono disattivate: niente promemoria la sera e niente pulsante “Sono già in piedi” nella schermata di blocco.",
+  "fr": "Les notifications sont désactivées : pas de rappel le soir ni de bouton « Je suis debout » sur l’écran verrouillé."
  }
 }

@@ -2,7 +2,8 @@ import Foundation
 import OpenCircuitKit
 
 /// What is kept about the nights: the record of the one in progress, the last mornings, and for a week each
-/// night's own file with its readings and events. All of it stays on this iPhone.
+/// night's own file with its readings and events. No server gets any of it. The files stay out of the iPhone's
+/// backups; the mornings are among the app's settings, which are part of them.
 @MainActor
 final class SmartAlarmNights {
     static let tonightKey = "smartAlarm.tonight.v1"
@@ -61,6 +62,12 @@ final class SmartAlarmNights {
     }
 
     // MARK: The night's file
+
+    /// Also when no new night comes: the alarm is off, or never early any more.
+    func removeOld(at now: Date) {
+        let oldest = Self.fileName(now.addingTimeInterval(TimeInterval(-Self.filesKept * 86_400)))
+        for old in files where old.lastPathComponent < oldest { try? FileManager.default.removeItem(at: old) }
+    }
 
     /// Goes on with the file of this deadline when there is one.
     func open(_ deadline: Date) {
