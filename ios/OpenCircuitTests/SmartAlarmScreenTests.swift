@@ -98,7 +98,7 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     /// One word alone under a full line looks like a mistake.
     func testCentredWordsBreakIntoLinesOfAboutTheSameLength() {
-        let text = "Cancels the iPhone alarm at 7:02. The strap still vibrates at 7:00."
+        let text = "Cancels the 7:02 iPhone alarm. The strap still vibrates at 7:00."
         let plain = fit(Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true), width: 330, text: .large)
         let balanced = fit(SmartAlarmCentredLine(line: .init(text: text)).font(.footnote), width: 330, text: .large)
         XCTAssertEqual(balanced.height, plain.height, accuracy: 1, "no line more than it needs")
@@ -110,10 +110,12 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     // MARK: The page itself
 
-    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions = SmartAlarmActions()) -> (UIWindow, UIView) {
+    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil) -> (UIWindow, UIView) {
         AccessibilityTestSupport.enableAutomation()
         let demo = SmartAlarmDemo.snapshot(state)
-        let page = NavigationStack { SmartAlarmScreen(snapshot: demo.snapshot, actions: actions, moment: demo.moment) }
+        let page = NavigationStack {
+            SmartAlarmScreen(snapshot: demo.snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
+        }
         let controller = UIHostingController(rootView: page)
         // Tall enough for a lazy list to have all of its rows.
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 1_600))

@@ -145,6 +145,8 @@ protocol SmartAlarmSlot: AnyObject {
     func setupRead()
 }
 
+extension SmartAlarmStrapSlot: SmartAlarmSlot {}
+
 /// What a connection tells the smart wake alarm. `HelioConnection` calls it; `SmartAlarmController` listens.
 @MainActor
 protocol SmartAlarmStrapListener: AnyObject {

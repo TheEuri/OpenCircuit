@@ -72,7 +72,7 @@ extension SmartAlarmController {
 struct FollowTonightIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Smart Wake Alarm Ready"
     static let description = IntentDescription(
-        "Starts following your strap for the smart wake alarm, without opening OpenCircuit. Use it in an automation that runs every evening at bedtime.",
+        "Starts following your night for the smart wake alarm, without opening OpenCircuit. Use it in an automation that runs every evening at bedtime.",
         categoryName: "Wearable",
         searchKeywords: ["alarm", "wake", "smart", "strap", "sleep"])
 

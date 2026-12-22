@@ -437,14 +437,14 @@ private struct Teller {
             return saving
         case .changedElsewhere:
             return attention(String(localized: "Save the alarm on the strap again"),
-                             String(localized: "It was changed or deleted outside this screen. Until then only the iPhone goes off, at \(phone)."),
+                             String(localized: "It was changed or deleted outside this screen. For now only the iPhone goes off, at \(phone)."),
                              .storeOnStrapAgain)
         case .notConfirmed:
             return attention(String(localized: "Save the alarm on the strap again"),
-                             String(localized: "The strap didn't confirm it. Until then only the iPhone goes off, at \(phone)."), .storeOnStrapAgain)
+                             String(localized: "The strap didn't confirm it. For now only the iPhone goes off, at \(phone)."), .storeOnStrapAgain)
         case .noFreeSlot:
             return attention(String(localized: "Delete an alarm from the strap"),
-                             String(localized: "It's full (10 alarms). Until then only the iPhone goes off, at \(phone)."), .showStrapAlarms)
+                             String(localized: "It's full (10 alarms). For now only the iPhone goes off, at \(phone)."), .showStrapAlarms)
         case .unavailable:
             return attention(String(localized: "Only the iPhone goes off"), String(localized: "This strap doesn't store alarms."))
         case .none, .waitingForStrap, .saved:
@@ -452,11 +452,11 @@ private struct Teller {
             let detail: String
             switch difference {
             case .time(let old):
-                detail = String(localized: "It still has the \(old) alarm. The \(at) one applies as soon as it connects.")
+                detail = String(localized: "The strap still has the \(old) alarm. The \(at) one applies as soon as it connects.")
             case .days:
-                detail = String(localized: "It still has the old days. The change applies as soon as it connects.")
+                detail = String(localized: "The strap still has the previous days. The change applies as soon as it connects.")
             case nil:
-                detail = String(localized: "The alarm isn't on it yet. Until then only the iPhone goes off, at \(phone).")
+                detail = String(localized: "The alarm isn't on the strap yet. For now only the iPhone goes off, at \(phone).")
             }
             return attention(String(localized: "Keep the strap near the iPhone"), detail)
         }
@@ -475,7 +475,7 @@ private struct Teller {
         let stillSet = String(localized: "The \(at) alarm is still set.")
         if s.isCharging {
             return attention(String(localized: "Put the strap on"),
-                             s.settings.phoneRings ? String(localized: "It's charging. On the charger, only the iPhone can wake you.")
+                             s.settings.phoneRings ? String(localized: "While it's charging, only the iPhone can wake you.")
                                  : String(localized: "It's charging, and the iPhone is set to stay silent. Like this, nothing wakes you."),
                              card: String(localized: "It's charging."))
         }
@@ -542,16 +542,16 @@ private struct Teller {
         let near = Line(tone: .attention, text: String(localized: "Only with the strap near the iPhone."))
         let line: SmartAlarmStory.Line
         if madeTooLate(for: next) {
-            line = Line(text: String(localized: "Not today: you just saved the alarm."))
+            line = Line(text: String(localized: "Not this time: you just saved the alarm."))
         } else if now >= next.nightStart, s.isCharging {
             line = wear
         } else if now >= next.nightStart, linkTrouble != nil {
             line = near
         } else {
             switch s.tonight {
-            case .later(let from): line = Line(text: String(localized: "Starts following the strap at \(clock(from))."))
+            case .later(let from): line = Line(text: String(localized: "Starts following your night at \(clock(from))."))
             case .starting: line = Line(text: String(localized: "Waiting for the first reading."))
-            case .following, .calling: line = Line(tone: .good, text: String(localized: "Following the strap."))
+            case .following, .calling: line = Line(tone: .good, text: String(localized: "Following your night."))
             case .notWorn: line = wear
             case .strapAway(since: nil) where isSettling: line = Line(text: String(localized: "Connecting…"))
             case .strapAway, .noHeartRate: line = near
@@ -573,7 +573,7 @@ private struct Teller {
         case .saved(let checkedAt) where strapIsSet:
             let text = calendar.isDate(checkedAt, inSameDayAs: now)
                 ? String(localized: "Saved on the strap. Checked at \(clock(checkedAt)).")
-                : String(localized: "Saved on the strap. Checked on \(checkedAt.formatted(.dateTime.day().month())).")
+                : String(localized: "Saved on the strap. Checked on \(checkedAt.formatted(.dateTime.day().month(.wide))).")
             return Line(tone: .good, text: text)
         case .saving: return Line(text: String(localized: "Saving to the strap…"))
         case .changedElsewhere: return Line(tone: .attention, text: String(localized: "Changed or deleted outside this screen."))
@@ -584,7 +584,7 @@ private struct Teller {
             if isSettling { return Line(text: String(localized: "Connecting…")) }
             switch difference {
             case .time(let old): return Line(tone: .attention, text: String(localized: "The strap still has the \(old) alarm."))
-            case .days: return Line(tone: .attention, text: String(localized: "The strap still has the old days."))
+            case .days: return Line(tone: .attention, text: String(localized: "The strap still has the previous days."))
             case nil: return Line(tone: .attention, text: String(localized: "Not on the strap yet."))
             }
         }
@@ -631,11 +631,11 @@ private struct Teller {
         let strap = strapIsSet && next.deadline > now ? clock(next.deadline) : nil
         switch (canStillVibrateEarly(next), phone, strap) {
         case let (true, phone?, strap?):
-            return String(localized: "Cancels the early vibration and the iPhone alarm at \(phone). The strap still vibrates at \(strap).")
+            return String(localized: "Cancels the early vibration and the \(phone) iPhone alarm. The strap still vibrates at \(strap).")
         case let (false, phone?, strap?):
-            return String(localized: "Cancels the iPhone alarm at \(phone). The strap still vibrates at \(strap).")
+            return String(localized: "Cancels the \(phone) iPhone alarm. The strap still vibrates at \(strap).")
         case let (_, phone?, nil):
-            return String(localized: "Cancels the iPhone alarm at \(phone).")
+            return String(localized: "Cancels the \(phone) iPhone alarm.")
         case let (true, nil, strap?):
             return String(localized: "Cancels the early vibration. The strap still vibrates at \(strap).")
         case (true, nil, nil), (false, nil, _):
@@ -779,7 +779,7 @@ extension SmartAlarmStory {
                 ?? String(localized: "The strap was out of reach.")
         case .lowBattery: return String(localized: "The strap's battery was too low.")
         case .noHeartRate: return String(localized: "The strap wasn't reading your heart rate.")
-        case .notRunning: return String(localized: "OpenCircuit didn't get to follow the strap.")
+        case .notRunning: return String(localized: "OpenCircuit didn't get to follow the night.")
         case .strapDidNotAnswer: return String(localized: "The strap didn't answer.")
         }
     }

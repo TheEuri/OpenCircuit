@@ -80,8 +80,8 @@ enum SmartAlarmDraft {
     static func cost(windowMinutes: Int, at clock: String) -> String {
         switch windowMinutes {
         case 0: return String(localized: "The strap vibrates at \(clock), never before.")
-        case ...15: return String(localized: "On nights of 26 people recorded in a sleep lab, with another watch, this alarm would have vibrated early on half of the mornings, for about 8 minutes less sleep each time. Yours may differ.")
-        default: return String(localized: "On nights of 26 people recorded in a sleep lab, with another watch, this alarm would have vibrated early on 3 in 4 mornings, for about 18 minutes less sleep each time. Yours may differ.")
+        case ...15: return String(localized: "On nights of 26 people recorded in a sleep lab, wearing a smartwatch, this alarm would have vibrated early on half of the mornings, for about 8 minutes less sleep each time. Yours may differ.")
+        default: return String(localized: "On nights of 26 people recorded in a sleep lab, wearing a smartwatch, this alarm would have vibrated early on 3 in 4 mornings, for about 18 minutes less sleep each time. Yours may differ.")
         }
     }
 

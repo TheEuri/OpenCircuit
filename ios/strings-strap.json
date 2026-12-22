@@ -18,10 +18,10 @@
  "Not now: the smart wake alarm is using the strap. Try again in the morning.": {
   "comment": "Troubleshooting: why the sync state can't be reset during the night of the smart wake alarm",
   "es": "Ahora no: la alarma inteligente está usando la banda. Vuelve a intentarlo por la mañana.",
-  "de": "Gerade nicht: Der intelligente Weckalarm nutzt das Armband. Versuche es am Morgen erneut.",
+  "de": "Gerade nicht: Der smarte Weckalarm nutzt das Armband. Versuche es am Morgen erneut.",
   "pt-BR": "Agora não: o alarme inteligente está usando a pulseira. Tente de novo pela manhã.",
   "it": "Non ora: la sveglia intelligente sta usando la fascia. Riprova al mattino.",
-  "fr": "Pas maintenant : l’alarme de réveil intelligente utilise le bracelet. Réessayez au matin."
+  "fr": "Pas maintenant : le réveil intelligent utilise le bracelet. Réessayez au matin."
  },
  "Zepp can stay open. If the strap doesn't answer, wait a minute and try again.": {
   "comment": "Follows a sentence such as “Another phone or app seems to hold the strap.”",

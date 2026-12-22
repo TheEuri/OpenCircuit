@@ -7,13 +7,11 @@ import Foundation
 /// (`SmartWakeNight.recall`), and a morning that went wrong can be looked into.
 public enum SmartWakeNightLog {
     /// Tenths of a second: two readings never share a time.
-    public static func line(bpm: Int, at time: Date) -> String {
-        "h \(stamp(time)) \(bpm)\n"
-    }
+    public static func line(bpm: Int, at time: Date) -> String { line("h", at: time, String(bpm)) }
 
     /// - Parameter event: machine text, one line.
     public static func line(event: String, at time: Date) -> String {
-        "e \(stamp(time)) \(event.replacingOccurrences(of: "\n", with: " "))\n"
+        line("e", at: time, event.replacingOccurrences(of: "\n", with: " "))
     }
 
     /// The readings from `start` on, in the order they were written. A line that makes no sense is skipped.
@@ -26,8 +24,8 @@ public enum SmartWakeNightLog {
         }
     }
 
-    private static func stamp(_ time: Date) -> String {
+    private static func line(_ kind: String, at time: Date, _ rest: String) -> String {
         let tenths = Int((time.timeIntervalSince1970 * 10).rounded())
-        return "\(tenths / 10).\(tenths % 10)"
+        return "\(kind) \(tenths / 10).\(tenths % 10) \(rest)\n"
     }
 }
