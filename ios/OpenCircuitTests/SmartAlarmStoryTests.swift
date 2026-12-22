@@ -151,6 +151,23 @@ final class SmartAlarmStoryTests: XCTestCase {
         }
     }
 
+    /// The clocks change tonight, and the strap doesn't know yet.
+    func testAStrapWithAClockThatWillBeWrongIsNoStrapThatIsSet() {
+        let story = tonight {
+            $0.strapCovers = false
+            $0.strapClockIsOff = true
+        }
+        XCTAssertEqual(story.headline?.tone, .attention)
+        XCTAssertTrue(story.detail?.contains("clock") == true)
+        XCTAssertTrue(story.detail?.contains("iPhone goes off at \(clock(deadline))") == true, "it doesn't wait for the strap")
+        XCTAssertTrue(story.rows[1].line?.text.contains("clock") == true)
+        XCTAssertFalse(tonight {
+            $0.strapCovers = false
+            $0.strapClockIsOff = true
+            $0.settings.phoneRings = false
+        }.detail?.contains("iPhone") == true)
+    }
+
     /// In the first seconds Bluetooth is still connecting: every visit in the evening would begin with a warning.
     func testAPageThatHasJustOpenedDoesNotCallAConnectingStrapTrouble() {
         let connecting: (inout SmartAlarmSnapshot) -> Void = {

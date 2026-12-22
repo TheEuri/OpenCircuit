@@ -442,6 +442,11 @@ private struct Teller {
         // Its only day is skipped, so the strap keeps it switched off until then: just what was asked for.
         if s.skipped != nil, !strapIsSet, case .saved = s.strapState { return nil }
         let saving = Verdict(line: Line(text: String(localized: "Saving to the strap…")))
+        if !strapIsSet, s.strapClockIsOff {
+            let iPhone = phoneIsSet ? s.phoneAt.map { " " + String(localized: "The iPhone goes off at \(clock($0))") + "." } : nil
+            return attention(String(localized: "Keep the strap near the iPhone"),
+                             String(localized: "Its clock has to change before the \(at) alarm. The app sets it while they're connected.") + (iPhone ?? ""))
+        }
         if !strapIsSet, !phoneIsSet {
             if isSaving { return saving }
             if isSettling { return Verdict(line: Line(text: String(localized: "Connecting…"))) }
@@ -540,7 +545,8 @@ private struct Teller {
                              card: stillSet)
         case .strapAway(let since?), .noHeartRate(let since):
             return attention(String(localized: "Keep the strap near the iPhone"),
-                             String(localized: "No contact since \(clock(since)). The \(at) alarm is still set."),
+                             s.isConnected ? String(localized: "No heart rate since \(clock(since)). The \(at) alarm is still set.")
+                                 : String(localized: "No contact since \(clock(since)). The \(at) alarm is still set."),
                              s.isConnected ? nil : .reconnect, card: stillSet)
         case .strapAway(since: nil):
             if isSettling { break }
@@ -625,6 +631,7 @@ private struct Teller {
         case .noFreeSlot: return Line(tone: .attention, text: String(localized: "The strap is full (10 alarms)."))
         case .unavailable: return Line(tone: .attention, text: String(localized: "The strap isn't accepting alarms."))
         case .none, .waitingForStrap, .saved:
+            if s.strapClockIsOff { return Line(tone: .attention, text: String(localized: "Its clock has to change first.")) }
             if isSettling { return Line(text: String(localized: "Connecting…")) }
             switch difference {
             case .time(let old): return Line(tone: .attention, text: String(localized: "The strap still has the \(old) alarm."))

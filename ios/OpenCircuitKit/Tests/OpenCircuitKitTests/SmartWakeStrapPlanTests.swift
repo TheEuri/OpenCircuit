@@ -104,4 +104,14 @@ final class SmartWakeStrapPlanTests: XCTestCase {
         XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 421, weekdays: [3]).goesOff(at: tuesday, calendar: calendar))
         XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3], isEnabled: false).goesOff(at: tuesday, calendar: calendar))
     }
+
+    /// The iPhone waits only for a strap that does what is wanted, not for one that happens to go off as well.
+    func testAnAlarmForOneMorningDoesNotCoverARepeatingOne() throws {
+        let tuesday = try date(22, 7), once = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [])
+        XCTAssertTrue(once.covers(tuesday, of: SmartWakeSettings(isOn: true, onceDeadline: tuesday), calendar: calendar))
+        XCTAssertFalse(once.covers(tuesday, of: weekly([3]), calendar: calendar))
+        XCTAssertTrue(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]).covers(tuesday, of: weekly([3]), calendar: calendar))
+        XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3]).covers(tuesday, of: SmartWakeSettings(isOn: true, onceDeadline: tuesday),
+                                                                                   calendar: calendar))
+    }
 }

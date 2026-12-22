@@ -13,6 +13,8 @@ final class FakeAlarmStrap: SmartAlarmStrap {
     var isLinkConnected = true
     var batteryPercent: Int? = 80
     var charging = false
+    var clockOffset: Int?
+    private(set) var batteryReads = 0
     let canStreamHeartRate = true
     var nightHeartRateObserver: (@MainActor (Int, Date) -> Void)?
     var nightStream: StrapNightStream = .off
@@ -38,6 +40,8 @@ final class FakeAlarmStrap: SmartAlarmStrap {
         isStreaming = false
         nightStream = .off
     }
+
+    func readBattery() { batteryReads += 1 }
 
     func checkCallWorks() async -> Bool {
         loginChecks += 1

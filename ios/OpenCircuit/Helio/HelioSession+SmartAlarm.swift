@@ -792,6 +792,9 @@ extension HelioSession {
         smartWake.clockSent = (zone.identifier, zone.secondsFromGMT(for: clock()))
     }
 
+    /// The strap goes by the clock it was given until it gets another one, also through a night the clocks change.
+    var clockOffset: Int? { clockSet ? smartWake.clockSent?.offset : nil }
+
     /// The system reported a new time zone or a significant time change. The strap's own alarms go by the clock
     /// it was last given, and a link held all night brings no new setup to set it.
     func sendClockAgain() {

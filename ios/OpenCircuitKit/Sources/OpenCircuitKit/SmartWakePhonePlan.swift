@@ -20,39 +20,58 @@ public struct SmartWakePhoneAlarm: Codable, Equatable, Hashable, Identifiable, S
 /// Which iPhone alarms should exist, and how to get there from the ones that do.
 ///
 /// Weekly alarms, one per weekday, because they keep ringing even if the app never runs again. A skipped
-/// morning swaps that weekday's weekly alarm for a single one the week after; the next time the app runs once
+/// morning swaps that weekday's weekly alarm for single ones in the weeks after; the next time the app runs once
 /// the skipped moment is over, the plan asks for the weekly alarm back.
 public enum SmartWakePhonePlan {
-    /// - Parameter strapHasAlarm: the strap confirmed its own alarm, so the iPhone comes second and waits its
-    ///   minutes. Otherwise the iPhone is the only one, and rings at the deadline itself.
-    public static func wanted(for settings: SmartWakeSettings, strapHasAlarm: Bool, at now: Date,
+    /// The iPhone comes second where the strap is known to go off by itself, and waits its minutes there. Anywhere
+    /// else it is the only one, and rings at the deadline itself.
+    /// - Parameters:
+    ///   - strapHasNext: the strap goes off at the next deadline. Decides for an alarm without weekdays.
+    ///   - strapDays: the weekdays on which it goes off. Decides for one with weekdays.
+    public static func wanted(for settings: SmartWakeSettings, strapHasNext: Bool, strapDays: Set<Int>, at now: Date,
                               calendar: Calendar) -> Set<SmartWakePhoneAlarm.When> {
         guard settings.isOn, settings.phoneRings else { return [] }
         // For the iPhone, a morning on which the person is up already is one to skip.
         var settings = settings
         settings.skipping = settings.skipping ?? settings.phoneQuiet
-        let delayMinutes = strapHasAlarm ? settings.phoneDelayMinutes : 0
-        let delay = TimeInterval(delayMinutes * 60)
         guard !settings.weekdays.isEmpty else {
+            let delay = TimeInterval((strapHasNext ? settings.phoneDelayMinutes : 0) * 60)
             guard let deadline = settings.onceDeadline, !settings.isSkipped(deadline, calendar: calendar),
                   deadline.addingTimeInterval(delay) > now else { return [] }
             return [.once(deadline.addingTimeInterval(delay))]
         }
-        // The skip matters until the moment it silences is well past: a weekly alarm put back within its own
-        // minute might go off at once.
-        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay - backAfterRing), calendar: calendar)?
-            .addingTimeInterval(delay)
-        let ring = settings.minuteOfDay + delayMinutes
-        return Set(settings.weekdays.map { weekday in
-            // A delay can carry the ring past midnight, into the next weekday.
-            let ringDay = ring < 24 * 60 ? weekday : weekday % 7 + 1
-            if let skippedRing, calendar.component(.weekday, from: skippedRing) == ringDay,
-               let nextWeek = calendar.date(byAdding: .day, value: 7, to: skippedRing) {
-                return .once(nextWeek)
+        return Set(settings.weekdays.flatMap { weekday -> [SmartWakePhoneAlarm.When] in
+            let delayMinutes = strapDays.contains(weekday) ? settings.phoneDelayMinutes : 0
+            let delay = TimeInterval(delayMinutes * 60)
+            // The skip matters until the moment it silences is well past: a weekly alarm put back within its own
+            // minute might go off at once.
+            if let skipped = settings.skippedDeadline(after: now.addingTimeInterval(-delay - backAfterRing), calendar: calendar),
+               calendar.component(.weekday, from: skipped) == weekday {
+                return (1...weeksAfterSkip).compactMap {
+                    calendar.date(byAdding: .day, value: 7 * $0, to: skipped.addingTimeInterval(delay)).map { .once($0) }
+                }
             }
-            return .weekly(weekday: ringDay, minuteOfDay: ring % (24 * 60))
+            // A delay can carry the ring past midnight, into the next weekday.
+            let ring = settings.minuteOfDay + delayMinutes
+            return [.weekly(weekday: ring < 24 * 60 ? weekday : weekday % 7 + 1, minuteOfDay: ring % (24 * 60))]
         })
     }
+
+    /// `old` is the weekly alarm of a morning that is skipped: single ones take over on its weekday, a week later at
+    /// the earliest. It has to go even when iOS refuses those.
+    public static func isSkipped(_ old: SmartWakePhoneAlarm.When, in wanted: Set<SmartWakePhoneAlarm.When>, at now: Date,
+                                 calendar: Calendar) -> Bool {
+        guard case .weekly(let weekday, _) = old else { return false }
+        return wanted.contains {
+            guard case .once(let date) = $0 else { return false }
+            return date.timeIntervalSince(now) > 2 * 86_400 && calendar.component(.weekday, from: date) == weekday
+        }
+    }
+
+    /// Someone may skip a morning, close the app and not open it again for weeks: that weekday must not end with the
+    /// next one. iOS keeps only so many alarms, so it can't be forever; the evening before each, a notice asks for the
+    /// app (`SmartWakeReminderPlan`).
+    static let weeksAfterSkip = 4
 
     /// From just before a deadline until the iPhone has gone off for it. Whatever the strap says then, only the
     /// person may change the iPhone's alarms: a plan made in those minutes could take away the one about to sound.

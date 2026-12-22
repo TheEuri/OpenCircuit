@@ -23,6 +23,12 @@ public struct SmartWakeStrapAlarm: Codable, Equatable, Hashable, Sendable {
         return isEnabled && at.hour == hour && at.minute == minute
             && (weekdays.isEmpty || at.weekday.map(weekdays.contains) == true)
     }
+
+    /// It does the strap's part of `settings` at `deadline`, so the iPhone may come after it. One for a single morning
+    /// is no part of a repeating alarm, nor the other way round, even when they meet on one of its mornings.
+    public func covers(_ deadline: Date, of settings: SmartWakeSettings, calendar: Calendar) -> Bool {
+        weekdays.isEmpty == settings.weekdays.isEmpty && goesOff(at: deadline, calendar: calendar)
+    }
 }
 
 /// Which alarm the strap should hold now, and when that next changes by itself.

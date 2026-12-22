@@ -21,6 +21,8 @@ struct SmartAlarmSnapshot: Equatable {
     var strapHolds: SmartWakeStrapAlarm?
     /// It goes off at `next`, so the iPhone comes `phoneDelayMinutes` later. Otherwise the iPhone doesn't wait.
     var strapCovers = false
+    /// It has the alarm for `next`, but its clock will be wrong by then.
+    var strapClockIsOff = false
     var phoneState: SmartAlarmPhone.State = .off
     /// False before iOS 26: Silent mode or a Focus can mute it.
     var phoneIsRealAlarm = true
@@ -88,7 +90,7 @@ extension SmartAlarmController {
             wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now),
             skipped: settings.skippedDeadline(after: now, calendar: calendar),
             strapStillGoesOff: slot.held.flatMap { SmartWakeStrapPlan.unwanted(from: $0, for: settings, at: now, calendar: calendar) },
-            strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers,
+            strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers, strapClockIsOff: strapClockIsOff,
             phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
             tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,
             isConnected: isStrapConnected, link: link, phoneBattery: phoneBattery, mornings: mornings,

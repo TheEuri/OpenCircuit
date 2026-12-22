@@ -22,12 +22,14 @@ public enum SmartWakeReminderPlan {
     /// A bedtime closer to the deadline than this isn't the night's (a nap, or another schedule).
     static let shortestNight: TimeInterval = 4 * 3600
 
-    /// - Parameter bedtime: the person's usual bedtime in minutes since midnight, when they told the app one.
-    public static func reminders(for settings: SmartWakeSettings, bedtime: Int?, at now: Date, calendar: Calendar,
-                                 count: Int = 7) -> [Reminder] {
-        // An alarm that never calls early doesn't need the app at all.
-        guard settings.windowMinutes > 0 else { return [] }
-        return settings.occurrences(after: now, count: count, calendar: calendar).compactMap { night in
+    /// - Parameters:
+    ///   - bedtime: the person's usual bedtime in minutes since midnight, when they told the app one.
+    ///   - isOnStrap: the strap is known to go off at that wake-up time by itself.
+    public static func reminders(for settings: SmartWakeSettings, bedtime: Int?, isOnStrap: (Date) -> Bool, at now: Date,
+                                 calendar: Calendar, count: Int = 7) -> [Reminder] {
+        settings.occurrences(after: now, count: count, calendar: calendar).compactMap { night in
+            // The app has to run to vibrate early, and to give the strap an alarm it doesn't have. Not otherwise.
+            guard settings.windowMinutes > 0 || !isOnStrap(night.deadline) else { return nil }
             let at = time(for: night, bedtime: bedtime, calendar: calendar)
             return at > now ? Reminder(deadline: night.deadline, at: at) : nil
         }

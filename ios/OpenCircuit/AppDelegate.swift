@@ -199,7 +199,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Closed in the app switcher while the smart wake alarm follows the night: say so, as far as iOS lets it.
     func applicationWillTerminate(_ application: UIApplication) {
-        MainActor.assumeIsolated { SmartAlarmController.inUse?.appWillTerminate() }
+        MainActor.assumeIsolated {
+            guard SmartAlarmController.inUse?.appWillTerminate() == true else { return }
+            // The strap is told to stop vibrating: give that a moment to leave.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
     }
 
     /// NOT delivered under the SwiftUI scene lifecycle — kept only as belt-and-braces against a

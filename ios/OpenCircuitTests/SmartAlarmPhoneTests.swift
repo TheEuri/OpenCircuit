@@ -146,6 +146,56 @@ final class SmartAlarmPhoneTests: XCTestCase {
         XCTAssertEqual(sounder.whens, [wednesday])
     }
 
+    /// Also when the person made the change. Only what they want quiet goes.
+    func testARefusedAlarmLeavesTheOldOneAfterAChangeByThePersonToo() async {
+        let phone = makePhone()
+        phone.want([tuesday, wednesday], for: .alarm)
+        await phone.settled()
+        sounder.refuses = true
+        phone.want([.weekly(weekday: 3, minuteOfDay: 392), .weekly(weekday: 4, minuteOfDay: 392)], for: .alarm, silencing: true)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .failed)
+        XCTAssertEqual(sounder.whens, [tuesday, wednesday])
+
+        // `now` is a Monday: Tuesday is skipped, so its next one is eight days away.
+        let calendar = Calendar.current, next = now.addingTimeInterval(8 * 86_400)
+        let day = SmartWakePhoneAlarm.When.weekly(weekday: calendar.component(.weekday, from: next), minuteOfDay: 422)
+        sounder.refuses = false
+        phone.want([day], for: .alarm)
+        await phone.settled()
+        sounder.refuses = true
+        phone.want([.once(next)], for: .alarm, silencing: true)
+        await phone.settled()
+        XCTAssertTrue(sounder.whens.isEmpty, "a skipped morning is quiet even when the ones after it were refused")
+    }
+
+    /// The person allows it in Settings and puts the iPhone down.
+    func testAPermissionGivenInSettingsIsNoticedAtTheNextLook() async {
+        sounder.answer = .denied
+        let phone = makePhone()
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .notAllowed(.denied))
+        sounder.answer = .allowed
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .ready)
+        XCTAssertEqual(sounder.whens, [tuesday])
+    }
+
+    /// Around the wake-up time nobody asks for anything, and the alarm goes off all the same.
+    func testALaunchThatMayNotTouchTheAlarmsStillKnowsThem() async {
+        let phone = makePhone()
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        let next = makePhone()
+        next.check()
+        await next.settled()
+        XCTAssertEqual(next.state(of: .alarm), .ready)
+        XCTAssertEqual(next.state(of: .rehearsal), .off)
+        XCTAssertEqual(sounder.whens, [tuesday])
+    }
+
     func testIOSThatDoesNotSayIsAFailure() async {
         sounder.isMute = true
         let phone = makePhone()
