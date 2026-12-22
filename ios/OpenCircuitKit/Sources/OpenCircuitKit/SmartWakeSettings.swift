@@ -3,7 +3,7 @@ import Foundation
 /// What the person chose for the smart wake alarm. Plain values: nothing here rings, vibrates or connects.
 public struct SmartWakeSettings: Codable, Equatable, Sendable {
     /// How many minutes before the deadline an early call may come. 0: never early.
-    public static let windowChoices = [0, 10, 15, 20, 30]
+    public static let windowChoices = [0, 15, 30]
     /// Fifteen minutes finds two thirds of the moments thirty does, for a third of the sleep
     /// (`docs/SMART_WAKE.md`).
     public static let defaultWindowMinutes = 15
@@ -20,16 +20,19 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public var onceDeadline: Date?
     /// When the person last made this alarm: turned it on, or gave it another time or other days.
     public var armedAt: Date?
-    /// The one morning nothing may ring: "I'm awake", or "not tomorrow". Its day counts, not its time, so it
-    /// still holds after a change of time zone.
+    /// The one morning nothing may ring: "not tomorrow". Its day counts, not its time, so it still holds after a
+    /// change of time zone.
     public var skipping: Date?
+    /// "I'm up": the one morning the iPhone stays quiet. The strap still vibrates at the deadline, because a tap
+    /// is no proof: a minute after a jump in heart rate, seven in ten sleepers slept on (`docs/SMART_WAKE.md`).
+    public var phoneQuiet: Date?
     public var phoneRings: Bool
     public var phoneDelayMinutes: Int
     public var pattern: SmartWakePattern
 
     public init(isOn: Bool = false, minuteOfDay: Int = 7 * 60, windowMinutes: Int = defaultWindowMinutes,
                 weekdays: Set<Int> = [], onceDeadline: Date? = nil, armedAt: Date? = nil, skipping: Date? = nil,
-                phoneRings: Bool = true,
+                phoneQuiet: Date? = nil, phoneRings: Bool = true,
                 phoneDelayMinutes: Int = defaultPhoneDelayMinutes, pattern: SmartWakePattern = .steady) {
         self.isOn = isOn
         self.minuteOfDay = min(max(minuteOfDay, 0), 24 * 60 - 1)
@@ -38,6 +41,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
         self.onceDeadline = onceDeadline
         self.armedAt = armedAt
         self.skipping = skipping
+        self.phoneQuiet = phoneQuiet
         self.phoneRings = phoneRings
         self.phoneDelayMinutes = min(max(phoneDelayMinutes, 0), 30)
         self.pattern = pattern
@@ -55,6 +59,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
                   onceDeadline: try saved.decodeIfPresent(Date.self, forKey: .onceDeadline),
                   armedAt: try saved.decodeIfPresent(Date.self, forKey: .armedAt),
                   skipping: try saved.decodeIfPresent(Date.self, forKey: .skipping),
+                  phoneQuiet: try saved.decodeIfPresent(Date.self, forKey: .phoneQuiet),
                   phoneRings: try saved.decodeIfPresent(Bool.self, forKey: .phoneRings) ?? true,
                   phoneDelayMinutes: try saved.decodeIfPresent(Int.self, forKey: .phoneDelayMinutes)
                       ?? Self.defaultPhoneDelayMinutes,
@@ -68,13 +73,14 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
 
     /// What to keep after the person changed `old` into this. Turning it on, another time or other days make a
     /// new alarm: its one deadline is fixed now, and nothing is skipped any more. Any other change, such as the
-    /// vibration, leaves today as it was: someone who said "I'm awake" isn't woken again for it.
+    /// vibration, leaves today as it was: someone who said "I'm up" doesn't hear the iPhone again for it.
     public func saved(over old: SmartWakeSettings, at now: Date, calendar: Calendar) -> SmartWakeSettings {
         guard isOn != old.isOn || minuteOfDay != old.minuteOfDay || weekdays != old.weekdays else {
             var copy = self
             copy.onceDeadline = old.onceDeadline
             copy.armedAt = old.armedAt
             copy.skipping = old.skipping
+            copy.phoneQuiet = old.phoneQuiet
             return copy
         }
         return armed(at: now, calendar: calendar)
@@ -87,6 +93,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
         copy.onceDeadline = isOn && weekdays.isEmpty ? nextClockTime(after: now, calendar: calendar) : nil
         copy.armedAt = isOn ? now : nil
         copy.skipping = nil
+        copy.phoneQuiet = nil
         return copy
     }
 
@@ -100,16 +107,18 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     /// What rang once, or was skipped, counts as over this long after its last ring would have come.
     static let spentAfter: TimeInterval = 120
 
-    /// The same settings without what is over: a skipped morning that has passed, and an alarm for one morning
-    /// once that morning has rung.
+    /// The same settings without what is over: a skipped or a quiet morning that has passed, and an alarm for one
+    /// morning once that morning has rung.
     public func tidied(at now: Date) -> SmartWakeSettings {
         var copy = self
         let rests = TimeInterval(phoneDelayMinutes * 60) + Self.spentAfter
         if let skipping, now >= skipping.addingTimeInterval(rests) { copy.skipping = nil }
+        if let phoneQuiet, now >= phoneQuiet.addingTimeInterval(rests) { copy.phoneQuiet = nil }
         if isOn, weekdays.isEmpty, let onceDeadline, now >= onceDeadline.addingTimeInterval(rests) {
             copy.isOn = false
             copy.onceDeadline = nil
             copy.skipping = nil
+            copy.phoneQuiet = nil
         }
         return copy
     }
@@ -118,6 +127,11 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
 
     public func isSkipped(_ deadline: Date, calendar: Calendar) -> Bool {
         skipping.map { calendar.isDate($0, inSameDayAs: deadline) } ?? false
+    }
+
+    /// The iPhone stays quiet for `deadline`; the strap doesn't.
+    public func isPhoneQuiet(_ deadline: Date, calendar: Calendar) -> Bool {
+        phoneQuiet.map { calendar.isDate($0, inSameDayAs: deadline) } ?? false
     }
 
     /// The first deadline strictly after `now` that isn't skipped; nil when the alarm is off or spent.

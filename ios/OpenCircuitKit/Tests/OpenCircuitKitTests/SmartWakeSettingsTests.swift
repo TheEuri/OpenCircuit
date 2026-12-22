@@ -91,6 +91,23 @@ final class SmartWakeSettingsTests: XCTestCase {
         XCTAssertNil(off.saved(over: old, at: now, calendar: calendar).onceDeadline)
     }
 
+    func testAQuietIPhoneLastsOneMorning() throws {
+        let calendar = try calendar()
+        let deadline = try date("2026-12-22 07:00", calendar), now = try date("2026-12-22 06:55", calendar)
+        var old = weekly([2, 3])
+        old.phoneQuiet = deadline
+        XCTAssertTrue(old.isPhoneQuiet(deadline, calendar: calendar))
+        XCTAssertFalse(old.isPhoneQuiet(deadline.addingTimeInterval(7 * 86_400), calendar: calendar))
+        var edited = old
+        edited.windowMinutes = 30
+        XCTAssertEqual(edited.saved(over: old, at: now, calendar: calendar).phoneQuiet, deadline)
+        edited.minuteOfDay = 8 * 60
+        XCTAssertNil(edited.saved(over: old, at: now, calendar: calendar).phoneQuiet, "a new alarm sounds on both")
+        XCTAssertEqual(old.tidied(at: deadline.addingTimeInterval(60)).phoneQuiet, deadline)
+        XCTAssertNil(old.tidied(at: deadline.addingTimeInterval(4 * 60)).phoneQuiet)
+        XCTAssertEqual(try JSONDecoder().decode(SmartWakeSettings.self, from: JSONEncoder().encode(old)), old)
+    }
+
     /// Up at 6:50, then a different vibration at 6:55: 7:00 must stay quiet.
     func testOtherChangesLeaveTheMorningAsItWas() throws {
         let calendar = try calendar()

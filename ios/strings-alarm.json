@@ -63,6 +63,14 @@
   "comment": "Smart wake alarm: the line under the dial, before the morning",
   "pt-BR": "Nenhum alarme hoje"
  },
+ "Skipping %@": {
+  "comment": "Smart wake alarm: one morning is skipped; %@ is a weekday further away than tomorrow",
+  "es": "Sin alarma el %@",
+  "de": "Kein Alarm am %@",
+  "pt-BR": "Pulando %@",
+  "it": "Nessun allarme %@",
+  "fr": "Pas d’alarme %@"
+ },
  "The next one is %@, at %@.": {
   "comment": "Smart wake alarm: the line under the dial, before the morning",
   "pt-BR": "O próximo é %1$@, às %2$@."
@@ -683,6 +691,10 @@
   "comment": "Smart wake alarm: when it needs the person",
   "pt-BR": "Ela está carregando. No carregador, só o iPhone pode acordar você."
  },
+ "It's charging, and the iPhone is set to stay silent. Like this, nothing wakes you.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela está carregando, e o iPhone está definido para não tocar. Assim, nada acorda você."
+ },
  "It isn't reading your heart rate. If you're wearing it, make it snug. The %@ alarm is still set.": {
   "comment": "Smart wake alarm: when it needs the person",
   "pt-BR": "Ela não está lendo sua frequência cardíaca. Se já estiver com ela, deixe-a bem ajustada. O alarme das %@ continua valendo."
@@ -923,10 +935,6 @@
   "comment": "Smart wake alarm: past mornings",
   "pt-BR": "Minutos acompanhados"
  },
- "%@ of %@": {
-  "comment": "Smart wake alarm: past mornings",
-  "pt-BR": "%1$@ de %2$@"
- },
  "From %@%% to %@%%": {
   "comment": "Smart wake alarm: past mornings",
   "pt-BR": "De %1$@%% para %2$@%%"
@@ -1018,37 +1026,5 @@
  "From your smart wake alarm.": {
   "comment": "Smart wake alarm: other places",
   "pt-BR": "Do seu alarme inteligente."
- },
- "Time to wake up": {
-  "comment": "Smart wake alarm: the title of the iPhone's alarm",
-  "es": "Hora de despertar",
-  "de": "Zeit aufzuwachen",
-  "pt-BR": "Hora de acordar",
-  "it": "È ora di svegliarsi",
-  "fr": "C’est l’heure de se réveiller"
- },
- "Cancels the strap's alarm at %@ and the iPhone's at %@.": {
-  "comment": "Smart wake alarm: under the I'm up button, both times",
-  "es": "Cancela la alarma de la banda de las %1$@ y la del iPhone de las %2$@.",
-  "de": "Bricht den Alarm des Armbands um %1$@ und den des iPhone um %2$@ ab.",
-  "pt-BR": "Cancela o alarme da pulseira das %1$@ e o do iPhone das %2$@.",
-  "it": "Annulla l’allarme della fascia delle %1$@ e quello dell’iPhone delle %2$@.",
-  "fr": "Annule l’alarme du bracelet de %1$@ et celle de l’iPhone de %2$@."
- },
- "Cancels the strap's alarm at %@.": {
-  "comment": "Smart wake alarm: under the I'm up button, only the strap is left",
-  "es": "Cancela la alarma de la banda de las %@.",
-  "de": "Bricht den Alarm des Armbands um %@ ab.",
-  "pt-BR": "Cancela o alarme da pulseira das %@.",
-  "it": "Annulla l’allarme della fascia delle %@.",
-  "fr": "Annule l’alarme du bracelet de %@."
- },
- "Skipping %@": {
-  "comment": "Smart wake alarm: one morning is skipped; %@ is a weekday further away than tomorrow",
-  "es": "Sin alarma el %@",
-  "de": "Kein Alarm am %@",
-  "pt-BR": "Pulando %@",
-  "it": "Nessun allarme %@",
-  "fr": "Pas d’alarme %@"
  }
 }

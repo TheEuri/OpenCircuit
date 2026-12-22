@@ -28,6 +28,9 @@ public enum SmartWakePhonePlan {
     public static func wanted(for settings: SmartWakeSettings, strapHasAlarm: Bool, at now: Date,
                               calendar: Calendar) -> Set<SmartWakePhoneAlarm.When> {
         guard settings.isOn, settings.phoneRings else { return [] }
+        // For the iPhone, a morning on which the person is up already is one to skip.
+        var settings = settings
+        settings.skipping = settings.skipping ?? settings.phoneQuiet
         let delayMinutes = strapHasAlarm ? settings.phoneDelayMinutes : 0
         let delay = TimeInterval(delayMinutes * 60)
         guard !settings.weekdays.isEmpty else {

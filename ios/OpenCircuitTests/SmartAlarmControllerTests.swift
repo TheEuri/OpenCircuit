@@ -233,7 +233,8 @@ final class SmartAlarmControllerTests: XCTestCase {
 
     // MARK: "I'm up"
 
-    func testBeingAwakeSilencesThisMorningAndKeepsTheOthers() async throws {
+    /// One tap by someone half asleep: the iPhone stays quiet, the strap still vibrates at seven.
+    func testBeingUpQuietsTheIPhoneAndLeavesTheStrap() async throws {
         let alarm = try await nightRunning(settings([3, 4]))
         await pass(alarm, until: try date(22, 6, 47)) { _ in 52 }
         await pass(alarm, until: try date(22, 6, 47, 20)) { _ in 70 }
@@ -242,21 +243,56 @@ final class SmartAlarmControllerTests: XCTestCase {
         alarm.iAmAwake()
         await settle(alarm)
         XCTAssertGreaterThan(strap.stops, 0)
-        XCTAssertEqual(try slot.held, SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [4]))
+        XCTAssertEqual(try slot.held, SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]))
         XCTAssertEqual(sounder.whens, [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)])
+        let sevenOnTuesday = try date(22, 7)
+        XCTAssertFalse(center.dated.values.contains { $0.notice.deadline == sevenOnTuesday }, "no notice about an alarm that is gone")
         XCTAssertNil(alarm.night)
         XCTAssertFalse(alarm.hold.holds(at: now), "the person can sync now")
         XCTAssertEqual(syncs, 1)
         XCTAssertNotNil(alarm.mornings.first?.confirmedAt)
         XCTAssertTrue(center.onLockScreen.isEmpty)
-        XCTAssertTrue(awake.isOn, "the strap still needs its Tuesday back")
+        XCTAssertTrue(awake.isOn, "time for the sync")
+        XCTAssertEqual(alarm.tonight, .over)
+
+        await pass(alarm, until: try date(22, 7, 6))
+        XCTAssertNil(alarm.night, "nobody follows someone who is up")
+        XCTAssertEqual(try slot.held, SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]))
+        XCTAssertEqual(sounder.whens, weekly([3, 4], 422))
+        XCTAssertNil(alarm.settings.phoneQuiet)
+        XCTAssertFalse(awake.isOn)
+    }
+
+    func testASecondTapSilencesTheStrapTooForThatMorning() async throws {
+        let alarm = try await nightRunning(settings([3, 4]))
+        await pass(alarm, until: try date(22, 6, 50))
+        alarm.iAmAwake()
+        alarm.skip()
+        await settle(alarm)
+        XCTAssertEqual(try slot.held, SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [4]))
+        XCTAssertEqual(alarm.snapshot.skipped, try date(22, 7))
+        XCTAssertTrue(awake.isOn, "the strap needs its Tuesday back")
 
         await pass(alarm, until: try date(22, 7, 6))
         XCTAssertEqual(try slot.held, SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]))
         XCTAssertEqual(sounder.whens, weekly([3, 4], 422))
-        XCTAssertNil(alarm.settings.skipping)
         await pass(alarm, until: try date(22, 7, 8))
         XCTAssertFalse(awake.isOn)
+    }
+
+    /// Whoever opens the app has noticed the vibration. Nothing else changes.
+    func testOpeningTheAppStopsTheEarlyVibrationOnly() async throws {
+        let alarm = try await nightRunning(settings(everyDay))
+        await pass(alarm, until: try date(22, 6, 47)) { _ in 52 }
+        await pass(alarm, until: try date(22, 6, 47, 20)) { _ in 70 }
+        XCTAssertEqual(strap.calls.count, 1)
+        let stopsBefore = strap.stops
+        alarm.cameToFront()
+        await settle(alarm)
+        XCTAssertGreaterThan(strap.stops, stopsBefore)
+        XCTAssertNil(alarm.settings.phoneQuiet)
+        XCTAssertEqual(sounder.whens, weekly(everyDay, 422))
+        XCTAssertEqual(try slot.held?.weekdays, everyDay)
     }
 
     func testBeingAwakeWhileTheIPhoneSoundsSilencesIt() async throws {
@@ -276,9 +312,9 @@ final class SmartAlarmControllerTests: XCTestCase {
     func testAnOldNoticeSilencesNothing() async throws {
         let alarm = try await nightRunning(settings(everyDay))
         alarm.iAmAwake(deadline: try date(20, 7))
-        XCTAssertNil(alarm.settings.skipping)
+        XCTAssertNil(alarm.settings.phoneQuiet)
         alarm.iAmAwake(deadline: try date(22, 7))
-        XCTAssertEqual(alarm.settings.skipping, try date(22, 7))
+        XCTAssertEqual(alarm.settings.phoneQuiet, try date(22, 7))
     }
 
     /// Taken back at once: the alarm is as it was, but nobody calls someone who is holding the phone.
@@ -291,6 +327,7 @@ final class SmartAlarmControllerTests: XCTestCase {
         await settle(alarm)
         XCTAssertEqual(try slot.held?.weekdays, everyDay)
         XCTAssertEqual(sounder.whens, weekly(everyDay, 422))
+        XCTAssertNil(alarm.mornings.first?.confirmedAt)
         XCTAssertNotNil(alarm.night)
         await pass(alarm, until: try date(22, 6, 59)) { _ in 90 }
         XCTAssertTrue(strap.calls.isEmpty)

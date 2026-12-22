@@ -49,9 +49,9 @@ final class SmartWakePhonePlanTests: XCTestCase {
         XCTAssertTrue(wanted(alarm, at: try date(22, 7, 6)).isEmpty)
     }
 
-    /// "I'm awake" on a Tuesday: that day's alarm skips a week, the others stay, and once the skipped
-    /// moment has passed the weekly alarm is wanted again.
-    func testBeingAwakeSkipsTodayAndKeepsNextWeek() throws {
+    /// A skipped Tuesday: that day's alarm misses a week, the others stay, and once the skipped moment has passed
+    /// the weekly alarm is wanted again.
+    func testASkippedDayMissesOneWeek() throws {
         let alarm = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [3, 4], phoneDelayMinutes: 2)
             .skipped(try date(22, 7))
         let skipping: Set<SmartWakePhoneAlarm.When> = [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)]
@@ -60,6 +60,21 @@ final class SmartWakePhonePlanTests: XCTestCase {
         XCTAssertEqual(wanted(alarm, at: try date(22, 7, 3)), skipping, "not back within its own minute")
         XCTAssertEqual(wanted(alarm, at: try date(22, 7, 4)),
                        [.weekly(weekday: 3, minuteOfDay: 422), .weekly(weekday: 4, minuteOfDay: 422)])
+    }
+
+    /// "I'm up": for the iPhone it is the same as a skipped morning, and for the strap it is nothing at all.
+    func testAQuietIPhoneLeavesTheStrapItsAlarm() throws {
+        var alarm = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [3, 4], phoneDelayMinutes: 2)
+        alarm.phoneQuiet = try date(22, 7)
+        let now = try date(22, 6, 50)
+        XCTAssertEqual(wanted(alarm, at: now), [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)])
+        XCTAssertEqual(SmartWakeStrapPlan.wanted(for: alarm, at: now, calendar: calendar),
+                       SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]))
+        XCTAssertEqual(alarm.nextOccurrence(after: now, calendar: calendar)?.deadline, try date(22, 7))
+        var once = SmartWakeSettings(isOn: true, minuteOfDay: 420, onceDeadline: try date(22, 7))
+        once.phoneQuiet = try date(22, 7)
+        XCTAssertTrue(wanted(once, at: now).isEmpty)
+        XCTAssertNotNil(SmartWakeStrapPlan.wanted(for: once, at: now, calendar: calendar))
     }
 
     func testChangesAddBeforeTheyRemoveAndKeepWhatFits() throws {

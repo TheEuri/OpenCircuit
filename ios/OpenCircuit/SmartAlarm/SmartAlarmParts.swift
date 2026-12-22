@@ -44,31 +44,32 @@ struct SmartAlarmCentre: View {
         }
         .multilineTextAlignment(.center)
         // Inside the ring of marks, whose longest one reaches 34 of 264 points in.
-        .frame(maxWidth: dialSize.map { $0 * 0.7 })
+        .frame(maxWidth: dialSize.map { $0 * 0.68 })
     }
 }
 
 /// A sign and a sentence. The sign never stands alone: colour and shape only repeat what the words say.
 struct SmartAlarmLineLabel: View {
     let line: SmartAlarmStory.Line
+    /// The sign's points beside a caption; 16 beside a subheadline, 21 beside a title.
+    var sign: CGFloat = 13
+    var relativeTo: Font.TextStyle = .caption
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            SmartAlarmToneIcon(tone: line.tone)
+        HStack(alignment: .firstTextBaseline, spacing: sign / 3) {
+            switch line.tone {
+            case .good: glyph(.circleCheck).foregroundStyle(Theme.steps)
+            case .attention: glyph(.circleAlert).foregroundStyle(.orange)
+            case .quiet: EmptyView()
+            }
             Text(line.text).fixedSize(horizontal: false, vertical: true)
         }
     }
-}
 
-struct SmartAlarmToneIcon: View {
-    let tone: SmartAlarmStory.Tone
-
-    var body: some View {
-        switch tone {
-        case .good: Image(systemName: "checkmark.circle").foregroundStyle(Theme.steps).accessibilityHidden(true)
-        case .attention: Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).accessibilityHidden(true)
-        case .quiet: EmptyView()
-        }
+    /// Centred on the capitals beside it.
+    private func glyph(_ icon: KeylineIcon) -> some View {
+        KeylineGlyph(icon, size: sign, relativeTo: relativeTo)
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - $0.height / 6 }
     }
 }
 

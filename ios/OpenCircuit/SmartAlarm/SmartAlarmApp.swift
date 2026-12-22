@@ -18,8 +18,12 @@ extension SmartAlarmController.Environment {
                  guard let session = HelioConnection.shared.session, session.ready, !session.syncing else { return }
                  session.syncHistory(manual: false)
              },
-             bluetoothIsOff: {
-                 [.bluetoothOff, .bluetoothDenied].contains(HelioConnection.shared.state)
+             reconnect: { HelioConnection.shared.reconnectNow() },
+             link: {
+                 let connection = HelioConnection.shared
+                 return HelioStatus.from(connection: connection.state, phase: connection.session?.phase, hasKey: true,
+                                         keyRejected: HelioKeyStore.shared.isRejected, hasSavedStrap: true,
+                                         endedBusy: connection.endedBusy).kind
              },
              phoneBattery: {
                  let device = UIDevice.current
@@ -58,7 +62,8 @@ extension SmartAlarmController {
     /// A night could run right now.
     var wantsNightNow: Bool {
         let now = env.clock()
-        return env.strapInUse() && current(at: now).map { $0.windowMinutes > 0 && $0.isNight(at: now) } == true
+        return env.strapInUse() && settings.phoneQuiet == nil
+            && current(at: now).map { $0.windowMinutes > 0 && $0.isNight(at: now) } == true
     }
 }
 

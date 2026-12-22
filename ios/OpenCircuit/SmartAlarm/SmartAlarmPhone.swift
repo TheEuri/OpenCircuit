@@ -91,6 +91,14 @@ final class SmartAlarmPhone {
 
     func state(of purpose: Purpose) -> State { states[purpose] ?? .off }
 
+    /// Nothing is known to keep iOS from sounding the person's alarm.
+    var isWilling: Bool {
+        switch state(of: .alarm) {
+        case .notAllowed, .failed: return false
+        case .off, .saving, .ready: return true
+        }
+    }
+
     /// The iPhone should hold exactly these alarms.
     /// - Parameter silencing: the person asked for it, so an alarm no longer wanted goes even while it sounds.
     func want(_ alarms: Set<SmartWakePhoneAlarm.When>, for purpose: Purpose, silencing: Bool = false) {
@@ -196,7 +204,7 @@ final class SmartAlarmPhone {
 
 enum SmartAlarmPhoneCopy {
     /// The alarm's title on the Lock Screen.
-    static let title: LocalizedStringResource = "Time to wake up"
+    static let title: LocalizedStringResource = "Time to wake up."
 }
 
 #if canImport(AlarmKit)

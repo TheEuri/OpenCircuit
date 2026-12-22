@@ -4,6 +4,8 @@ import OpenCircuitKit
 /// Everything the screens show, as plain values. The controller fills it with what it knows; previews, demo
 /// screens and tests make their own. Nothing in it is a promise: what was checked says when.
 struct SmartAlarmSnapshot: Equatable {
+    /// An alarm was saved here once, also when it is off now.
+    var wasEverSaved = false
     var settings = SmartWakeSettings()
     /// The deadline that is under way or comes next; nil when nothing is set.
     var next: SmartWakeOccurrence?
@@ -29,7 +31,8 @@ struct SmartAlarmSnapshot: Equatable {
     var battery: Int?
     var isCharging = false
     var isConnected = false
-    var bluetoothIsOff = false
+    /// What the app's other screens say about the connection.
+    var link: HelioStatus.Kind?
     /// The iPhone's own; nil while it charges.
     var phoneBattery: Int?
 
@@ -40,10 +43,13 @@ struct SmartAlarmSnapshot: Equatable {
     /// "Try it" is vibrating right now.
     var isTrying = false
 
+    /// The iPhone waits only for a strap that goes off.
+    var phoneDelay: TimeInterval { strapCovers ? TimeInterval(settings.phoneDelayMinutes * 60) : 0 }
+
     /// When the iPhone sounds for `next`; nil when it won't.
     var phoneAt: Date? {
         guard settings.phoneRings, let next else { return nil }
-        return next.deadline.addingTimeInterval(strapCovers ? TimeInterval(settings.phoneDelayMinutes * 60) : 0)
+        return next.deadline.addingTimeInterval(phoneDelay)
     }
 }
 
@@ -57,6 +63,8 @@ struct SmartAlarmActions {
     var iAmAwake: () -> Void = {}
     /// The strap's alarm is gone, changed or was never confirmed: store it again.
     var writeAgain: () -> Void = {}
+    /// Looks for a strap that isn't connected.
+    var reconnect: () -> Void = {}
     /// Six seconds on the wrist. False when the strap didn't answer.
     var tryOnStrap: () async -> Bool = { true }
     /// The iPhone's alarm, ten seconds from now. Returns when it sounds.
@@ -77,12 +85,13 @@ extension SmartAlarmController {
         let now = env.clock(), calendar = env.calendar()
         let skipped = settings.skippedDeadline(after: now, calendar: calendar)
         return SmartAlarmSnapshot(
-            settings: settings, next: current(at: now), skipped: skipped,
+            wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now), skipped: skipped,
             strapIgnoresSkip: skipped.map { slot.held?.goesOff(at: $0, calendar: calendar) ?? false } ?? false,
             strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers,
             phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
             tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,
-            isConnected: isStrapConnected, bluetoothIsOff: bluetoothIsOff, phoneBattery: phoneBattery, mornings: mornings, rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
+            isConnected: isStrapConnected, link: link, phoneBattery: phoneBattery, mornings: mornings,
+            rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
     }
 
     var actions: SmartAlarmActions {
@@ -92,6 +101,7 @@ extension SmartAlarmController {
             unskip: { self.unskip() },
             iAmAwake: { self.iAmAwake() },
             writeAgain: { self.slot.writeAgain() },
+            reconnect: { self.reconnect() },
             tryOnStrap: { await self.tryOnStrap() },
             tryOnPhone: { self.tryOnPhone() },
             startRehearsal: { self.startRehearsal() },
