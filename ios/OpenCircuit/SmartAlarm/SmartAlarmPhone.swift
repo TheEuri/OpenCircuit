@@ -205,6 +205,7 @@ final class SmartAlarmPhone {
 enum SmartAlarmPhoneCopy {
     /// The alarm's title on the Lock Screen.
     static let title: LocalizedStringResource = "Time to wake up."
+    static let stop: LocalizedStringResource = "Stop"
 }
 
 #if canImport(AlarmKit)
@@ -269,7 +270,7 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
             alert = AlarmPresentation.Alert(title: SmartAlarmPhoneCopy.title)
         } else {
             alert = AlarmPresentation.Alert(title: SmartAlarmPhoneCopy.title,
-                                            stopButton: AlarmButton(text: "Stop", textColor: .white,
+                                            stopButton: AlarmButton(text: SmartAlarmPhoneCopy.stop, textColor: .white,
                                                                     systemImageName: "stop.fill"))
         }
         return AlarmAttributes<SmartAlarmMetadata>(presentation: AlarmPresentation(alert: alert), tintColor: Theme.sleep)

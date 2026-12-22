@@ -241,6 +241,13 @@ struct WearableShortcuts {
             if let refusal = session.buzz() {
                 return .init(dialog: refusal, outcome: "buzz refused")
             }
+            // Smart wake alarm: when the strap understands another app's login by now, the buzz starts after a new one.
+            if session.motorWaitsForLogin {
+                while session.motorWaitsForLogin, !env.isCancelled() { await env.pause() }
+                guard session.isFinding else {
+                    return .init(dialog: Self.sentence(.busy, name) + String(localized: " It didn't vibrate."), outcome: "login didn't work")
+                }
+            }
             let latest = env.now().addingTimeInterval(HelioFindState.configuration.buzzLength + 3)
             while session.isFinding, env.now() < latest, !env.isCancelled() { await env.pause() }
             // The tick sends the stop at `buzzLength`. Should it not have (iOS cancelled the action, or

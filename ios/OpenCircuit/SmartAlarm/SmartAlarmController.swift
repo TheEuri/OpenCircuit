@@ -518,6 +518,12 @@ final class SmartAlarmController {
         keep(morning)
     }
 
+    private static func streamLogLine(_ report: StrapNightStreamReport) -> String {
+        let silence = Int(report.longestSilence)
+        return "stream: \(report.readings) readings, \(report.restarts) restarts, longest silence \(silence) s, "
+            + "\(report.logins) logins, \(report.otherLogins) by another app"
+    }
+
     /// The morning is over, answered, or no longer wanted.
     private func closeNight(at now: Date, reason: String) {
         guard let deadline = night?.occurrence.deadline, let morning = night?.morning else { return }
@@ -525,10 +531,7 @@ final class SmartAlarmController {
         // A night the person changed before anything happened leaves no record.
         let isOver = now >= deadline || morning.calledAt != nil || morning.confirmedAt != nil
         if isOver { keep(morning) }
-        if let report = strap?.nightStreamReport {
-            env.nights.add(event: "stream: \(report.readings) readings, \(report.restarts) restarts, longest silence "
-                           + "\(Int(report.longestSilence)) s, \(report.logins) logins, \(report.otherLogins) by another app", at: now)
-        }
+        if let report = strap?.nightStreamReport { env.nights.add(event: Self.streamLogLine(report), at: now) }
         env.nights.add(event: "night closed (\(reason)), silence restarted \(env.awake.restarts) times", at: now)
         stopFollowing()
         night = nil
@@ -582,7 +585,7 @@ final class SmartAlarmController {
     }
 
     private func stopEverything(at now: Date) {
-        if night != nil { closeNight(at: now, reason: "another device in use") }
+        if night != nil { closeNight(at: now, reason: "device-changed") }
         if hold.times != nil { hold.release() }
         stayAwakeUntil = .distantPast
         env.awake.stop()

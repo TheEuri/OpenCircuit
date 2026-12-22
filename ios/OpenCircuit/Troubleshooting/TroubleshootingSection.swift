@@ -55,6 +55,8 @@ struct TroubleshootingSection: View {
             return String(localized: "Not now: a sync is running. Try again when it finishes.")
         case .blocked(.workout):
             return String(localized: "Not now: a workout is running. Try again when it ends.")
+        case .blocked(.smartAlarm):
+            return String(localized: "Not now: the smart wake alarm is using the strap. Try again in the morning.")
         }
     }
 }

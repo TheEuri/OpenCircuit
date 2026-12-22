@@ -125,7 +125,40 @@ public final class FakeZeppDevice {
     /// The status of every `10 03` reply; nil = never answered.
     public var workoutControlStatus: UInt8? = 0x01
 
+    // Heart rate (§7.1). Off until a test turns it on: to the other tests a stream nobody planned for stays a failure.
+    public var streamsHeartRate = false
+    /// The heart-rate byte of the frame due at a time: `00` and `ff` are "no reading" (§9 row 5), and nil is a strap
+    /// that sends nothing then, although the stream runs.
+    public var heartRate: (Date) -> UInt8? = { _ in 55 }
+    // SPEC-GAP: §7.1 says `04 02` goes out every second, not how soon a stream ends without it. Here one or two may
+    // get lost, and a phone that stops sending them notices.
+    public var streamLifetime: TimeInterval = 5
+
+    // A radio, and a strap, that don't always do as told.
+    /// Replies that get lost on the way: the next message on that endpoint with that first byte is carried out, and
+    /// nothing comes back. One entry, one reply.
+    public var repliesToLose: [(endpoint: UInt16, command: UInt8)] = []
+    /// The same for as long as it says so.
+    public var losesReply: ((_ endpoint: UInt16, _ message: [UInt8]) -> Bool)?
+    /// This many logins get `10 05 25` although the key is right: what two apps logging in together do to each other.
+    public var loginsToRefuse = 0
+    /// More than one app uses the link (`SharedStrapLink`). The last login wins (§4), and a message sealed for
+    /// another one is dropped and counted instead of being a failure of the phone.
+    // SPEC-GAP: what a strap does with a message it can't read isn't specified. Nothing, here.
+    public var isShared = false
+
     // Observed state
+    /// The strap's own time: `advance(to:)` moves it on.
+    public private(set) var now = Date.distantPast
+    /// Every payload received on the heart-rate endpoint, in order.
+    public private(set) var heartRateCommands: [[UInt8]] = []
+    /// `04` answers to the strap's ping (§16.2 row 12).
+    public private(set) var pingAnswers = 0
+    public private(set) var unreadableMessages = 0
+    /// Logins the strap accepted, whoever they came from.
+    public private(set) var loginCount = 0
+    private var stream: (nextFrame: Date, endsAt: Date)?
+    public var isStreaming: Bool { stream != nil }
     public private(set) var sessionKey: [UInt8]?
     public private(set) var authenticated = false
     public private(set) var receivedAcks: [[UInt8]] = []
@@ -133,12 +166,15 @@ public final class FakeZeppDevice {
     public private(set) var fetchAcks: [UInt8] = []
     public private(set) var fetchStarts: [[UInt8]] = []
     public private(set) var failures: [String] = []
-    /// Opcodes received on the find-device endpoint, in order.
+    /// Opcodes received on the find-device endpoint, in order, and when (`now`).
     public private(set) var findOpcodes: [UInt8] = []
+    public private(set) var findTimes: [Date] = []
     public private(set) var isBuzzing = false
     /// Every payload received on the alarms endpoint, in order.
     public private(set) var alarmCommands: [[UInt8]] = []
     public private(set) var timeSetCount = 0
+    /// The last `05` + 11 bytes on the time endpoint.
+    public private(set) var lastTimeSet: [UInt8]?
     public private(set) var configWrites: [[UInt8]] = []
     /// Every payload received on the realtime-steps endpoint `0x0016` (§7.2), in order.
     public private(set) var realtimeStepsCommands: [[UInt8]] = []
@@ -204,6 +240,10 @@ public final class FakeZeppDevice {
             // The device checks the phone's trailer: S = its expected sequence, C = CRC32(P ‖ S).
             let s = readLE32(plain, m.declared)
             let crc = readLE32(plain, m.declared + 4)
+            if isShared, crc != ZeppCRC32.checksum(plain[0..<(m.declared + 4)]) {
+                unreadableMessages += 1
+                return []
+            }
             if s != expectedPhoneSequence { failures.append("phone sequence \(s) != \(expectedPhoneSequence)") }
             if crc != ZeppCRC32.checksum(plain[0..<(m.declared + 4)]) { failures.append("phone CRC wrong") }
             if plain[(m.declared + 8)...].contains(where: { $0 != 0 }) { failures.append("non-zero padding") }
@@ -213,7 +253,12 @@ public final class FakeZeppDevice {
             return []
         }
         receivedEndpoints.append(m.endpoint)
-        return handleMessage(endpoint: m.endpoint, payload)
+        let reply = handleMessage(endpoint: m.endpoint, payload)
+        if let lost = repliesToLose.firstIndex(where: { $0.endpoint == m.endpoint && $0.command == payload.first }) {
+            repliesToLose.remove(at: lost)
+            return []
+        }
+        return losesReply?(m.endpoint, payload) == true ? [] : reply
     }
 
     private func handleMessage(endpoint: UInt16, _ p: [UInt8]) -> [Notification] {
@@ -228,9 +273,15 @@ public final class FakeZeppDevice {
             return send(endpoint: 0x0082, [0x10, 0x04, 0x01] + random + publicKey)
         case 0x0082 where p.first == 0x05:
             guard p.count == 33, let key = sessionKey else { failures.append("bad 05"); return [] }
-            let ok = Array(p[1..<17]) == (try! ZeppAES.encryptECB(key: authKey, random))
+            var ok = Array(p[1..<17]) == (try! ZeppAES.encryptECB(key: authKey, random))
                 && Array(p[17..<33]) == (try! ZeppAES.encryptECB(key: key, random))
-            authenticated = ok
+            if loginsToRefuse > 0 {
+                loginsToRefuse -= 1
+                ok = false
+            }
+            if ok { loginCount += 1 }
+            // SPEC-GAP: whether a refused login ends the one before it isn't specified. Between two apps, not here.
+            authenticated = ok || (isShared && authenticated)
             return send(endpoint: 0x0082, [0x10, 0x05, ok ? 0x01 : 0x25])
         case 0x0000 where p == [0x03]:
             var reply: [UInt8] = [0x04, UInt8(services.count), 0x00]
@@ -252,6 +303,7 @@ public final class FakeZeppDevice {
         case 0x0047 where p.first == 0x05:
             guard p.count == 12 else { failures.append("bad time set"); return [] }
             timeSetCount += 1
+            lastTimeSet = p
             return send(endpoint: 0x0047, [0x06, 0x01])
         case 0x0043 where p == [0x01]:
             guard let reply = deviceInfoReply else { failures.append("unhandled message on 67"); return [] }
@@ -260,8 +312,13 @@ public final class FakeZeppDevice {
             realtimeStepsCommands.append(p)
             realtimeStepsOn = p[1] == 0x01
             return realtimeStepsAckStatus.map { send(endpoint: 0x0016, [0x06, $0, p[1]]) } ?? []
+        case 0x0015 where p == [0x04]:
+            pingAnswers += 1
+            return []
         case 0x0019:
             return workout(p)
+        case 0x001D where streamsHeartRate:
+            return heartRateControl(p)
         case 0x001A:
             return findDevice(p)
         case 0x000F:
@@ -280,6 +337,7 @@ public final class FakeZeppDevice {
             return []
         }
         findOpcodes.append(opcode)
+        findTimes.append(now)
         switch opcode {
         case 0x01: return findCapabilitiesReply.map { send(endpoint: 0x001A, $0) } ?? []
         case 0x03:
@@ -294,6 +352,53 @@ public final class FakeZeppDevice {
             return []
         }
     }
+
+    /// The strap ends "find device" on its own side (§11.3).
+    public func stopsBuzzingByItself() -> [Notification] {
+        isBuzzing = false
+        return send(endpoint: 0x001A, [0x07])
+    }
+
+    // MARK: Heart rate (§7.1)
+
+    private func heartRateControl(_ p: [UInt8]) -> [Notification] {
+        heartRateCommands.append(p)
+        switch p {
+        case [0x04, 0x01]:
+            stream = (stream?.nextFrame ?? now.addingTimeInterval(1), now.addingTimeInterval(streamLifetime))
+        case [0x04, 0x02]:
+            // SPEC-GAP: whether this one is answered, and whether it can bring back a stream that has ended, isn't
+            // specified. Neither, here: a phone may count on nothing.
+            stream?.endsAt = now.addingTimeInterval(streamLifetime)
+            return []
+        case [0x04, 0x00]:
+            stream = nil
+        default:
+            failures.append("unhandled heart-rate message \(p)")
+            return []
+        }
+        return send(endpoint: 0x001D, [0x05, 0x00])
+    }
+
+    /// Moves the strap's time on. The heart-rate frames due by then: one a second while the stream is alive.
+    public func advance(to date: Date) -> [Notification] {
+        now = max(now, date)
+        var out = [Notification]()
+        while let current = stream, current.nextFrame <= now {
+            guard current.nextFrame <= current.endsAt else {
+                stream = nil
+                break
+            }
+            if let bpm = heartRate(current.nextFrame) {
+                out.append(Notification(characteristic: .heartRateMeasurement, bytes: [0x00, bpm]))
+            }
+            stream?.nextFrame = current.nextFrame.addingTimeInterval(1)
+        }
+        return out
+    }
+
+    /// The connection ping (§16.2 row 12); the phone answers `04`.
+    public func ping() -> [Notification] { send(endpoint: 0x0015, [0x03]) }
 
     private func alarms(_ p: [UInt8]) -> [Notification] {
         alarmCommands.append(p)
@@ -537,6 +642,72 @@ extension FakeZeppDevice {
         let year = UInt16(c.year ?? 0)
         return le16(year) + [UInt8(c.month ?? 0), UInt8(c.day ?? 0), UInt8(c.hour ?? 0), UInt8(c.minute ?? 0),
                              UInt8(c.second ?? 0), UInt8(bitPattern: offset)]
+    }
+}
+
+// MARK: - One link, two apps
+
+/// The official app on the same phone, as the strap sees it: a second app on the one link, with the same key.
+public final class FakeZeppApp {
+    private var link: ZeppLink
+    /// Messages it could read (the strap's answers to it, and plaintext ones to either app).
+    public private(set) var heard: [ZeppMessage] = []
+
+    public init(authKey: ZeppAuthKey, random: ZeppRandom = .system) {
+        link = ZeppLink(authKey: authKey, random: random, maxWriteLength: 244)
+    }
+
+    public var isLoggedIn: Bool { link.isAuthenticated }
+
+    fileprivate func logIn() -> [ZeppWrite] { chunks(link.startAuthentication()) }
+
+    fileprivate func write(_ endpoint: UInt16, _ payload: [UInt8]) -> [ZeppWrite] {
+        (try? link.send(endpoint: endpoint, payload: payload)) ?? []
+    }
+
+    fileprivate func hear(_ notification: FakeZeppDevice.Notification) -> [ZeppWrite] {
+        guard notification.characteristic == .chunkedRead else { return [] }
+        return chunks(link.receive(notification.bytes))
+    }
+
+    /// Its messages, without its chunk acks: those would only repeat the other app's.
+    private func chunks(_ out: ZeppLink.Output) -> [ZeppWrite] {
+        for case .message(let message) in out.events where message.trailerCRCMatches != false { heard.append(message) }
+        return out.writes.filter { $0.characteristic == .chunkedWrite }
+    }
+}
+
+/// A simulated strap with two apps on its link: iOS hands every notification to both, and whoever logs in last is
+/// the one the strap understands (§4). Zepp does something only when the test says so.
+public final class SharedStrapLink {
+    public let strap: FakeZeppDevice
+    public let zepp: FakeZeppApp
+    /// Where the app under test gets its notifications.
+    public var toApp: (FakeZeppDevice.Notification) -> Void = { _ in }
+
+    public init(strap: FakeZeppDevice, zepp: FakeZeppApp) {
+        self.strap = strap
+        self.zepp = zepp
+        strap.isShared = true
+    }
+
+    public func appWrote(_ write: ZeppWrite) { deliver(strap.phoneWrote(write)) }
+
+    /// Zepp logs in, from its first message to the strap's yes.
+    public func zeppLogsIn() { zeppWrote(zepp.logIn()) }
+
+    public func zeppAsks(_ endpoint: UInt16, _ payload: [UInt8]) { zeppWrote(zepp.write(endpoint, payload)) }
+
+    /// Something the strap sends, to both apps.
+    public func deliver(_ notifications: [FakeZeppDevice.Notification]) {
+        for notification in notifications {
+            toApp(notification)
+            zeppWrote(zepp.hear(notification))
+        }
+    }
+
+    private func zeppWrote(_ writes: [ZeppWrite]) {
+        for write in writes { deliver(strap.phoneWrote(write)) }
     }
 }
 

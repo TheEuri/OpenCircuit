@@ -31,20 +31,26 @@ struct HelioStatus: Equatable {
 
     /// Decision 6's coexistence copy, verbatim.
     static let dontUnpairCopy = String(localized: "Don't unpair the strap in the Zepp app; unpairing makes the key stop working.")
-    /// The direct instruction for a strap that is actually held (strap busy / not found / searching).
-    static let zeppBluetoothCopy = String(localized: "To let OpenCircuit connect, turn off Bluetooth for Zepp (Settings ▸ Zepp ▸ Bluetooth) or delete the Zepp app.")
+    /// The direct instruction while the strap can't be reached (strap busy / not found / searching). Zepp shares
+    /// this phone's link to the strap and is never asked to go: OpenCircuit tries again by itself (smart wake alarm).
+    static let zeppBluetoothCopy = String(localized: "Zepp can stay open. If the strap doesn't answer, wait a minute and try again.")
 
-    /// Setup and onboarding copy: Zepp can stay installed, and what to do if it takes the strap's link.
-    /// The status lines keep `zeppBluetoothCopy` as the direct instruction.
-    static let zeppCoexistCopy = String(localized: "Zepp can stay installed. While Zepp is running it can take the strap's link, and a sync then reports the strap busy. If that happens, close Zepp or turn off its Bluetooth (Settings ▸ Zepp ▸ Bluetooth). Start workouts in OpenCircuit (Activity tab ▸ Workout).")
+    /// Setup and onboarding copy: Zepp can stay, and what to do if the strap still reads as busy. The status lines
+    /// keep `zeppBluetoothCopy` as the direct instruction.
+    static let zeppCoexistCopy = String(localized: "Zepp can stay installed and open: both apps share the strap's connection. If OpenCircuit ever says the strap is busy, wait a minute and try again. Start workouts in OpenCircuit (Activity tab ▸ Workout).")
+
+    /// The strap has refused a key it accepted before several times in a row (`HelioSession.keyKeepsBeingRefused`).
+    static let keepsRefusingCopy = String(localized: "The strap keeps refusing the saved key. OpenCircuit goes on trying. If you unpaired the strap in Zepp or reset it, get the key again and replace it.")
 
     /// - Parameters:
     ///   - connection: `HelioConnection.state`.
     ///   - phase: the live session's phase, nil without a session.
     ///   - hasKey / keyRejected: from the key store.
     ///   - hasSavedStrap: a strap was connected on this phone before.
+    ///   - keyKeepsBeingRefused: the session's, while it goes on trying.
     static func from(connection: HelioConnection.State, phase: HelioSession.Phase?, hasKey: Bool,
-                     keyRejected: Bool, hasSavedStrap: Bool, endedBusy: Bool = false) -> HelioStatus {
+                     keyRejected: Bool, hasSavedStrap: Bool, endedBusy: Bool = false,
+                     keyKeepsBeingRefused: Bool = false) -> HelioStatus {
         switch connection {
         case .bluetoothOff:
             return .init(kind: .bluetoothOff, title: String(localized: "Bluetooth is off"),
@@ -80,7 +86,8 @@ struct HelioStatus: Equatable {
         case .keyRejected?:
             return rejected
         case .authenticating?:
-            return .init(kind: .authenticating, title: String(localized: "Checking the key…"), detail: nil, tone: .working)
+            return .init(kind: .authenticating, title: String(localized: "Checking the key…"),
+                         detail: keyKeepsBeingRefused ? keepsRefusingCopy : nil, tone: .working)
         case .strapBusy?:
             return busy
         case .unsupported?:

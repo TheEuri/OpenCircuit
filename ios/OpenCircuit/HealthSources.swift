@@ -29,7 +29,7 @@ struct HealthCitation: Hashable {
 }
 
 enum HealthSourceTopic: String, CaseIterable, Identifiable, Hashable {
-    case heartRate, restingHR, hrv, sleep, sleepScore, sleepNeed, readiness, strain, targetStrain, calories, activity, vo2Max,
+    case heartRate, restingHR, hrv, sleep, sleepScore, sleepNeed, smartAlarm, readiness, strain, targetStrain, calories, activity, vo2Max,
          heartRateRecovery, skinTemperature, illness, cycle, headache, pai, bodyAge
 
     var id: String { rawValue }
@@ -136,6 +136,15 @@ enum HealthSources {
             topic: .sleepNeed, title: String(localized: "Sleep need, sleep debt and bedtime"),
             method: String(localized: "Your sleep goal is the one you set (weekday or weekend, adults are advised 7–9 hours). A short night leaves a shortfall, and research finds that restricted sleep accumulates and takes several nights to repay, so OpenCircuit carries part of each shortfall into the next night over your last 14 recorded nights. Tonight's need is your goal plus that debt, less any naps since you last woke in the past 18 hours. The carry share (0.55), the 14-night window, the 10-minute floor, the 18-hour nap window and the limits on need (1 hour under to 2 hours over your goal) are OpenCircuit's own choices, not published figures. Bedtime is your wake time minus need and the time you usually take to fall asleep."),
             citations: [vanDongen, kitamura, hirshkowitz, watson]),
+        // WakeMomentDetector.swift; the numbers of the replay are in docs/SMART_WAKE.md
+        HealthSource(
+            topic: .smartAlarm, title: String(localized: "Smart wake alarm"),
+            method: String(localized: "The average of the last 10 seconds of heart rate is compared with the median of the 5 minutes before. A jump of 8 to 12 bpm, depending on how much your heart rate varies that night, can make the strap vibrate up to 30 minutes early. The rule and its limits are OpenCircuit's own, not published figures. They were chosen and tried on recorded nights of 26 people in a sleep lab, wearing a smartwatch: about half of the early vibrations would have found the person awake or nearly so. No study has shown that waking up like this makes the morning better."),
+            citations: [
+                HealthCitation(
+                    "Walch O, Huang Y, Forger D, Goldstein C (2019). Sleep stage prediction with raw acceleration and photoplethysmography heart rate data derived from a consumer wearable device. Sleep 42(12):zsz180.",
+                    doi: "10.1093/sleep/zsz180"),
+            ]),
         // SleepStress.swift, WellnessBalance.swift, BaselineTrend.swift, VitalsBaseline.swift
         HealthSource(
             topic: .readiness, title: String(localized: "Overnight stress and recovery"),

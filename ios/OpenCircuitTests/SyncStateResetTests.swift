@@ -59,6 +59,8 @@ final class SyncStateResetTests: XCTestCase {
         "strapWorkout.stepStreamOffOwed.v1", "battery.inferredCharging", "localHistoryResetAt", "localHistoryWasReset",
         "hk.workoutCredits.revision", "obs.lastSuccessfulSync", "obs.bgLastRun", "reminder.lastRingDataAt",
         "diagnostics.captureHistoryFrames", "autoMeasure.enabled", "liveHeartRate.onOpen.v1.helioStrap",
+        // The smart wake alarm's side of the strap.
+        HelioKeyStore.acceptedByKey, "helio.oldKeyRejectionCleared.v1", StrapNightStop.key, SmartAlarmLinkHold.key,
     ]
 
     private func reset(syncing: Bool = false, workout: Bool = false, now: Date = Date(timeIntervalSince1970: 3_000_000),

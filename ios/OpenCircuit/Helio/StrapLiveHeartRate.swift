@@ -32,8 +32,11 @@ struct StrapLiveHeartRate {
     /// The control appears only when this connection can start a stream: authenticated, with the
     /// heart-rate endpoint and characteristic present (a keyless strap has nothing to start).
     var canMeasure: Bool { session.canStreamHeartRate }
-    /// A Measure is running. A workout's stream is not a measurement: it has its own screen (#227).
-    var measuring: Bool { session.liveHeartRateRunning && session.liveHeartRateOwner == .measure }
+    /// A Measure is running. A workout's stream is not a measurement: it has its own screen (#227). Nor is the
+    /// night's (smart wake alarm), unless a Measure is showing it.
+    var measuring: Bool {
+        (session.liveHeartRateRunning && session.liveHeartRateOwner == .measure) || session.measureShowsNight
+    }
     /// A reading from THIS measurement only (the start clears the previous one), nil while warming up.
     var liveHR: Int? { measuring ? session.liveHR : nil }
     /// The last measurement ended with no valid reading (triage 2026-12-18): the strap sent nothing,

@@ -30,6 +30,8 @@ public enum AutoLiveHeartRate {
         case measure
         /// A workout owns it.
         case workout
+        /// The night of the smart wake alarm owns it, or is about to.
+        case smartWake
     }
 
     public enum Decision: Equatable, Sendable {
