@@ -3,11 +3,11 @@ import Foundation
 /// What the person chose for the smart wake alarm. Plain values: nothing here rings, vibrates or connects.
 public struct SmartWakeSettings: Codable, Equatable, Sendable {
     /// How many minutes before the deadline an early call may come. 0: never early.
-    public static let windowChoices = [0, 15, 20, 30, 45]
-    /// Fifteen minutes catches most of what thirty does for about a third of the sleep (`docs/SMART_WAKE.md`).
+    public static let windowChoices = [0, 10, 15, 20, 30]
+    /// Fifteen minutes finds two thirds of the moments thirty does, for a third of the sleep
+    /// (`docs/SMART_WAKE.md`).
     public static let defaultWindowMinutes = 15
-    /// Minutes between the deadline and the iPhone's own alarm.
-    public static let phoneDelayChoices = [0, 1, 2, 5]
+    /// Minutes the iPhone waits after the strap: time to answer the strap's own alarm first.
     public static let defaultPhoneDelayMinutes = 2
 
     public var isOn: Bool
@@ -18,6 +18,8 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public var weekdays: Set<Int>
     /// The one deadline of an alarm without weekdays, fixed when it is turned on (`armed(at:calendar:)`).
     public var onceDeadline: Date?
+    /// When the person last made this alarm: turned it on, or gave it another time or other days.
+    public var armedAt: Date?
     /// The one morning nothing may ring: "I'm awake", or "not tomorrow". Its day counts, not its time, so it
     /// still holds after a change of time zone.
     public var skipping: Date?
@@ -26,13 +28,15 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public var pattern: SmartWakePattern
 
     public init(isOn: Bool = false, minuteOfDay: Int = 7 * 60, windowMinutes: Int = defaultWindowMinutes,
-                weekdays: Set<Int> = [], onceDeadline: Date? = nil, skipping: Date? = nil, phoneRings: Bool = true,
+                weekdays: Set<Int> = [], onceDeadline: Date? = nil, armedAt: Date? = nil, skipping: Date? = nil,
+                phoneRings: Bool = true,
                 phoneDelayMinutes: Int = defaultPhoneDelayMinutes, pattern: SmartWakePattern = .steady) {
         self.isOn = isOn
         self.minuteOfDay = min(max(minuteOfDay, 0), 24 * 60 - 1)
         self.windowMinutes = min(max(windowMinutes, 0), 60)
         self.weekdays = weekdays.filter { (1...7).contains($0) }
         self.onceDeadline = onceDeadline
+        self.armedAt = armedAt
         self.skipping = skipping
         self.phoneRings = phoneRings
         self.phoneDelayMinutes = min(max(phoneDelayMinutes, 0), 30)
@@ -49,6 +53,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
                       ?? Self.defaultWindowMinutes,
                   weekdays: try saved.decodeIfPresent(Set<Int>.self, forKey: .weekdays) ?? [],
                   onceDeadline: try saved.decodeIfPresent(Date.self, forKey: .onceDeadline),
+                  armedAt: try saved.decodeIfPresent(Date.self, forKey: .armedAt),
                   skipping: try saved.decodeIfPresent(Date.self, forKey: .skipping),
                   phoneRings: try saved.decodeIfPresent(Bool.self, forKey: .phoneRings) ?? true,
                   phoneDelayMinutes: try saved.decodeIfPresent(Int.self, forKey: .phoneDelayMinutes)
@@ -68,6 +73,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
         guard isOn != old.isOn || minuteOfDay != old.minuteOfDay || weekdays != old.weekdays else {
             var copy = self
             copy.onceDeadline = old.onceDeadline
+            copy.armedAt = old.armedAt
             copy.skipping = old.skipping
             return copy
         }
@@ -79,6 +85,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public func armed(at now: Date, calendar: Calendar) -> SmartWakeSettings {
         var copy = self
         copy.onceDeadline = isOn && weekdays.isEmpty ? nextClockTime(after: now, calendar: calendar) : nil
+        copy.armedAt = isOn ? now : nil
         copy.skipping = nil
         return copy
     }
@@ -152,8 +159,9 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
 
 /// One deadline on one date, and the stretch before it.
 public struct SmartWakeOccurrence: Codable, Equatable, Hashable, Sendable {
-    /// The app may start following the strap this long before the deadline.
-    public static let nightLength: TimeInterval = 12 * 3600
+    /// The app may start following the strap this long before the deadline. Longer would keep the strap from
+    /// its usual syncs through the evening.
+    public static let nightLength: TimeInterval = 10 * 3600
     /// The last early call starts this long before the deadline, so it has ended when the deadline rings.
     public static let quietBeforeDeadline: TimeInterval = 90
 

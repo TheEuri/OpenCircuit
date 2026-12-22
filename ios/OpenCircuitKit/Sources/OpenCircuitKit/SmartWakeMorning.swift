@@ -1,20 +1,14 @@
 import Foundation
 
-/// Why the app called before the deadline.
-public enum SmartWakeReason: String, Codable, Equatable, Sendable {
-    /// The heart rate jumped (`WakeMomentDetector`).
-    case heartRate
-    /// The strap itself reported that the person woke up.
-    case strapSaidAwake
-}
-
 /// What kept the app from choosing a moment.
 public enum SmartWakeProblem: String, Codable, Equatable, Sendable {
     /// The app wasn't running, or never got to start the night.
     case notRunning
     /// The strap was out of reach.
     case strapAway
-    /// The strap was connected but sent no heart rate.
+    /// The strap's battery was too low to be followed and still vibrate at the deadline.
+    case lowBattery
+    /// The strap was connected but gave no heart rate: not worn, or too loose.
     case noHeartRate
     /// The app tried to vibrate the strap and got no answer.
     case strapDidNotAnswer
@@ -27,7 +21,6 @@ public struct SmartWakeMorning: Codable, Equatable, Identifiable, Sendable {
     public let windowMinutes: Int
     /// The strap answered the first vibration of an early call.
     public var calledAt: Date?
-    public var reason: SmartWakeReason?
     /// The heart rate before and during the jump that caused the call.
     public var usualHeartRate: Int?
     public var risenHeartRate: Int?
@@ -39,8 +32,6 @@ public struct SmartWakeMorning: Codable, Equatable, Identifiable, Sendable {
     public var problem: SmartWakeProblem?
     /// The person said they were up.
     public var confirmedAt: Date?
-    /// How the person says they woke, 1 (very groggy) to 5 (wide awake).
-    public var feeling: Int?
     /// The strap's battery when the night began and when it ended, in percent.
     public var batteryAtStart: Int?
     public var batteryAtEnd: Int?

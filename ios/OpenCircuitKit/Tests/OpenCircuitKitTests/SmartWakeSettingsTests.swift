@@ -84,6 +84,7 @@ final class SmartWakeSettingsTests: XCTestCase {
         once.weekdays = []
         let saved = once.saved(over: old, at: now, calendar: calendar)
         XCTAssertEqual(saved.onceDeadline, try date("2026-12-22 07:00", calendar))
+        XCTAssertEqual(saved.armedAt, now)
         XCTAssertNil(saved.skipping)
         var off = old
         off.isOn = false
@@ -102,6 +103,7 @@ final class SmartWakeSettingsTests: XCTestCase {
             let saved = edited.saved(over: old, at: now, calendar: calendar)
             XCTAssertEqual(saved.skipping, deadline)
             XCTAssertEqual(saved.onceDeadline, old.onceDeadline)
+            XCTAssertEqual(saved.armedAt, old.armedAt)
             XCTAssertEqual(saved.pattern, .pulsed)
             XCTAssertNotEqual(saved.nextOccurrence(after: now, calendar: calendar)?.deadline, deadline)
         }
@@ -169,7 +171,6 @@ final class SmartWakeSettingsTests: XCTestCase {
 
     func testTheOfferedChoicesIncludeTheDefaults() {
         XCTAssertTrue(SmartWakeSettings.windowChoices.contains(SmartWakeSettings.defaultWindowMinutes))
-        XCTAssertTrue(SmartWakeSettings.phoneDelayChoices.contains(SmartWakeSettings.defaultPhoneDelayMinutes))
     }
 
     // MARK: Patterns

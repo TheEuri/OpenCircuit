@@ -17,6 +17,15 @@ final class SmartWakeNightTests: XCTestCase {
         }
     }
 
+    /// A quiet hour that ends in a jump `jumpAt` seconds before the deadline; the commands of the last stretch.
+    private func called(jumpAt: Int, window: Int = 15) -> SmartWakeNight {
+        var night = SmartWakeNight(occurrence: occurrence(window))
+        for left in stride(from: jumpAt + 3000, to: 0, by: -1) {
+            if night.heartRate(left > jumpAt ? 52 : 70, at: before(TimeInterval(left))) == .call { break }
+        }
+        return night
+    }
+
     // MARK: The call
 
     func testAJumpInsideTheWindowCallsOnceWithinSeconds() throws {
@@ -26,7 +35,6 @@ final class SmartWakeNightTests: XCTestCase {
         XCTAssertEqual(commands.first?.0, .call)
         XCTAssertGreaterThan(try XCTUnwrap(commands.first?.1), 585)
         XCTAssertEqual(night.phase, .calling)
-        XCTAssertEqual(night.morning.reason, .heartRate)
         XCTAssertEqual(night.morning.usualHeartRate, 52)
         XCTAssertGreaterThan(try XCTUnwrap(night.morning.risenHeartRate), 59)
         XCTAssertNil(night.morning.calledAt, "not until the strap answers")
@@ -52,27 +60,29 @@ final class SmartWakeNightTests: XCTestCase {
     func testAWindowOfZeroNeverCalls() {
         var night = SmartWakeNight(occurrence: occurrence(0))
         XCTAssertTrue(listen(&night, from: 1800, to: 0) { $0 > 600 ? 52 : 90 }.isEmpty)
-        XCTAssertNil(night.strapSaidAwake(at: before(300)))
         XCTAssertEqual(night.tick(at: deadline), .end)
         XCTAssertEqual(night.morning.outcome, .deadlineOnly)
     }
 
-    func testTheStrapsOwnReportCallsInsideTheWindowOnly() {
-        var night = SmartWakeNight(occurrence: occurrence())
-        XCTAssertNil(night.strapSaidAwake(at: before(1000)))
-        XCTAssertEqual(night.strapSaidAwake(at: before(700)), .call)
-        XCTAssertNil(night.strapSaidAwake(at: before(699)), "already calling")
-        XCTAssertEqual(night.morning.reason, .strapSaidAwake)
+    /// Set at 6:50 for 7:00: the person is awake, and their heart rate says so.
+    func testNobodyIsCalledRightAfterMakingTheAlarm() {
+        for (armedBefore, expected) in [(600, 0), (1800, 1), (2400, 1)] {
+            var night = SmartWakeNight(occurrence: occurrence(), armedAt: before(TimeInterval(armedBefore)))
+            let commands = listen(&night, from: 3600, to: 0) { $0 > 500 ? 52 : 80 }
+            XCTAssertEqual(commands.count, expected, "made \(armedBefore) s before the deadline")
+        }
     }
 
-    func testAnUnansweredCallIsRecordedAndMayBeTriedAgainAfterAMinute() {
-        var night = SmartWakeNight(occurrence: occurrence())
-        XCTAssertEqual(night.strapSaidAwake(at: before(800)), .call)
-        XCTAssertNil(night.callEnded(at: before(790)))
+    func testAnUnansweredCallIsRecordedAndMayBeTriedAgainAfterAMinute() throws {
+        var night = called(jumpAt: 800)
+        XCTAssertEqual(night.phase, .calling)
+        XCTAssertNil(night.callEnded(at: before(780)))
         XCTAssertEqual(night.phase, .listening)
-        XCTAssertNil(night.strapSaidAwake(at: before(760)), "too soon")
-        XCTAssertEqual(night.strapSaidAwake(at: before(730)), .call)
-        XCTAssertNil(night.callEnded(at: before(720)))
+        // The heart rate falls back and jumps again.
+        let again = listen(&night, from: 779, to: 95) { $0 > 700 ? 52 : ($0 > 400 ? 53 : 75) }
+        XCTAssertEqual(again.count, 1)
+        XCTAssertLessThan(try XCTUnwrap(again.first?.1), 720)
+        XCTAssertNil(night.callEnded(at: before(90)))
         XCTAssertEqual(night.tick(at: deadline), .end)
         XCTAssertEqual(night.morning.unansweredCalls, 2)
         XCTAssertEqual(night.morning.outcome, .couldNotFollow(.strapDidNotAnswer), "said, never hidden")
@@ -86,39 +96,55 @@ final class SmartWakeNightTests: XCTestCase {
         XCTAssertNil(night.personIsAwake(at: before(1100)))
         XCTAssertEqual(night.morning.confirmedAt, before(1200), "the first answer counts")
         XCTAssertEqual(night.morning.outcome, .wasUp(at: before(1200)))
-        XCTAssertNil(night.strapSaidAwake(at: before(700)))
+        XCTAssertTrue(listen(&night, from: 900, to: 0) { $0 > 500 ? 52 : 80 }.isEmpty)
     }
 
     func testBeingUpDuringTheCallStopsItFirst() {
-        var night = SmartWakeNight(occurrence: occurrence())
-        XCTAssertEqual(night.strapSaidAwake(at: before(700)), .call)
-        night.callAnswered(at: before(699))
-        XCTAssertEqual(night.personIsAwake(at: before(690)), .stopCall)
-        XCTAssertEqual(night.callEnded(at: before(689)), .end)
-        XCTAssertEqual(night.morning.outcome, .calledEarly(at: before(699)))
-        XCTAssertEqual(night.morning.confirmedAt, before(690))
+        var night = called(jumpAt: 700)
+        night.callAnswered(at: before(690))
+        XCTAssertEqual(night.personIsAwake(at: before(680)), .stopCall)
+        XCTAssertEqual(night.callEnded(at: before(679)), .end)
+        XCTAssertEqual(night.morning.outcome, .calledEarly(at: before(690)))
+        XCTAssertEqual(night.morning.confirmedAt, before(680))
     }
 
     // MARK: Relaunches and long sleeps of the app
 
     func testARelaunchedNightDoesNotCallTwice() {
-        var first = SmartWakeNight(occurrence: occurrence())
-        XCTAssertEqual(first.strapSaidAwake(at: before(700)), .call)
-        first.callAnswered(at: before(699))
+        var first = called(jumpAt: 700)
+        first.callAnswered(at: before(690))
         var second = SmartWakeNight(occurrence: occurrence(), resuming: first.morning)
         XCTAssertEqual(second.phase, .over)
-        XCTAssertNil(second.strapSaidAwake(at: before(600)))
+        XCTAssertTrue(listen(&second, from: 680, to: 0) { $0 > 300 ? 52 : 80 }.isEmpty)
     }
 
     func testARelaunchedNightKeepsListeningWhenNothingHappenedYet() {
         var first = SmartWakeNight(occurrence: occurrence())
         first.batteryRead(64)
         _ = listen(&first, from: 1000, to: 800)
-        var second = SmartWakeNight(occurrence: occurrence(), resuming: first.morning)
+        let second = SmartWakeNight(occurrence: occurrence(), resuming: first.morning)
         XCTAssertEqual(second.phase, .listening)
         XCTAssertEqual(second.morning.batteryAtStart, 64)
         XCTAssertEqual(second.morning.heardSeconds, first.morning.heardSeconds)
-        XCTAssertEqual(second.strapSaidAwake(at: before(600)), .call)
+    }
+
+    /// Ended and started again half a minute before the jump: with the kept readings it still sees it.
+    func testKeptReadingsRebuildTheUsualHeartRate() {
+        let kept = stride(from: 4000, to: 630, by: -1).map { (bpm: 52, at: before(TimeInterval($0))) }
+        var night = SmartWakeNight(occurrence: occurrence())
+        night.recall(kept)
+        XCTAssertTrue(night.isReady)
+        XCTAssertEqual(night.morning.heardSeconds, 0)
+        XCTAssertEqual(listen(&night, from: 600, to: 100) { $0 > 590 ? 52 : 70 }.count, 1)
+        var forgetful = SmartWakeNight(occurrence: occurrence())
+        XCTAssertTrue(listen(&forgetful, from: 600, to: 500) { $0 > 590 ? 52 : 70 }.isEmpty)
+    }
+
+    /// Kept readings that hold a jump of their own, inside the window, still call nobody.
+    func testKeptReadingsCallNobody() {
+        var night = SmartWakeNight(occurrence: occurrence())
+        night.recall(stride(from: 3000, to: 500, by: -1).map { (bpm: $0 > 600 ? 52 : 70, at: before(TimeInterval($0))) })
+        XCTAssertEqual(night.phase, .listening)
     }
 
     func testARecordOfAnotherMorningIsNotResumed() {
@@ -136,8 +162,8 @@ final class SmartWakeNightTests: XCTestCase {
     }
 
     func testACallFrozenPastTheDeadlineIsStopped() {
-        var night = SmartWakeNight(occurrence: occurrence())
-        XCTAssertEqual(night.strapSaidAwake(at: before(100)), .call)
+        var night = called(jumpAt: 120)
+        XCTAssertEqual(night.phase, .calling)
         XCTAssertEqual(night.tick(at: deadline.addingTimeInterval(30)), .stopCall)
     }
 
@@ -170,13 +196,11 @@ final class SmartWakeNightTests: XCTestCase {
     }
 
     func testAMorningSurvivesBeingSaved() throws {
-        var night = SmartWakeNight(occurrence: occurrence(30))
-        XCTAssertEqual(night.strapSaidAwake(at: before(1700)), .call)
-        night.callAnswered(at: before(1699))
+        var night = called(jumpAt: 1700, window: 30)
+        night.callAnswered(at: before(1690))
         night.batteryRead(80)
-        var morning = night.morning
-        morning.feeling = 4
-        XCTAssertEqual(try JSONDecoder().decode(SmartWakeMorning.self, from: JSONEncoder().encode(morning)), morning)
+        XCTAssertNotNil(night.morning.calledAt)
+        XCTAssertEqual(try JSONDecoder().decode(SmartWakeMorning.self, from: JSONEncoder().encode(night.morning)), night.morning)
     }
 
     // MARK: Real nights

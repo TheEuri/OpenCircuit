@@ -26,6 +26,9 @@ public struct SmartWakeNight: Sendable {
 
     /// After a call the strap didn't answer, the next one waits at least this long.
     public static let pauseAfterUnansweredCall: TimeInterval = 60
+    /// Nobody is called this soon after making the alarm: they are awake, with the phone in their hand, and a
+    /// jump in heart rate is certain.
+    public static let quietAfterArming: TimeInterval = 20 * 60
     /// A reading stands for at most this many seconds of the window.
     static let readingCovers: TimeInterval = 5
 
@@ -38,14 +41,22 @@ public struct SmartWakeNight: Sendable {
     private var lastReadingAt: Date?
     private var callAllowedFrom: Date
 
-    /// - Parameter saved: the record of this same deadline, when the app was ended and started again
-    ///   during the night. A night that already called, or whose person is up, stays over.
-    public init(occurrence: SmartWakeOccurrence, resuming saved: SmartWakeMorning? = nil) {
+    /// - Parameters:
+    ///   - armedAt: when the person made this alarm (`SmartWakeSettings.armedAt`).
+    ///   - saved: the record of this same deadline, when the app was ended and started again during the
+    ///     night. A night that already called, or whose person is up, stays over.
+    public init(occurrence: SmartWakeOccurrence, armedAt: Date? = nil, resuming saved: SmartWakeMorning? = nil) {
         self.occurrence = occurrence
         let saved = saved.flatMap { $0.deadline == occurrence.deadline ? $0 : nil }
         morning = saved ?? SmartWakeMorning(deadline: occurrence.deadline, windowMinutes: occurrence.windowMinutes)
         phase = morning.calledAt != nil || morning.confirmedAt != nil ? .over : .listening
-        callAllowedFrom = occurrence.windowStart
+        callAllowedFrom = max(occurrence.windowStart, armedAt.map { $0.addingTimeInterval(Self.quietAfterArming) } ?? .distantPast)
+    }
+
+    /// Readings from earlier tonight, oldest first, kept by an app that was ended: they rebuild what is usual
+    /// for this person. They call nobody and count for nothing else.
+    public mutating func recall(_ readings: [(bpm: Int, at: Date)]) {
+        for reading in readings { detector.add(bpm: reading.bpm, at: reading.at.timeIntervalSinceReferenceDate) }
     }
 
     /// Enough heart rate has arrived to notice a jump.
@@ -62,12 +73,8 @@ public struct SmartWakeNight: Sendable {
         guard assessment.isWakeMoment, canCall(at: now) else { return nil }
         morning.usualHeartRate = assessment.baseline.map { Int($0.rounded()) }
         morning.risenHeartRate = assessment.current.map { Int($0.rounded()) }
-        return startCall(because: .heartRate)
-    }
-
-    /// The strap reported that the person woke up.
-    public mutating func strapSaidAwake(at now: Date) -> Command? {
-        canCall(at: now) ? startCall(because: .strapSaidAwake) : nil
+        phase = .calling
+        return .call
     }
 
     /// Something keeps the strap from being followed right now. Cleared by the next reading.
@@ -137,12 +144,6 @@ public struct SmartWakeNight: Sendable {
 
     private func canCall(at now: Date) -> Bool {
         phase == .listening && occurrence.allowsCall(at: now) && now >= callAllowedFrom
-    }
-
-    private mutating func startCall(because reason: SmartWakeReason) -> Command {
-        phase = .calling
-        morning.reason = reason
-        return .call
     }
 
     private mutating func noteReading(at now: Date) {
