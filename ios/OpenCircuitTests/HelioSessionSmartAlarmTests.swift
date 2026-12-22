@@ -122,6 +122,37 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(rig.readings.last, 61)
     }
 
+    /// Somebody charged the strap. It doesn't say so by itself, and without the stream nothing else asks.
+    func testTheBatteryIsReadWhenTheAlarmAsks() {
+        rig.strap.batteryReply[2] = 18
+        rig.strap.batteryReply[3] = 0x00
+        rig.connect(settle: false)
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, 0, "a setup reads it anyway")
+        rig.transport.drain()
+        XCTAssertEqual(rig.batteryRequests, 1)
+        XCTAssertEqual(session.batteryPercent, 18)
+
+        rig.strap.batteryReply[2] = 70
+        rig.strap.batteryReply[3] = 0x01
+        rig.pass(600)
+        XCTAssertEqual(session.batteryPercent, 18)
+        rig.link.zeppLogsIn()
+        session.readBattery()
+        rig.transport.drain()
+        XCTAssertEqual(session.batteryPercent, 70, "also after a login of Zepp's")
+        XCTAssertTrue(session.charging)
+
+        rig.transport.holdsHistoryBack = true
+        session.syncHistory(manual: true)
+        let asked = rig.batteryRequests
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked, "a sync asks at its end")
+        rig.drop()
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked)
+    }
+
     // MARK: Leaving the app, and the process ending
 
     func testLeavingTheAppLeavesTheStreamRunning() {

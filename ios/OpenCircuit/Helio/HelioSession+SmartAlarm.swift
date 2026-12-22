@@ -202,6 +202,12 @@ extension HelioSession: SmartAlarmStrap {
         stopSyncForTeardown()
     }
 
+    /// Plaintext, so it needs no live login. Not during a sync, which asks at its own end.
+    func readBattery() {
+        guard isLinkConnected, phase == .ready, services?.contains(ZeppEndpoint.battery) == true else { return }
+        send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
+    }
+
     // MARK: Sharing the stream
 
     /// A Measure while the night's stream runs shows its readings for the usual time. The stream isn't touched.
@@ -314,9 +320,7 @@ extension HelioSession: SmartAlarmStrap {
                 helioLog.notice("helio: the night's heart rate went silent; starting it again")
                 sendHeartRateStart()
             case .askBattery:
-                if services?.contains(ZeppEndpoint.battery) == true {
-                    send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
-                }
+                readBattery()
             case .holdAwake:
                 if !extraTime.hold(.silence, expired: { [weak self] in self?.silenceOutlastsExtraTime() }) {
                     silenceOutlastsExtraTime()
