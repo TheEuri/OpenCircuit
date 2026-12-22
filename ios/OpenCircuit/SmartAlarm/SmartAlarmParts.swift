@@ -36,10 +36,14 @@ struct SmartAlarmCentre: View {
     /// The dial's own size; nil when the words stand alone, at the largest text sizes.
     var dialSize: CGFloat?
 
+    /// Alone the time starts as big as in the dial, and grows with the text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var aloneSize: CGFloat = 56
+
     var body: some View {
         VStack(spacing: dialSize == nil ? 6 : 2) {
             Text(centre.eyebrow).font(.subheadline).foregroundStyle(.secondary)
-            SmartAlarmTimeText(time: centre.time, size: dialSize.map { $0 * 0.212 })
+            SmartAlarmTimeText(time: centre.time, size: dialSize.map { $0 * 0.212 } ?? aloneSize)
+                .foregroundStyle(centre.isDim ? .secondary : .primary)
             if !centre.tail.isEmpty { Text(centre.tail).font(.subheadline).foregroundStyle(.secondary) }
         }
         .multilineTextAlignment(.center)
@@ -109,6 +113,8 @@ struct SmartAlarmRowView: View {
     }
 
     private var value: some View {
-        Text(row.value).font(.subheadline.weight(.semibold)).monospacedDigit().fixedSize()
+        // On a line of its own it may wrap: two times don't fit across at the largest sizes.
+        Text(row.value).font(.subheadline.weight(.semibold)).monospacedDigit()
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
     }
 }

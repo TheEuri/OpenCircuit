@@ -1,6 +1,7 @@
 // DEBUG SIMULATOR-ONLY: `-OCDemoScreen smart-alarm | smart-alarm-edit | smart-alarm-test | smart-alarm-how |
 // smart-alarm-mornings` with `-OCDemoSmartAlarmState <state>`, so every state of the alarm can be reviewed by
-// screenshot. SYNTHETIC: no strap, no alarm, nothing read or written.
+// screenshot, and `smart-alarm-cards` for the card in all of them. SYNTHETIC: no strap, no alarm, nothing read or
+// written.
 
 #if DEBUG && targetEnvironment(simulator)
 import OpenCircuitKit
@@ -9,6 +10,32 @@ import SwiftUI
 enum SmartAlarmDemo {
     static let stateKey = "OCDemoSmartAlarmState"
     static var state: State? { UserDefaults.standard.string(forKey: stateKey).flatMap(State.init) }
+
+    /// What `-OCDemoScreen` shows for an id of the alarm's; nil for any other.
+    @MainActor
+    static func screen(_ id: String) -> AnyView? {
+        switch id {
+        case "smart-alarm":
+            let demo = snapshot(state ?? .evening)
+            return AnyView(SmartAlarmScreen(snapshot: demo.snapshot, actions: SmartAlarmActions(), moment: demo.moment).tint(Theme.accent))
+        case "smart-alarm-cards": return AnyView(cards)
+        default: return id.hasPrefix("smart-alarm") ? sheet(id) : nil
+        }
+    }
+
+    @MainActor
+    private static var cards: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                ForEach(State.allCases, id: \.self) { state in
+                    let demo = snapshot(state)
+                    SmartAlarmCard(story: .tell(demo.snapshot, at: demo.moment.now))
+                }
+            }
+            .padding(16)
+        }
+        .background(Theme.pageBackground)
+    }
 
     enum State: String, CaseIterable {
         case evening, untested, charging, nothing, skipped, searching, vibrating, vibrated, up, silent, due
