@@ -614,7 +614,7 @@ final class HelioSessionSmartAlarmLoginTests: XCTestCase {
         rig.pass(0.25)
         XCTAssertEqual(session.phase, .ready)
         XCTAssertFalse(rig.keys.isRejected)
-        XCTAssertFalse(session.keyKeepsBeingRefused)
+        XCTAssertNil(session.loginTrouble)
         XCTAssertTrue(rig.events.contains(.authenticated))
         XCTAssertFalse(rig.events.contains(.keyRefusedByStrap))
     }
@@ -650,24 +650,52 @@ final class HelioSessionSmartAlarmLoginTests: XCTestCase {
         rig.pass(600)
         XCTAssertEqual(session.phase, .authenticating)
         XCTAssertFalse(rig.keys.isRejected)
-        XCTAssertTrue(session.keyKeepsBeingRefused, "the screen can say so")
+        XCTAssertEqual(session.loginTrouble, .refused, "the screens say so")
         let tries = 1000 - rig.strap.loginsToRefuse
         XCTAssertGreaterThan(tries, 5)
         XCTAssertLessThan(tries, 15, "further and further apart")
 
         rig.strap.loginsToRefuse = 0
         XCTAssertTrue(rig.pass(atMost: HelioSession.longestLoginPause + 1) { self.session.phase == .ready })
-        XCTAssertFalse(session.keyKeepsBeingRefused)
+        XCTAssertNil(session.loginTrouble)
     }
 
-    func testAKnownKeyThatGetsNoAnswerIsNotBusy() {
+    /// The session never ends as busy over it. After a while the screens say that the strap is.
+    func testAKnownKeyThatGetsNoAnswerIsTriedOnAndOn() {
         rig.keys.acceptedBy = StrapNightRig.strapID
         rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
         rig.connect()
-        rig.pass(60) { XCTAssertEqual(self.session.phase, .authenticating) }
+        rig.pass(45)
+        XCTAssertNil(session.loginTrouble, "Zepp may just be logging in too")
+        rig.pass(15)
+        XCTAssertEqual(session.phase, .authenticating)
+        XCTAssertEqual(session.loginTrouble, .unanswered)
         XCTAssertNil(session.busyReason)
         rig.strap.losesReply = nil
         XCTAssertTrue(rig.pass(atMost: 30) { self.session.phase == .ready })
+        XCTAssertNil(session.loginTrouble)
+    }
+
+    /// By now the tries are minutes apart.
+    func testOpeningTheAppTriesAtOnce() {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        XCTAssertEqual(session.loginTrouble, .refused)
+        let left = rig.strap.loginsToRefuse
+        session.appDidBecomeActive()
+        XCTAssertEqual(session.loginTrouble, .refused, "said until a login works")
+        rig.transport.drain()
+        XCTAssertEqual(rig.strap.loginsToRefuse, left - 1)
+        XCTAssertEqual(session.loginTrouble, .refused)
+
+        rig.strap.loginsToRefuse = 0
+        session.appDidEnterBackground()
+        session.appDidBecomeActive()
+        rig.transport.drain()
+        XCTAssertEqual(session.phase, .ready)
+        XCTAssertNil(session.loginTrouble)
     }
 
     func testARejectionStoredForAnotherStrapDoesNotStopAKnownOne() {

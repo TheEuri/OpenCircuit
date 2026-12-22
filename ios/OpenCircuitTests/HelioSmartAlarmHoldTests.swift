@@ -220,6 +220,56 @@ final class HelioSmartAlarmHoldTests: XCTestCase {
         XCTAssertTrue(rig.pass(atMost: 30) { self.session.nightStream == .reading })
     }
 
+    // MARK: A strap that takes no login
+
+    /// By now the tries are minutes apart. The run has one of its own, and then nothing to wait for.
+    func testARunEndsWhenTheStrapGoesOnRefusingTheKey() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        let link = HeldLink(session)
+        let left = rig.strap.loginsToRefuse, start = rig.now
+
+        let run = await service(link, pause: { [unowned self] in self.rig.pass(0.25) }).run(kind: .appRefresh, timeout: 30)
+        XCTAssertEqual(run.ending, .keyRejected)
+        XCTAssertFalse(run.success)
+        XCTAssertTrue(run.detail.contains("still trying"), run.detail)
+        XCTAssertEqual(rig.strap.loginsToRefuse, left - 1)
+        XCTAssertLessThan(rig.now.timeIntervalSince(start), 1)
+        XCTAssertEqual(link.touches, [], "the session goes on trying, on this link")
+        XCTAssertFalse(session.backgroundRunOwnsSyncs, "and what it syncs then is its own")
+
+        rig.strap.loginsToRefuse = 0
+        XCTAssertTrue(rig.pass(atMost: HelioSession.longestLoginPause + 1) { self.session.phase == .ready })
+    }
+
+    func testARunEndsWhenTheStrapAnswersNoLogin() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
+        rig.connect(inBackground: true)
+        rig.pass(60)
+        let link = HeldLink(session)
+        let start = rig.now
+        let run = await service(link, pause: { [unowned self] in self.rig.pass(0.25) }).run(kind: .processing, timeout: 120)
+        XCTAssertEqual(run.ending, .strapBusy)
+        XCTAssertTrue(run.detail.contains("still trying"), run.detail)
+        XCTAssertLessThan(rig.now.timeIntervalSince(start), HelioSession.authTimeout + 3)
+        XCTAssertEqual(link.touches, [])
+        XCTAssertNil(link.endedBusyAt)
+    }
+
+    func testARunLogsInAtOnceAndSyncs() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        rig.strap.loginsToRefuse = 0
+        let run = await service(HeldLink(session), pause: { [unowned self] in self.rig.pass(0.25) })
+            .run(kind: .appRefresh, timeout: 30)
+        XCTAssertEqual(run.ending, .synced)
+    }
+
     // MARK: "Reset sync state"
 
     func testTheResetWaitsForTheMorning() {

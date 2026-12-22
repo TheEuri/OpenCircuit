@@ -758,7 +758,8 @@ struct ContentView: View {
     /// Keychain isn't queried on every render (the card reads it itself).
     private var strapStatusKind: HelioStatus.Kind {
         HelioStatus.from(connection: helio.state, phase: helioSession?.phase, hasKey: true, keyRejected: false,
-                         hasSavedStrap: HelioConnection.hasSavedStrap, endedBusy: helio.endedBusy).kind
+                         hasSavedStrap: HelioConnection.hasSavedStrap, endedBusy: helio.endedBusy,
+                         loginTrouble: helioSession?.loginTrouble).kind   // smart wake alarm
     }
 
     #if DEBUG

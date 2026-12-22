@@ -34,7 +34,7 @@ struct HelioDeviceInfoView: View {
                          hasKey: hasKey, keyRejected: keyRejected,
                          hasSavedStrap: HelioConnection.hasSavedStrap,
                          endedBusy: connection.endedBusy,
-                         keyKeepsBeingRefused: session?.keyKeepsBeingRefused == true)
+                         loginTrouble: session?.loginTrouble)
     }
 
     var body: some View {
@@ -198,7 +198,7 @@ struct HelioDeviceInfoView: View {
     }
 
     private var keyText: String {
-        if keyRejected { return String(localized: "Rejected by the strap") }
+        if keyRejected || status.kind == .keyRejected { return String(localized: "Rejected by the strap") }
         return hasKey ? String(localized: "Saved") : String(localized: "Needed")
     }
 

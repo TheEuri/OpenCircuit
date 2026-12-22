@@ -525,6 +525,14 @@ extension HelioSession {
 
     // MARK: The first login of a connection
 
+    /// How the logins with a key this strap accepted before go on failing.
+    enum LoginTrouble: Equatable {
+        /// The strap says no: it may have a new key by now (paired again in Zepp, or reset).
+        case refused
+        /// It says nothing: another phone may hold it.
+        case unanswered
+    }
+
     /// This connection's login failed. A key this strap has accepted before isn't a bad key now: two apps that
     /// log in together spoil each other's login, and the strap's answer to that is the same as to a wrong key.
     /// So nothing is stored, dropped or given up, and another try is on its way. false: any other key, which
@@ -535,8 +543,10 @@ extension HelioSession {
         authDeadline = nil
         smartWake.failedLogins += 1
         if refused { smartWake.refusedLogins += 1 }
-        // Still refused after that many tries: the strap may really have a new key by now (paired again).
-        if smartWake.refusedLogins >= Self.quickLoginTries, !keyKeepsBeingRefused { keyKeepsBeingRefused = true }
+        // Said from here on, until a login works.
+        let trouble: LoginTrouble? = smartWake.refusedLogins >= Self.quickLoginTries ? .refused
+            : smartWake.failedLogins >= Self.quickLoginTries ? .unanswered : nil
+        if loginTrouble != trouble { loginTrouble = trouble }
         let growing = smartWake.failedLogins - Self.quickLoginTries
         let pause = growing <= 0 ? smartWakeEnvironment.loginPause()
             : min(Self.longestLoginPause, 5 * pow(2, Double(min(growing, 10))))
@@ -562,12 +572,26 @@ extension HelioSession {
         }
     }
 
+    /// Somebody needs the strap now (the app was opened, a background run, a Shortcut), so the next try doesn't wait
+    /// out a pause that has grown to minutes. The first tries come soon enough by themselves.
+    func retryLoginNow() {
+        guard loginTrouble != nil, smartWake.retryLoginAt != nil else { return }
+        retryLogin()
+        scheduleSmartWake()
+    }
+
+    /// The same trouble for whoever can't wait: nil while a try is under way, because that one may work.
+    var loginTroubleForNow: LoginTrouble? { smartWake.retryLoginAt == nil ? nil : loginTrouble }
+
+    /// The strap is here, but hasn't taken a login on this connection yet.
+    var isStillTryingToLogIn: Bool { phase == .authenticating && smartWake.failedLogins > 0 }
+
     /// The strap said yes to this connection's login.
     func firstLoginAccepted() {
         smartWake.retryLoginAt = nil
         smartWake.failedLogins = 0
         smartWake.refusedLogins = 0
-        if keyKeepsBeingRefused { keyKeepsBeingRefused = false }
+        if loginTrouble != nil { loginTrouble = nil }
         extraTime.letGo(.login)
     }
 }
