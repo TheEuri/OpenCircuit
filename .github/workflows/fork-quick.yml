@@ -1,0 +1,85 @@
+# Fork-only. The quickest answer to "does the app compile, and do the strap and alarm tests pass":
+# the Intel pool answers in seconds, and the build folder is kept between runs and branches.
+name: Fork quick
+
+on:
+  push:
+    branches: ['smart/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fork-quick-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: America/New_York
+  DD: /Users/runner/dd
+  SEED: dd-x86_64-xcode26
+
+jobs:
+  app:
+    name: Build, tests, screenshots
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the Xcode project
+        run: bash ios/scripts/fork_xcodegen.sh
+      - name: Bring back the last build folder
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p "$DD"
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$SEED&per_page=20" --jq '[.artifacts[] | select(.expired|not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+          if [ -n "$RUN" ] && gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "$SEED" --dir /tmp/seed; then
+            tar -xf /tmp/seed/dd.tar.zst -C "$DD" && rm -rf /tmp/seed && echo "from run $RUN"; du -sh "$DD"
+          fi
+          python3 ios/scripts/fork_mtimes.py restore "$DD/mtimes.json" ios
+      - name: Build
+        id: build
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          best=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'] in ('iPhone 17','iPhone 17 Pro','iPhone 16')]
+          best.sort(key=lambda t:([int(n) for n in t[0].split('iOS-')[1].split('-')], t[1]=='iPhone 17'))
+          print(best[-1][2]); print(best[-1], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; (xcrun simctl boot "$UDID" || true) &
+          xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO \
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/quick-build.log" | grep -E 'error:|\*\* (BUILD|TEST)|^ld|^Undefined|^  "' | tail -n 80
+          grep -cE '^SwiftCompile|^CompileSwift ' "$RUNNER_TEMP/quick-build.log" || true
+      - name: Keep the build folder for the next run
+        if: (success() || failure()) && steps.build.outcome != 'skipped'
+        run: |
+          python3 ios/scripts/fork_mtimes.py save "$DD/mtimes.json" ios
+          mkdir -p /tmp/out && tar --exclude ./Logs --exclude ./Index.noindex -c -C "$DD" . | zstd -T0 -3 -q -o /tmp/out/dd.tar.zst && ls -lh /tmp/out
+      - if: (success() || failure()) && steps.build.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ env.SEED }}', path: /tmp/out/dd.tar.zst, retention-days: 2, compression-level: 0 }
+      - name: Strap and alarm tests
+        if: steps.build.outcome == 'success'
+        working-directory: ios
+        run: |
+          set -o pipefail
+          ONLY=$(grep -rhoE 'final class (SmartAlarm|SmartWake|Helio|Strap|AllNotifications|Localization)[A-Za-z]*Tests' OpenCircuitTests | awk '{print "-only-testing:OpenCircuitTests/" $3}' | sort -u)
+          xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= $ONLY \
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
+      - name: Screenshots
+        if: (success() || failure()) && steps.build.outcome == 'success'
+        env: { SHOT_WAIT: '9' }
+        run: bash ios/scripts/fork_screens.sh "$UDID" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
+      - if: (success() || failure()) && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with: { name: screens-quick, path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: quick-logs, path: '${{ runner.temp }}/quick-*.log', retention-days: 3 }
