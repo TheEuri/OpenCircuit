@@ -1,0 +1,18 @@
+{
+  ". Smart wake alarm": {
+    "comment": "The strap's Alarms screen: follows an alarm's days (\"Weekdays. Smart wake alarm\") and says the smart wake alarm keeps it",
+    "de": ". Intelligenter Weckalarm",
+    "es": ". Alarma inteligente",
+    "fr": ". Réveil intelligent",
+    "it": ". Sveglia intelligente",
+    "pt-BR": ". Alarme inteligente"
+  },
+  ". Rehearsal": {
+    "comment": "The strap's Alarms screen: follows an alarm's days (\"Once. Rehearsal\") and says it belongs to a trial run of the smart wake alarm, a few minutes ahead",
+    "de": ". Probelauf",
+    "es": ". Ensayo",
+    "fr": ". Essai",
+    "it": ". Prova",
+    "pt-BR": ". Ensaio"
+  }
+}
