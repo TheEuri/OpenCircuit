@@ -29,7 +29,9 @@ alarme-primeira-vez-escuro   | dark  | large               | pt-BR | -OCDemoScre
 alarme-aba-sono              | light | large               | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
 alarme-aba-sono-escuro       | dark  | large               | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
 alarme-aba-hoje              | light | large               | pt-BR | -OCDemoTab today -OCDemoSmartAlarmState evening
-alarme-cartoes               | light | large               | pt-BR | -OCDemoScreen smart-alarm-cards
+alarme-cartoes               | light | large               | pt-BR | -OCDemoScreen smart-alarm-cards -OCDemoViewport 402x1748@compact
+alarme-cartoes-fim           | light | large               | pt-BR | -OCDemoScreen smart-alarm-cards -OCDemoViewport 402x1748@compact -OCDemoScrollY 2000
+alarme-cartoes-escuro        | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-cards -OCDemoViewport 402x1748@compact
 alarme-abre-sozinho          | light | large               | pt-BR | -OCDemoSmartAlarmState vibrated -smartAlarm.opened.v1 0
 # Its sheets.
 editar                       | light | large               | pt-BR | -OCDemoScreen smart-alarm-edit
