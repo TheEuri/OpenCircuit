@@ -175,14 +175,16 @@ enum StrapWakeAlarmPlanner {
     ///   managed slot is deleted if it still matches its record, so only the person's alarm fires (the
     ///   record goes when the strap's re-read confirms the delete); a managed slot that no longer
     ///   matches is left alone and its record forgotten. The person's slot is never touched, and never
-    ///   adopted as the managed one;
+    ///   adopted as the managed one. `reservedSlots` don't count as the person's: another part of the app
+    ///   (the smart wake alarm) takes its alarm away again when it is turned off, and then nothing would fire;
     /// - a managed slot that still holds what was written (or that fired once-alarm): it is replaced;
     /// - a managed slot that no longer does: the record is forgotten, and a new alarm is added in the
     ///   lowest free slot, or the set is refused when there is none;
     /// - a clear deletes the managed slot only while it is still OpenCircuit's;
     /// - no other slot is ever named: an add takes a free slot, and replace and delete only the managed one.
     static func plan(alarms: [ZeppAlarm], strapID: String, record: ManagedStrapAlarm?,
-                     request: StrapWakeAlarmRequest, now: Date, calendar: Calendar = .current) -> Plan {
+                     request: StrapWakeAlarmRequest, now: Date, calendar: Calendar = .current,
+                     reservedSlots: Set<UInt8> = []) -> Plan {
         guard request.strapID == strapID else { return Plan(action: .none(.otherStrap), forgetRecord: false) }
         let managed = managedSlot(alarms: alarms, strapID: strapID, record: record)
         let forget = managed == .lost
@@ -210,7 +212,7 @@ enum StrapWakeAlarmPlanner {
             case .lost, .none: ours = nil
             }
             if let ours, holdsRequest(ours) { return Plan(action: .none(.alreadySet), forgetRecord: false) }
-            if alarms.contains(where: { $0.slot != ours?.slot && holdsRequest($0) }) {
+            if alarms.contains(where: { $0.slot != ours?.slot && !reservedSlots.contains($0.slot) && holdsRequest($0) }) {
                 guard let ours else { return Plan(action: .none(.alreadySet), forgetRecord: forget) }
                 return Plan(action: .delete(slot: ours.slot), forgetRecord: false)
             }
@@ -424,8 +426,9 @@ final class StrapWakeAlarmApplier {
 
         let strapID = session.identityID
         reconcileCandidate(alarms: alarms, strapID: strapID)
+        let reserved = SmartAlarmStrapSlot.ownedSlots(strapID: strapID, defaults: store.defaults)
         let plan = StrapWakeAlarmPlanner.plan(alarms: alarms, strapID: strapID, record: store.managed, request: pending,
-                                              now: now(), calendar: calendar)
+                                              now: now(), calendar: calendar, reservedSlots: reserved)
         if plan.forgetRecord {
             store.managed = nil
             helioLog.notice("shortcuts: the managed alarm slot no longer matches what was written; forgotten")

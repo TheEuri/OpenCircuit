@@ -51,7 +51,8 @@ your wake time, Repeat: Once ▸ Done.
   managed record and the request: a once-request whose time has passed → dropped, nothing sent
   (decision 52e); the managed slot already holding the alarm → no write; another slot holding it →
   nothing added, and the managed slot deleted if it still matches its record, so only the person's alarm
-  fires (decision 52f; a managed slot that no longer matches is left alone); the managed slot still as
+  fires (decision 52f; a managed slot that no longer matches is left alone; the smart wake alarm's own slots,
+  `SmartAlarm/SmartAlarmStrapSlot.swift`, don't count, because it takes them away again); the managed slot still as
   written → replace it; changed or gone → forget it and add a new one (no free slot → refuse); a
   once-alarm that fired (disabled, at the record's slot and time, whatever repeat byte the strap wrote
   into it; what the strap does to a fired once-alarm is 🔴, §13.5) → re-enable it in place; no other slot is ever named; a record for another strap counts as none, and a request
