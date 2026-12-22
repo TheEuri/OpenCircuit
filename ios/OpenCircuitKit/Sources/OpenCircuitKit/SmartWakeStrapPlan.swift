@@ -15,6 +15,14 @@ public struct SmartWakeStrapAlarm: Codable, Equatable, Hashable, Sendable {
 
     public var hour: Int { minuteOfDay / 60 }
     public var minute: Int { minuteOfDay % 60 }
+
+    /// Stored like this, it goes off at `deadline`, a moment less than a day away. A time the clock skips in
+    /// spring counts as no: nobody knows what the strap does then.
+    public func goesOff(at deadline: Date, calendar: Calendar) -> Bool {
+        let at = calendar.dateComponents([.hour, .minute, .weekday], from: deadline)
+        return isEnabled && at.hour == hour && at.minute == minute
+            && (weekdays.isEmpty || at.weekday.map(weekdays.contains) == true)
+    }
 }
 
 /// Which alarm the strap should hold now, and when that next changes by itself.

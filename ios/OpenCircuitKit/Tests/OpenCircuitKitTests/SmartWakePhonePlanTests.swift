@@ -66,9 +66,32 @@ final class SmartWakePhonePlanTests: XCTestCase {
         let double = SmartWakePhoneAlarm(when: .weekly(weekday: 4, minuteOfDay: 422))
         let old = SmartWakePhoneAlarm(when: .weekly(weekday: 3, minuteOfDay: 422))
         let next = SmartWakePhoneAlarm.When.once(try date(29, 7, 2))
-        let changes = SmartWakePhonePlan.changes(from: [keep, double, old], to: [next, keep.when])
+        let changes = SmartWakePhonePlan.changes(from: [keep, double, old], to: [next, keep.when], at: try date(22, 7))
         XCTAssertEqual(changes.add, [next])
         XCTAssertEqual(changes.remove, [double, old])
-        XCTAssertTrue(SmartWakePhonePlan.changes(from: [keep], to: [keep.when]).isEmpty)
+        XCTAssertTrue(SmartWakePhonePlan.changes(from: [keep], to: [keep.when], at: try date(22, 7)).isEmpty)
+    }
+
+    func testAMomentThatHasPassedIsNotAddedAgain() throws {
+        let rang = SmartWakePhoneAlarm.When.once(try date(22, 7, 2))
+        XCTAssertTrue(SmartWakePhonePlan.changes(from: [], to: [rang], at: try date(22, 7, 2)).isEmpty)
+        XCTAssertEqual(SmartWakePhonePlan.changes(from: [], to: [rang], at: try date(22, 7, 1)).add, [rang])
+        XCTAssertTrue(SmartWakePhonePlan.changes(from: [SmartWakePhoneAlarm(when: rang)], to: [rang], at: try date(22, 7, 3)).isEmpty,
+                      "one that is going off stays")
+    }
+
+    func testTheMinutesAroundTheAlarmBelongToThePerson() throws {
+        let once = SmartWakeSettings(isOn: true, onceDeadline: try date(22, 7), phoneDelayMinutes: 2)
+        let weekly = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [3], phoneDelayMinutes: 2)
+        for alarm in [once, weekly] {
+            let isUnderWay = { (now: Date) in SmartWakePhonePlan.isUnderWay(for: alarm, at: now, calendar: self.calendar) }
+            XCTAssertFalse(isUnderWay(try date(22, 6, 58)))
+            XCTAssertTrue(isUnderWay(try date(22, 6, 59)))
+            XCTAssertTrue(isUnderWay(try date(22, 7, 1)))
+            XCTAssertTrue(isUnderWay(try date(22, 7, 3)))
+            XCTAssertFalse(isUnderWay(try date(22, 7, 5)))
+            XCTAssertFalse(SmartWakePhonePlan.isUnderWay(for: alarm.skipped(try date(22, 7)), at: try date(22, 7, 1), calendar: calendar),
+                           "nothing goes off on a skipped morning")
+        }
     }
 }

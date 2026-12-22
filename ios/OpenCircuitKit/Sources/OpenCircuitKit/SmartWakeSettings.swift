@@ -140,6 +140,14 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
         return nil
     }
 
+    /// The next deadlines that aren't skipped, soonest first.
+    public func occurrences(after now: Date, count: Int, calendar: Calendar) -> [SmartWakeOccurrence] {
+        var found: [SmartWakeOccurrence] = []
+        while found.count < count,
+              let next = nextOccurrence(after: found.last?.deadline ?? now, calendar: calendar) { found.append(next) }
+        return found
+    }
+
     /// The skipped deadline while it is still to come; nil when nothing is skipped or it has passed.
     public func skippedDeadline(after now: Date, calendar: Calendar) -> Date? {
         guard isOn, let skipping else { return nil }

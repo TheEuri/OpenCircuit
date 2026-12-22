@@ -63,4 +63,13 @@ final class SmartWakeStrapPlanTests: XCTestCase {
             XCTAssertNil(quiet(try date(22, 7, 2)))
         }
     }
+
+    func testWhetherAStoredAlarmGoesOffAtADeadline() throws {
+        let tuesday = try date(22, 7)
+        XCTAssertTrue(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]).goesOff(at: tuesday, calendar: calendar))
+        XCTAssertTrue(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: []).goesOff(at: tuesday, calendar: calendar))
+        XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [4]).goesOff(at: tuesday, calendar: calendar))
+        XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 421, weekdays: [3]).goesOff(at: tuesday, calendar: calendar))
+        XCTAssertFalse(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3], isEnabled: false).goesOff(at: tuesday, calendar: calendar))
+    }
 }
