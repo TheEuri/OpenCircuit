@@ -110,10 +110,12 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     // MARK: The page itself
 
-    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions = SmartAlarmActions()) -> (UIWindow, UIView) {
+    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil) -> (UIWindow, UIView) {
         AccessibilityTestSupport.enableAutomation()
         let demo = SmartAlarmDemo.snapshot(state)
-        let page = NavigationStack { SmartAlarmScreen(snapshot: demo.snapshot, actions: actions, moment: demo.moment) }
+        let page = NavigationStack {
+            SmartAlarmScreen(snapshot: demo.snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
+        }
         let controller = UIHostingController(rootView: page)
         // Tall enough for a lazy list to have all of its rows.
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 1_600))
