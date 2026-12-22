@@ -147,6 +147,7 @@ final class SmartAlarmController {
         isInFront = true
         // Someone who opens the app has noticed the vibration. The wake-up time stands.
         if night?.phase == .calling, night?.morning.calledAt != nil { strap?.stopCall() }
+        rehearsal.tick(at: env.clock())
         phone.check()
         refresh("app opened")
     }
@@ -650,8 +651,9 @@ final class SmartAlarmController {
         env.reconnect()
     }
 
+    /// As the alarm itself: an iPhone that would stay silent in the morning has no part in it.
     func startRehearsal() {
-        rehearsal.start(calendar: env.calendar())
+        rehearsal.start(withPhone: settings.phoneRings && phone.permission == .allowed, calendar: env.calendar())
         refresh("rehearsal")
     }
 
