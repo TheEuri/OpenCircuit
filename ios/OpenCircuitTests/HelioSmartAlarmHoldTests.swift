@@ -79,6 +79,38 @@ final class HelioSmartAlarmHoldTests: XCTestCase {
         XCTAssertFalse(rig.strap.fetchStarts.isEmpty)
     }
 
+    /// The Sleep card takes the first sync after waking up for the one that should have brought the night.
+    func testARunThatTheNightTurnsAwayIsNotASync() async {
+        let log = ObservabilityStore(rig.defaults)
+        rig.connect(inBackground: true)
+        _ = await service(HeldLink(session), pause: { [unowned self] in self.rig.pass(1) }).run(kind: .appRefresh, timeout: 30)
+        let synced = log.lastSuccessfulSync, entries = log.records().count
+        XCTAssertNotNil(synced, "this one was")
+
+        rig.takeHold(window: 3600, deadline: 7200)
+        let run = await service(HeldLink(session)).run(kind: .sleepFocus, timeout: 30)
+        XCTAssertEqual(run.ending, .smartAlarmHoldsStrap)
+        XCTAssertEqual(log.lastSuccessfulSync, synced)
+        XCTAssertEqual(log.records().count, entries)
+        XCTAssertTrue(log.metricRecords().contains { $0.detail.contains("ending=smartAlarmHoldsStrap") }, "but it is written down")
+    }
+
+    /// Nothing has synced since bedtime, on purpose.
+    func testALateSyncIsNoNewsDuringTheNight() {
+        let log = ObservabilityStore(rig.defaults)
+        rig.defaults.set(ActiveDeviceChoice.helioStrap.rawValue, forKey: ActiveDeviceChoiceStore.key)
+        log.recordSyncOutcome(kind: .foreground, success: true, detail: nil, at: rig.now)
+        rig.takeHold(window: 7 * 3600, deadline: 8 * 3600)
+        func due(after hours: Double) -> [SyncAlert] {
+            LocalAlertCenter(store: log).alertsToFire(now: rig.now.addingTimeInterval(hours * 3600), batteryPercent: 10,
+                                                      healthAuthorized: true)
+        }
+        XCTAssertEqual(due(after: 7.8), [.lowBattery], "the rest is still said")
+        XCTAssertEqual(due(after: 8.5), [.notSynced, .lowBattery], "after the night it is news again")
+        rig.defaults.set(ActiveDeviceChoice.ringConn.rawValue, forKey: ActiveDeviceChoiceStore.key)
+        XCTAssertEqual(due(after: 7.8), [.notSynced, .lowBattery], "and always with a ring")
+    }
+
     /// The run waits for the strap's setup when the night takes the strap.
     func testARunInFlightEndsWithoutATeardownWhenTheNightBegins() async {
         rig.connect(inBackground: true, settle: false)

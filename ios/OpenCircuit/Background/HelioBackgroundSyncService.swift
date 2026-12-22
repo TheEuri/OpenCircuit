@@ -975,7 +975,11 @@ struct HelioBackgroundSyncService {
 
     @discardableResult
     private func record(_ run: HelioBackgroundRun, kind: TaskRecord.Kind) -> HelioBackgroundRun {
-        observability.recordSyncOutcome(kind: kind, success: run.success, detail: run.detail)
+        // Smart wake alarm: a run its night turned away synced nothing. Booked as this morning's sync, it would make
+        // the Sleep card report the night as missing while the strap still has it.
+        if run.ending != .smartAlarmHoldsStrap {
+            observability.recordSyncOutcome(kind: kind, success: run.success, detail: run.detail)
+        }
         observability.recordMetricEvent(source: "bgphase", detail: run.breadcrumb(kind: kind))
         helioLog.notice("\(run.detail, privacy: .public)")
         return run

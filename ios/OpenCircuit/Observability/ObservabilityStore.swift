@@ -206,6 +206,11 @@ struct ObservabilityStore {
         for a in alerts { raw[a.rawValue] = now.timeIntervalSince1970 }
         defaults.set(raw, forKey: Key.alertFired)
     }
+
+    /// The night of the smart wake alarm holds the strap: the sync waits for the morning, and nothing is wrong.
+    func syncWaits(at now: Date) -> Bool {
+        ActiveDeviceChoiceStore.persisted(defaults) == .helioStrap && SmartAlarmLinkHold(defaults).holds(at: now)
+    }
 }
 
 /// Posts the debounced silent-failure notifications (#44). One notification per condition per
@@ -227,7 +232,17 @@ struct LocalAlertCenter {
     /// behaves exactly as before and can never raise a false alarm.
     func evaluate(now: Date = Date(), batteryPercent: Int?, healthAuthorized: Bool,
                   recording: EpochRecordingHealth.Status = .recording) async {
-        let fire = policy.alertsToFire(
+        let fire = alertsToFire(now: now, batteryPercent: batteryPercent, healthAuthorized: healthAuthorized,
+                                recording: recording)
+        guard !fire.isEmpty, await ensureAuthorized() else { return }
+        for alert in fire { await post(alert) }
+        store.markAlertsFired(fire, at: now)
+    }
+
+    /// What there is to say now.
+    func alertsToFire(now: Date, batteryPercent: Int?, healthAuthorized: Bool,
+                      recording: EpochRecordingHealth.Status = .recording) -> [SyncAlert] {
+        policy.alertsToFire(
             now: now,
             lastSuccessfulSync: store.lastSuccessfulSync,
             batteryPercent: batteryPercent,
@@ -235,9 +250,7 @@ struct LocalAlertCenter {
             healthEverAuthorized: store.healthEverAuthorized,
             lastFired: store.alertLastFired(),
             recording: recording)
-        guard !fire.isEmpty, await ensureAuthorized() else { return }
-        for alert in fire { await post(alert) }
-        store.markAlertsFired(fire, at: now)
+            .filter { $0 != .notSynced || !store.syncWaits(at: now) }   // smart wake alarm
     }
 
     private func ensureAuthorized() async -> Bool {
