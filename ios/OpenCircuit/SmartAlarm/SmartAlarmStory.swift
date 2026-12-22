@@ -221,12 +221,12 @@ private struct Teller {
                                     showsControls: true, canEdit: true, canTest: true, dial: .off, card: card)
         // Turned off here, and the strap hasn't heard of it.
         if let held = s.strapHolds, held.isEnabled {
-            let news = stillVibrates(clock(time(held)))
+            let news = stillVibrates(clock(self.time(held)))
             story.headline = news.line
             story.detail = news.detail
             story.action = news.action
             if news.line.tone == .attention {
-                story.card = .init(time: time(held), line: news.line, detail: news.detail ?? "")
+                story.card = .init(time: self.time(held), line: news.line, detail: news.detail ?? "")
             }
         }
         return story
