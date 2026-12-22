@@ -8,6 +8,8 @@ struct SleepNeedView: View {
     let result: SleepNeed.Result
     /// When `result` was worked out; a bedtime before this is already past.
     let computedAt: Date
+    /// Fork: the wake time is the smart wake alarm's, not the schedule's.
+    var wakeIsAlarm = false
     @Environment(\.dismiss) private var dismiss
 
     private var bedtime: Date? { SleepNeedText.upcomingBedtime(result, now: computedAt) }
@@ -33,6 +35,7 @@ struct SleepNeedView: View {
                     row(String(localized: "Wake time"), result.nextWake.map(SleepNeedText.clock) ?? String(localized: "not set"),
                         result.nextWake == nil
                             ? String(localized: "No sleep schedule is set in OpenCircuit, so there is no bedtime to suggest. Turn on a sleep schedule in Profile to get one.")
+                            : wakeIsAlarm ? String(localized: "From your smart wake alarm.")
                             : String(localized: "From the sleep schedule you set in OpenCircuit (Profile)."))
                     row(String(localized: "Time to fall asleep"), SleepNeedText.duration(result.latencyMin),
                         result.latencyIsDefault

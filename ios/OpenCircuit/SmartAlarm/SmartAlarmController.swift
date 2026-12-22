@@ -116,8 +116,7 @@ final class SmartAlarmController {
     init(_ env: Environment) {
         self.env = env
         hold = SmartAlarmLinkHold(env.defaults)
-        settings = env.defaults.data(forKey: Key.settings)
-            .flatMap { try? JSONDecoder().decode(SmartWakeSettings.self, from: $0) } ?? SmartWakeSettings()
+        settings = Self.savedSettings(env.defaults) ?? SmartWakeSettings()
         strapCovers = env.defaults.bool(forKey: Key.strapCovers)
         mornings = env.nights.mornings
         slot = env.slot("main")
@@ -127,6 +126,11 @@ final class SmartAlarmController {
         slot.onChange = { [weak self] in self?.slotChanged() }
         // Tonight's reminder says where the alarm is saved.
         phone.onChange = { [weak self] in self.map { $0.planNotices(at: $0.env.clock()) } }
+    }
+
+    /// What was saved last, for code that only needs to know when the next morning is.
+    nonisolated static func savedSettings(_ defaults: UserDefaults) -> SmartWakeSettings? {
+        defaults.data(forKey: Key.settings).flatMap { try? JSONDecoder().decode(SmartWakeSettings.self, from: $0) }
     }
 
     // MARK: Ways in

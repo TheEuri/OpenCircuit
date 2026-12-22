@@ -6,6 +6,8 @@
 // schedule swap point or its HealthKit reader (that reads RECORDED sleep from any source, this app's own
 // mirrored nights and naps included, so it is not a schedule), `LocalStore.scheduledWakeMinutes()` or the
 // registered bed/wake defaults: those would show a bedtime the person never chose.
+//
+// Fork: the smart wake alarm comes before the schedule (`alarmWake`), because the person chose that time too.
 
 import Foundation
 import OpenCircuitKit
@@ -23,6 +25,15 @@ enum SleepNeedAdapter {
                                                 nightEndingNear: now, calendar: calendar)
         else { return nil }
         return SleepNeed.nextOccurrence(clockTimeOf: window.end, after: now, calendar: calendar)
+    }
+
+    /// Fork: the smart wake alarm's next time, when it is less than a day away. It is a wake time chosen for that
+    /// very morning, so it comes before the schedule. Otherwise two cards side by side would name two times.
+    static func alarmWake(now: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) -> Date? {
+        guard ActiveDeviceChoiceStore.persisted(defaults) == .helioStrap,
+              let next = SmartAlarmController.savedSettings(defaults)?.nextOccurrence(after: now, calendar: calendar),
+              next.deadline.timeIntervalSince(now) <= 86_400 else { return nil }
+        return next.deadline
     }
 
     /// The Kit's nights from stored rows. A row with no usable wake is dropped; `asleepMin == 0` stays in
@@ -51,8 +62,8 @@ enum SleepNeedAdapter {
                         calendar: Calendar = .current,
                         defaults: UserDefaults = .standard,
                         schedule: ManualSleepSchedule? = nil) -> SleepNeed.Result {
-        let wake = nextWake(now: now, calendar: calendar,
-                            schedule: schedule ?? ManualSleepSchedule.fromDefaults(defaults))
+        let wake = alarmWake(now: now, calendar: calendar, defaults: defaults)
+            ?? nextWake(now: now, calendar: calendar, schedule: schedule ?? ManualSleepSchedule.fromDefaults(defaults))
         let goal = goals(defaults: defaults)
         return SleepNeed.compute(.init(nights: nights(rows), naps: naps(napRows), now: now,
                                        workdayGoalMin: goal.workday, weekendGoalMin: goal.weekend,
