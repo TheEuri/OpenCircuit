@@ -206,6 +206,23 @@ final class StrapCallPlayerTests: XCTestCase {
         XCTAssertTrue(strap.player.owesStop, "nobody knows whether the motor stopped")
     }
 
+    /// Another app logs in once more after the last login of the call: nothing is left to do about it but to go on.
+    func testALoginOfAnotherAppAfterTheLastOfOursEndsTheCallARunLater() {
+        var strap = Stand(SmartWakePattern.pulsed.call)
+        strap.begin()
+        for second in [2.75, 9.75, 16.75, 23.75] {
+            strap.run(to: second)
+            strap.otherLogin()
+        }
+        strap.run(to: 120)
+        XCTAssertEqual(strap.logins.prefix(3), [3.75, 10.75, 17.75])
+        XCTAssertEqual(strap.results.map(\.end), [.noAnswer])
+        XCTAssertEqual(strap.endedAt, 33.5, "the run it cut short had answers, the one after it has none")
+        XCTAssertEqual(strap.results.first?.logins, 3)
+        XCTAssertFalse(strap.isVibrating, "the login for the last stop comes on top")
+        XCTAssertFalse(strap.player.owesStop)
+    }
+
     /// The person feels the whole pattern: a login that is known to be dead is settled first.
     func testAKnownDeadLoginIsReplacedBeforeTheFirstPulse() {
         var strap = Stand(SmartWakePattern.steady.call)
