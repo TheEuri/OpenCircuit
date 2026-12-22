@@ -386,8 +386,9 @@ final class HelioConnectionSmartAlarmTests: XCTestCase {
     /// iOS's Bluetooth service starts over in the middle of a night. Nobody reports that the link is dead.
     func testABluetoothResetEndsTheLinkAndTheNextPowerOnConnectsAgain() {
         HelioConnection.smartAlarmListener = listener
-        rig.connect()
+        rig.connect(settle: false)
         connection.installSessionForTesting(session)
+        rig.transport.drain()
         session.startNightHeartRate()
         connection.centralStateChanged(.resetting)
         XCTAssertNil(connection.session)

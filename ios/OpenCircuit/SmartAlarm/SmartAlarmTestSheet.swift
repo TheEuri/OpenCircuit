@@ -226,10 +226,16 @@ private struct SmartAlarmTestProgress: View {
     @State private var showsStrapAlarms = false
 
     var body: some View {
-        ScrollView {
-            picture.padding(.horizontal, 20).padding(.vertical, 10)
+        List {
+            Section {
+                picture.padding(.vertical, 10)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
         }
-        .background(Theme.pageBackground)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 18, for: .scrollContent)
         .smartAlarmPinned { buttons }
         .navigationDestination(isPresented: $showsStrapAlarms) { HelioAlarmsView(connection: HelioConnection.shared) }
     }
@@ -355,12 +361,18 @@ private struct SmartAlarmTestOutcome: View {
         let text = isAlone ? String(localized: "The strap works") : String(localized: "Both work")
         let detail = isAlone ? String(localized: "You felt it vibrate.") : String(localized: "You felt the strap and heard the iPhone.")
         let dial = SmartAlarmDialModel(deadline: result.plan.strapAt, windowMinutes: 0, phoneAt: result.plan.phoneAt)
-        return ScrollView {
-            SmartAlarmPicture(dial: dial, middle: .sign(.circleCheck, Theme.steps), headline: .init(text: text), detail: detail,
-                              spoken: "\(text). \(detail)")
-                .padding(.horizontal, 20).padding(.vertical, 10)
+        return List {
+            Section {
+                SmartAlarmPicture(dial: dial, middle: .sign(.circleCheck, Theme.steps), headline: .init(text: text), detail: detail,
+                                  spoken: "\(text). \(detail)")
+                    .padding(.vertical, 10)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
         }
-        .background(Theme.pageBackground)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 18, for: .scrollContent)
         .smartAlarmPinned { SmartAlarmMainButton(title: String(localized: "Done"), action: close) }
     }
 

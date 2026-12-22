@@ -12,30 +12,36 @@ struct SmartAlarmFirstTimeView: View {
     private static let dialSize: CGFloat = 196
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                picture.frame(maxWidth: .infinity)
-                point(String(localized: "At the set time"),
-                      String(localized: "The strap vibrates. The alarm is saved on it and doesn't need the iPhone.")) {
-                    SmartAlarmMark(kind: .strap)
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 18) {
+                    picture.frame(maxWidth: .infinity)
+                    point(String(localized: "At the set time"),
+                          String(localized: "The strap vibrates. The alarm is saved on it and doesn't need the iPhone.")) {
+                        SmartAlarmMark(kind: .strap)
+                    }
+                    point(String(localized: "A little earlier, if there's a sign"),
+                          String(localized: "If your heart rate jumps in the 15 minutes before, the way it does when someone starts to wake up.")) {
+                        SmartAlarmMark(kind: .window)
+                    }
+                    point(String(localized: "Two minutes later"),
+                          String(localized: "The iPhone goes off, in case the strap didn't wake you. iOS will ask for your permission.")) {
+                        SmartAlarmMark(kind: .phone)
+                    }
+                    point(String(localized: "What it won't do"),
+                          String(localized: "It doesn't know your sleep stage and doesn't promise a better morning. For the first weeks, keep your usual alarm on too.")) {
+                        KeylineGlyph(.info, size: 20).foregroundStyle(.secondary)
+                    }
                 }
-                point(String(localized: "A little earlier, if there's a sign"),
-                      String(localized: "If your heart rate jumps in the 15 minutes before, the way it does when someone starts to wake up.")) {
-                    SmartAlarmMark(kind: .window)
-                }
-                point(String(localized: "Two minutes later"),
-                      String(localized: "The iPhone goes off, in case the strap didn't wake you. iOS will ask for your permission.")) {
-                    SmartAlarmMark(kind: .phone)
-                }
-                point(String(localized: "What it won't do"),
-                      String(localized: "It doesn't know your sleep stage and doesn't promise a better morning. For the first weeks, keep your usual alarm on too.")) {
-                    KeylineGlyph(.info, size: 20).foregroundStyle(.secondary)
-                }
+                .padding(.horizontal, 2)
+                .padding(.bottom, 16)
             }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 24)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
         }
-        .background(Theme.pageBackground)
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 18, for: .scrollContent)
         .smartAlarmPinned { SmartAlarmMainButton(title: String(localized: "Choose the time"), action: choose) }
         .toolbar(.hidden, for: .tabBar)
     }

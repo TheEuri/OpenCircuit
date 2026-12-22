@@ -553,8 +553,9 @@ final class SmartAlarmController {
     }
 
     private func readBattery(at now: Date) {
+        guard let strap else { return }
         batteryAskedAt = now
-        strap?.readBattery()
+        strap.readBattery()
     }
 
     /// Since when no heart rate arrives, and whether the strap sends anything at all.

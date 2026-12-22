@@ -2328,7 +2328,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
+            "value" : "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
           }
         },
         "it" : {
@@ -3962,7 +3962,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas maintenant : le réveil intelligent utilise le bracelet. Réessayez au matin."
+            "value" : "Pas maintenant : le réveil intelligent utilise le bracelet. Réessayez le matin."
           }
         },
         "it" : {
@@ -5997,7 +5997,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Désactivée"
+            "value" : "Désactivé"
           }
         },
         "it" : {
@@ -6942,7 +6942,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La moyenne des 10 dernières secondes de fréquence cardiaque est comparée à la médiane des 5 minutes précédentes. Un saut de 8 à 12 bpm, selon la variation de votre fréquence cardiaque cette nuit-là, peut faire vibrer le bracelet jusqu’à 30 minutes plus tôt. La règle et ses limites sont celles d’OpenCircuit, pas des chiffres publiés. Elles ont été choisies et essayées sur des nuits enregistrées de 26 personnes dans un laboratoire du sommeil, avec une montre connectée : environ la moitié des vibrations anticipées auraient trouvé la personne éveillée ou presque. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+            "value" : "La moyenne des 10 dernières secondes de fréquence cardiaque est comparée à la médiane des 5 minutes précédentes. Un saut de 8 à 12 bpm, selon la variation de votre fréquence cardiaque cette nuit-là, peut faire vibrer le bracelet jusqu’à 30 minutes plus tôt. La règle et ses limites sont celles d’OpenCircuit, pas des chiffres publiés. Elles ont été choisies et essayées sur des nuits enregistrées de 26 personnes dans un laboratoire du sommeil, avec une montre connectée : environ la moitié des vibrations anticipées auraient trouvé la personne éveillée ou presque. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
           }
         },
         "it" : {
@@ -7769,7 +7769,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der eigene Alarm des Armbands geht gleich los, deshalb lässt es jetzt nichts anderes vibrieren. Versuche es in zwei Minuten erneut."
+            "value" : "Der eigene Wecker des Armbands geht gleich los, daher vibriert es jetzt für nichts anderes. Versuche es in zwei Minuten erneut."
           }
         },
         "es" : {
@@ -20862,7 +20862,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zepp peut rester installée et ouverte : les deux apps partagent la liaison du bracelet. Si OpenCircuit indique que le bracelet est occupé, attendez une minute et réessayez. Démarrez les entraînements dans OpenCircuit (onglet Activité ▸ Entraînement)."
+            "value" : "Zepp peut rester installée et ouverte : les deux apps partagent la liaison du bracelet. Si OpenCircuit indique que le bracelet est occupé, attendez une minute et réessayez. Démarrez les entraînements dans OpenCircuit (onglet Activité ▸ Entraînement)."
           }
         },
         "it" : {

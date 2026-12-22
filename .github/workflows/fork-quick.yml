@@ -100,7 +100,7 @@ jobs:
     name: Screenshots (${{ matrix.part }})
     needs: build
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix: { part: ['1/2', '2/2'] }
@@ -112,8 +112,8 @@ jobs:
       - name: Screenshots
         env: { SHOT_WAIT: '9', SHOT_PART: '${{ matrix.part }}' }
         run: |
-          bash ios/scripts/fork_screens.sh "$(bash ios/scripts/fork_simulator.sh)" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
           PART='${{ matrix.part }}'; echo "NAME=screens-quick-${PART%/*}" >> "$GITHUB_ENV"
+          bash ios/scripts/fork_screens.sh "$(bash ios/scripts/fork_simulator.sh)" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
       - if: success() || failure()
         uses: actions/upload-artifact@v4
         with: { name: '${{ env.NAME }}', path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }

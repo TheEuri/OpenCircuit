@@ -2029,7 +2029,7 @@
   "de": "Akku bei %1$@ %%. Ab 25 %% überwacht die App wieder, damit er für den Wecker um %2$@ reicht.",
   "pt-BR": "Ela está com %1$@%%. O app volta a acompanhar a partir de 25%%, para sobrar bateria para o alarme das %2$@.",
   "it": "Batteria: %1$@%%. L’app riprende il monitoraggio dal 25%%, per lasciare batteria alla sveglia delle %2$@.",
-  "fr": "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
+  "fr": "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
  },
  "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit send notifications.": {
   "comment": "Smart wake alarm: nothing would go off, before iOS 26, where the iPhone's part is a notification",
@@ -2046,7 +2046,7 @@
   "de": "Aus",
   "pt-BR": "Desativado",
   "it": "Disattivata",
-  "fr": "Désactivée"
+  "fr": "Désactivé"
  },
  "smart": {
   "comment": "A word people search for in Shortcuts: the smart wake alarm",

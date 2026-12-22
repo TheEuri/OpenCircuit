@@ -421,7 +421,9 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
             defer { UserDefaults.standard.removeObject(forKey: SmartAlarmDemo.stateKey) }
             let name = "\(page.id) \(page.state.rawValue) \(size)"
             let sheet = try XCTUnwrap(SmartAlarmDemo.sheet(page.id), name)
-            let window = SmartAlarmSheetWindow(NavigationStack { sheet }, dark: dark, size: size)
+            let needsStack = ["smart-alarm-first-time", "smart-alarm-mornings", "smart-alarm-morning"].contains(page.id)
+            let root = needsStack ? AnyView(NavigationStack { sheet }) : sheet
+            let window = SmartAlarmSheetWindow(root, dark: dark, size: size)
             let elements = window.elements, spoken = SmartAlarmSheetWindow.words(elements)
             for text in page.says { XCTAssertTrue(spoken.contains(text), "\(name) doesn't say \"\(text)\": \(spoken)") }
             for text in page.never { XCTAssertFalse(spoken.contains(text), "\(name) says \"\(text)\": \(spoken)") }
