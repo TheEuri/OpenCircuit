@@ -18,18 +18,22 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public var weekdays: Set<Int>
     /// The one deadline of an alarm without weekdays, fixed when it is turned on (`armed(at:calendar:)`).
     public var onceDeadline: Date?
+    /// The one morning nothing may ring: "I'm awake", or "not tomorrow". Its day counts, not its time, so it
+    /// still holds after a change of time zone.
+    public var skipping: Date?
     public var phoneRings: Bool
     public var phoneDelayMinutes: Int
     public var pattern: SmartWakePattern
 
     public init(isOn: Bool = false, minuteOfDay: Int = 7 * 60, windowMinutes: Int = defaultWindowMinutes,
-                weekdays: Set<Int> = [], onceDeadline: Date? = nil, phoneRings: Bool = true,
+                weekdays: Set<Int> = [], onceDeadline: Date? = nil, skipping: Date? = nil, phoneRings: Bool = true,
                 phoneDelayMinutes: Int = defaultPhoneDelayMinutes, pattern: SmartWakePattern = .pulsed) {
         self.isOn = isOn
         self.minuteOfDay = min(max(minuteOfDay, 0), 24 * 60 - 1)
         self.windowMinutes = min(max(windowMinutes, 0), 60)
         self.weekdays = weekdays.filter { (1...7).contains($0) }
         self.onceDeadline = onceDeadline
+        self.skipping = skipping
         self.phoneRings = phoneRings
         self.phoneDelayMinutes = min(max(phoneDelayMinutes, 0), 30)
         self.pattern = pattern
@@ -45,6 +49,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
                       ?? Self.defaultWindowMinutes,
                   weekdays: try saved.decodeIfPresent(Set<Int>.self, forKey: .weekdays) ?? [],
                   onceDeadline: try saved.decodeIfPresent(Date.self, forKey: .onceDeadline),
+                  skipping: try saved.decodeIfPresent(Date.self, forKey: .skipping),
                   phoneRings: try saved.decodeIfPresent(Bool.self, forKey: .phoneRings) ?? true,
                   phoneDelayMinutes: try saved.decodeIfPresent(Int.self, forKey: .phoneDelayMinutes)
                       ?? Self.defaultPhoneDelayMinutes,
@@ -54,47 +59,87 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     public var hour: Int { minuteOfDay / 60 }
     public var minute: Int { minuteOfDay % 60 }
 
-    // MARK: When it rings
+    // MARK: Saving a change
 
-    /// The same alarm with its one deadline fixed, when it has no weekdays: the next time the clock
-    /// shows `minuteOfDay`. Called whenever the person turns the alarm on or changes its time.
+    /// What to keep after the person changed `old` into this. Turning it on, another time or other days make a
+    /// new alarm: its one deadline is fixed now, and nothing is skipped any more. Any other change, such as the
+    /// vibration, leaves today as it was: someone who said "I'm awake" isn't woken again for it.
+    public func saved(over old: SmartWakeSettings, at now: Date, calendar: Calendar) -> SmartWakeSettings {
+        guard isOn != old.isOn || minuteOfDay != old.minuteOfDay || weekdays != old.weekdays else {
+            var copy = self
+            copy.onceDeadline = old.onceDeadline
+            copy.skipping = old.skipping
+            return copy
+        }
+        return armed(at: now, calendar: calendar)
+    }
+
+    /// A new alarm: its one deadline fixed when it has no weekdays (the next time the clock shows
+    /// `minuteOfDay`), and no morning skipped. Also for a change of time zone.
     public func armed(at now: Date, calendar: Calendar) -> SmartWakeSettings {
         var copy = self
         copy.onceDeadline = isOn && weekdays.isEmpty ? nextClockTime(after: now, calendar: calendar) : nil
+        copy.skipping = nil
         return copy
     }
 
-    /// How long after its last ring an alarm without weekdays still counts as on. Switching it off sooner
-    /// would take down the iPhone alarm that is about to ring, or is ringing.
-    static let spentAfter: TimeInterval = 30 * 60
-
-    /// The same alarm, switched off once its one deadline, and the iPhone alarm after it, are well past.
-    public func switchedOffIfSpent(at now: Date) -> SmartWakeSettings {
-        guard isOn, weekdays.isEmpty, let onceDeadline,
-              now >= onceDeadline.addingTimeInterval(TimeInterval(phoneDelayMinutes * 60) + Self.spentAfter)
-        else { return self }
+    /// Nothing rings any more for `deadline`; every other morning stays.
+    public func skipped(_ deadline: Date) -> SmartWakeSettings {
         var copy = self
-        copy.isOn = false
-        copy.onceDeadline = nil
+        copy.skipping = deadline
         return copy
     }
 
-    /// The first deadline strictly after `now`; nil when the alarm is off or spent.
+    /// What rang once, or was skipped, counts as over this long after its last ring would have come.
+    static let spentAfter: TimeInterval = 60
+
+    /// The same settings without what is over: a skipped morning that has passed, and an alarm for one morning
+    /// once that morning has rung.
+    public func tidied(at now: Date) -> SmartWakeSettings {
+        var copy = self
+        let rests = TimeInterval(phoneDelayMinutes * 60) + Self.spentAfter
+        if let skipping, now >= skipping.addingTimeInterval(rests) { copy.skipping = nil }
+        if isOn, weekdays.isEmpty, let onceDeadline, now >= onceDeadline.addingTimeInterval(rests) {
+            copy.isOn = false
+            copy.onceDeadline = nil
+            copy.skipping = nil
+        }
+        return copy
+    }
+
+    // MARK: When it rings
+
+    public func isSkipped(_ deadline: Date, calendar: Calendar) -> Bool {
+        skipping.map { calendar.isDate($0, inSameDayAs: deadline) } ?? false
+    }
+
+    /// The first deadline strictly after `now` that isn't skipped; nil when the alarm is off or spent.
     public func nextOccurrence(after now: Date, calendar: Calendar) -> SmartWakeOccurrence? {
         guard isOn else { return nil }
         guard !weekdays.isEmpty else {
-            return onceDeadline.flatMap { $0 > now ? SmartWakeOccurrence(deadline: $0, windowMinutes: windowMinutes) : nil }
+            guard let onceDeadline, onceDeadline > now, !isSkipped(onceDeadline, calendar: calendar) else { return nil }
+            return SmartWakeOccurrence(deadline: onceDeadline, windowMinutes: windowMinutes)
         }
         var cursor = now
-        // Eight steps reach the same weekday next week even when today's time has just passed.
-        for _ in 0..<8 {
+        // Fifteen steps reach the same weekday next week even when today's time has just passed, and the
+        // week after when that one is skipped.
+        for _ in 0..<15 {
             guard let candidate = nextClockTime(after: cursor, calendar: calendar) else { return nil }
-            if weekdays.contains(calendar.component(.weekday, from: candidate)) {
+            if weekdays.contains(calendar.component(.weekday, from: candidate)), !isSkipped(candidate, calendar: calendar) {
                 return SmartWakeOccurrence(deadline: candidate, windowMinutes: windowMinutes)
             }
             cursor = candidate
         }
         return nil
+    }
+
+    /// The skipped deadline while it is still to come; nil when nothing is skipped or it has passed.
+    public func skippedDeadline(after now: Date, calendar: Calendar) -> Date? {
+        guard isOn, let skipping else { return nil }
+        if weekdays.isEmpty { return onceDeadline.flatMap { $0 > now && isSkipped($0, calendar: calendar) ? $0 : nil } }
+        guard let time = nextClockTime(after: calendar.startOfDay(for: skipping).addingTimeInterval(-1), calendar: calendar),
+              time > now, weekdays.contains(calendar.component(.weekday, from: time)) else { return nil }
+        return time
     }
 
     /// The next moment the wall clock shows the chosen time. A time the clock skips in spring becomes

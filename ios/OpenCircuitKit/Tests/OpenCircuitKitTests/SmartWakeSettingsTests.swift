@@ -64,19 +64,68 @@ final class SmartWakeSettingsTests: XCTestCase {
         XCTAssertEqual(alarm.onceDeadline, deadline)
         XCTAssertEqual(alarm.nextOccurrence(after: evening, calendar: calendar)?.deadline, deadline)
         XCTAssertNil(alarm.nextOccurrence(after: deadline, calendar: calendar))
-        XCTAssertTrue(alarm.switchedOffIfSpent(at: deadline.addingTimeInterval(3 * 60)).isOn,
-                      "the iPhone alarm that follows is still to ring, or ringing")
-        let spent = alarm.switchedOffIfSpent(at: deadline.addingTimeInterval(33 * 60))
+        XCTAssertTrue(alarm.tidied(at: deadline.addingTimeInterval(119)).isOn, "the iPhone alarm is still to ring")
+        let spent = alarm.tidied(at: deadline.addingTimeInterval(4 * 60))
         XCTAssertFalse(spent.isOn)
         XCTAssertNil(spent.onceDeadline)
+        XCTAssertEqual(weekly([2]).tidied(at: .distantFuture), weekly([2]), "a repeating alarm is never spent")
     }
 
-    func testArmingARepeatingAlarmForgetsTheOnceDate() throws {
+    // MARK: Changes and skipped mornings
+
+    func testANewTimeOrDaysMakesANewAlarm() throws {
         let calendar = try calendar()
-        var alarm = SmartWakeSettings(isOn: true).armed(at: try date("2026-12-21 23:00", calendar), calendar: calendar)
-        alarm.weekdays = [2]
-        XCTAssertNil(alarm.armed(at: try date("2026-12-21 23:01", calendar), calendar: calendar).onceDeadline)
-        XCTAssertEqual(alarm.switchedOffIfSpent(at: .distantFuture), alarm, "a repeating alarm is never spent")
+        let now = try date("2026-12-21 23:00", calendar)
+        let old = weekly([2, 3]).skipped(try date("2026-12-22 07:00", calendar))
+        var later = old
+        later.minuteOfDay = 8 * 60
+        XCTAssertNil(later.saved(over: old, at: now, calendar: calendar).skipping)
+        var once = old
+        once.weekdays = []
+        let saved = once.saved(over: old, at: now, calendar: calendar)
+        XCTAssertEqual(saved.onceDeadline, try date("2026-12-22 07:00", calendar))
+        XCTAssertNil(saved.skipping)
+        var off = old
+        off.isOn = false
+        XCTAssertNil(off.saved(over: old, at: now, calendar: calendar).onceDeadline)
+    }
+
+    /// Up at 6:50, then a different vibration at 6:55: 7:00 must stay quiet.
+    func testOtherChangesLeaveTheMorningAsItWas() throws {
+        let calendar = try calendar()
+        let deadline = try date("2026-12-22 07:00", calendar), now = try date("2026-12-22 06:55", calendar)
+        for alarm in [weekly([2, 3]), SmartWakeSettings(isOn: true, onceDeadline: deadline)] {
+            let old = alarm.skipped(deadline)
+            var edited = old
+            edited.pattern = .steady
+            edited.windowMinutes = 30
+            let saved = edited.saved(over: old, at: now, calendar: calendar)
+            XCTAssertEqual(saved.skipping, deadline)
+            XCTAssertEqual(saved.onceDeadline, old.onceDeadline)
+            XCTAssertEqual(saved.pattern, .steady)
+            XCTAssertNotEqual(saved.nextOccurrence(after: now, calendar: calendar)?.deadline, deadline)
+        }
+    }
+
+    func testASkippedMorningIsPassedOverOnce() throws {
+        let calendar = try calendar()
+        let now = try date("2026-12-21 23:00", calendar), tuesday = try date("2026-12-22 07:00", calendar)
+        let daily = weekly([1, 2, 3, 4, 5, 6, 7]).skipped(tuesday)
+        XCTAssertEqual(daily.nextOccurrence(after: now, calendar: calendar)?.deadline, try date("2026-12-23 07:00", calendar))
+        XCTAssertEqual(daily.skippedDeadline(after: now, calendar: calendar), tuesday)
+        XCTAssertNil(daily.skippedDeadline(after: tuesday, calendar: calendar))
+        XCTAssertEqual(weekly([3]).skipped(tuesday).nextOccurrence(after: now, calendar: calendar)?.deadline,
+                       try date("2026-12-29 07:00", calendar), "the only weekday comes back next week")
+        XCTAssertNil(daily.tidied(at: tuesday.addingTimeInterval(4 * 60)).skipping)
+        XCTAssertNotNil(daily.tidied(at: tuesday.addingTimeInterval(60)).skipping)
+    }
+
+    func testASkippedDayHoldsInAnotherTimeZone() throws {
+        let home = try calendar(), away = try calendar("Europe/Lisbon")
+        let alarm = weekly([1, 2, 3, 4, 5, 6, 7]).skipped(try date("2026-12-22 07:00", home))
+        let now = try date("2026-12-22 03:00", away)
+        XCTAssertEqual(alarm.skippedDeadline(after: now, calendar: away), try date("2026-12-22 07:00", away))
+        XCTAssertEqual(alarm.nextOccurrence(after: now, calendar: away)?.deadline, try date("2026-12-23 07:00", away))
     }
 
     // MARK: Clock changes

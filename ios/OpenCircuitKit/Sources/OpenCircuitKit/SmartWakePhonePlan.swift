@@ -19,23 +19,26 @@ public struct SmartWakePhoneAlarm: Codable, Equatable, Hashable, Identifiable, S
 
 /// Which iPhone alarms should exist, and how to get there from the ones that do.
 ///
-/// Weekly alarms, one per weekday, because they keep ringing even if the app never runs again. "I'm awake"
-/// skips today by swapping that weekday's weekly alarm for a single one next week; the next time the app
-/// runs after the skipped moment, the plan asks for the weekly alarm back.
+/// Weekly alarms, one per weekday, because they keep ringing even if the app never runs again. A skipped
+/// morning swaps that weekday's weekly alarm for a single one the week after; the next time the app runs once
+/// the skipped moment is over, the plan asks for the weekly alarm back.
 public enum SmartWakePhonePlan {
-    /// - Parameter skipping: the deadline whose iPhone alarm must not ring (the person is up), if any.
-    public static func wanted(for settings: SmartWakeSettings, skipping: Date?, at now: Date,
+    /// - Parameter strapHasAlarm: the strap confirmed its own alarm, so the iPhone comes second and waits its
+    ///   minutes. Otherwise the iPhone is the only one, and rings at the deadline itself.
+    public static func wanted(for settings: SmartWakeSettings, strapHasAlarm: Bool, at now: Date,
                               calendar: Calendar) -> Set<SmartWakePhoneAlarm.When> {
         guard settings.isOn, settings.phoneRings else { return [] }
-        let delay = TimeInterval(settings.phoneDelayMinutes * 60)
+        let delayMinutes = strapHasAlarm ? settings.phoneDelayMinutes : 0
+        let delay = TimeInterval(delayMinutes * 60)
         guard !settings.weekdays.isEmpty else {
-            guard let deadline = settings.onceDeadline, deadline != skipping,
+            guard let deadline = settings.onceDeadline, !settings.isSkipped(deadline, calendar: calendar),
                   deadline.addingTimeInterval(delay) > now else { return [] }
             return [.once(deadline.addingTimeInterval(delay))]
         }
-        let ring = settings.minuteOfDay + settings.phoneDelayMinutes
         // The skip matters only until the moment it silences has passed.
-        let skippedRing = skipping.map { $0.addingTimeInterval(delay) }.flatMap { $0 > now ? $0 : nil }
+        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay), calendar: calendar)?
+            .addingTimeInterval(delay)
+        let ring = settings.minuteOfDay + delayMinutes
         return Set(settings.weekdays.map { weekday in
             // A delay can carry the ring past midnight, into the next weekday.
             let ringDay = ring < 24 * 60 ? weekday : weekday % 7 + 1

@@ -12,14 +12,22 @@ final class SmartWakePhonePlanTests: XCTestCase {
         try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)))
     }
 
-    private func wanted(_ settings: SmartWakeSettings, skipping: Date? = nil, at now: Date) -> Set<SmartWakePhoneAlarm.When> {
-        SmartWakePhonePlan.wanted(for: settings, skipping: skipping, at: now, calendar: calendar)
+    private func wanted(_ settings: SmartWakeSettings, strapHasAlarm: Bool = true, at now: Date) -> Set<SmartWakePhoneAlarm.When> {
+        SmartWakePhonePlan.wanted(for: settings, strapHasAlarm: strapHasAlarm, at: now, calendar: calendar)
     }
 
     func testOneWeeklyAlarmPerChosenDay() throws {
         let alarm = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [2, 4], phoneDelayMinutes: 2)
         XCTAssertEqual(wanted(alarm, at: try date(21, 12)),
                        [.weekly(weekday: 2, minuteOfDay: 422), .weekly(weekday: 4, minuteOfDay: 422)])
+    }
+
+    /// Nobody else would ring at 7:00, so the iPhone doesn't wait.
+    func testWithoutTheStrapsAlarmTheIPhoneRingsAtTheDeadline() throws {
+        let alarm = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [2], phoneDelayMinutes: 2)
+        XCTAssertEqual(wanted(alarm, strapHasAlarm: false, at: try date(21, 12)), [.weekly(weekday: 2, minuteOfDay: 420)])
+        let once = SmartWakeSettings(isOn: true, onceDeadline: try date(22, 7), phoneDelayMinutes: 5)
+        XCTAssertEqual(wanted(once, strapHasAlarm: false, at: try date(21, 23)), [.once(try date(22, 7))])
     }
 
     func testADelayPastMidnightMovesToTheNextWeekday() throws {
@@ -37,7 +45,7 @@ final class SmartWakePhonePlanTests: XCTestCase {
         XCTAssertEqual(wanted(alarm, at: try date(21, 23)), [.once(try date(22, 7, 5))])
         XCTAssertEqual(wanted(alarm, at: try date(22, 7, 3)), [.once(try date(22, 7, 5))],
                        "between the deadline and the ring it must stay")
-        XCTAssertTrue(wanted(alarm, skipping: try date(22, 7), at: try date(22, 6, 50)).isEmpty)
+        XCTAssertTrue(wanted(alarm.skipped(try date(22, 7)), at: try date(22, 6, 50)).isEmpty)
         XCTAssertTrue(wanted(alarm, at: try date(22, 7, 6)).isEmpty)
     }
 
@@ -45,10 +53,11 @@ final class SmartWakePhonePlanTests: XCTestCase {
     /// moment has passed the weekly alarm is wanted again.
     func testBeingAwakeSkipsTodayAndKeepsNextWeek() throws {
         let alarm = SmartWakeSettings(isOn: true, minuteOfDay: 420, weekdays: [3, 4], phoneDelayMinutes: 2)
-        let tuesday = try date(22, 7)
-        XCTAssertEqual(wanted(alarm, skipping: tuesday, at: try date(22, 6, 50)),
-                       [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)])
-        XCTAssertEqual(wanted(alarm, skipping: tuesday, at: try date(22, 7, 3)),
+            .skipped(try date(22, 7))
+        let skipping: Set<SmartWakePhoneAlarm.When> = [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)]
+        XCTAssertEqual(wanted(alarm, at: try date(22, 6, 50)), skipping)
+        XCTAssertEqual(wanted(alarm, at: try date(22, 7, 1)), skipping, "also between the deadline and the ring")
+        XCTAssertEqual(wanted(alarm, at: try date(22, 7, 3)),
                        [.weekly(weekday: 3, minuteOfDay: 422), .weekly(weekday: 4, minuteOfDay: 422)])
     }
 
