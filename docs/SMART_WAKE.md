@@ -1,8 +1,8 @@
 # Smart wake alarm for the Amazfit Helio Strap (this fork only)
 
 You set a time and, if you want, up to 15 or 30 minutes before it. At that time the strap vibrates by itself, and two
-minutes later the iPhone goes off. Before it, the strap may vibrate earlier if your heart rate shows that you are already
-stirring. Everything happens on the iPhone and the strap: no server, no account, no subscription. The Zepp app can stay open.
+minutes later the iPhone goes off. Before it, the strap may vibrate earlier if your heart rate jumps. Everything happens on the
+iPhone and the strap: no server, no account, no subscription. The Zepp app can stay open.
 
 This file is the plan of record: what the alarm promises, the rule it follows, what the studies support and what they don't, and
 what still has to be tried on a real strap. Numbers shown in the app come from here.

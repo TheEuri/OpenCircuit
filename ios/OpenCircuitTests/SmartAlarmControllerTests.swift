@@ -345,7 +345,7 @@ final class SmartAlarmControllerTests: XCTestCase {
         XCTAssertEqual(try slot.held?.isEnabled, false)
         XCTAssertEqual(sounder.whens, [.once(try date(29, 7))], "until the strap has its alarm back, the iPhone doesn't wait")
         XCTAssertEqual(alarm.snapshot.skipped, try date(22, 7))
-        XCTAssertFalse(alarm.snapshot.strapIgnoresSkip)
+        XCTAssertNil(alarm.snapshot.strapStillGoesOff)
     }
 
     func testAStrapOutOfReachStillGoesOffOnASkippedMorning() async throws {
@@ -353,7 +353,7 @@ final class SmartAlarmControllerTests: XCTestCase {
         alarm.strapIsGone()
         alarm.skip()
         await settle(alarm)
-        XCTAssertTrue(alarm.snapshot.strapIgnoresSkip)
+        XCTAssertEqual(alarm.snapshot.strapStillGoesOff, try date(22, 7))
         XCTAssertFalse(sounder.whens.contains(.weekly(weekday: 3, minuteOfDay: 422)))
     }
 
@@ -446,6 +446,21 @@ final class SmartAlarmControllerTests: XCTestCase {
         XCTAssertEqual(center.posted.count, 1, "nothing to say without a night")
     }
 
+    /// Deleted on the strap at night, with the iPhone told to stay silent: no notice may say that the alarm stands.
+    func testNoNoticeClaimsAnAlarmThatNothingHolds() async throws {
+        var chosen = settings(everyDay)
+        chosen.phoneRings = false
+        let alarm = try await nightRunning(chosen)
+        await pass(alarm, until: now.addingTimeInterval(5))
+        try slot.change(to: nil)
+        await pass(alarm, until: try date(22, 6, 47)) { _ in 52 }
+        await pass(alarm, until: try date(22, 6, 47, 20)) { _ in 70 }
+        guard case .called(_, _, let isStillSet)? = center.posted.last else { return XCTFail("\(center.posted)") }
+        XCTAssertFalse(isStillSet)
+        XCTAssertFalse(try XCTUnwrap(center.posted.last).copy.body.contains("still on"))
+        XCTAssertTrue(alarm.readiness.contains("isn't saved yet"), alarm.readiness)
+    }
+
     // MARK: Changes by the person
 
     func testTurningItOffEndsTheNightAndEveryAlarm() async throws {
@@ -529,6 +544,42 @@ final class SmartAlarmControllerTests: XCTestCase {
         await settle(alarm)
         XCTAssertEqual(deadlines().first, try date(22, 7))
         XCTAssertEqual(deadlines().count, 7)
+    }
+
+    func testNoNoticePromisesAnIPhoneThatMayNotSound() async throws {
+        sounder.answer = .denied
+        let alarm = makeAlarm()
+        alarm.save(settings(everyDay))
+        alarm.strapIsReady(strap)
+        await settle(alarm)
+        XCTAssertTrue(alarm.strapCovers)
+        XCTAssertFalse(center.dated.values.contains { if case .deadline = $0.notice { return true } else { return false } })
+    }
+
+    /// The answer of the evening's automation: nobody opens the app after it.
+    func testTheShortcutSaysWhatStandsInTheWayFirst() async throws {
+        let alarm = makeAlarm()
+        XCTAssertEqual(alarm.readiness, "The smart wake alarm is off.")
+        alarm.save(settings(everyDay))
+        await settle(alarm)
+        XCTAssertTrue(alarm.readiness.hasPrefix("The strap isn't connected."), alarm.readiness)
+        alarm.strapIsReady(strap)
+        await settle(alarm)
+        XCTAssertTrue(alarm.readiness.hasPrefix("Ready."), alarm.readiness)
+        strap.batteryPercent = 15
+        await pass(alarm, until: now.addingTimeInterval(2))
+        XCTAssertTrue(alarm.readiness.hasPrefix("Charge the strap."), alarm.readiness)
+        strap.charging = true
+        await pass(alarm, until: now.addingTimeInterval(2))
+        XCTAssertTrue(alarm.readiness.hasPrefix("Put the strap on."), alarm.readiness)
+
+        alarm.save(settings(everyDay, window: 0))
+        await settle(alarm)
+        XCTAssertTrue(alarm.readiness.hasSuffix("never before."), alarm.readiness)
+        now = try date(21, 12)
+        alarm.save(settings(everyDay))
+        await settle(alarm)
+        XCTAssertTrue(alarm.readiness.hasPrefix("Too early"), alarm.readiness)
     }
 
     func testAMorningTheAppSleptThroughIsRecorded() async throws {

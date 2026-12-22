@@ -64,6 +64,38 @@ final class SmartWakeStrapPlanTests: XCTestCase {
         }
     }
 
+    /// What the strap does before it hears of a change.
+    func testAMorningNobodyWantsAnyMoreIsFoundInTheAlarmTheStrapHas() throws {
+        let everyDay = Set(1...7)
+        func unwanted(_ held: SmartWakeStrapAlarm, _ settings: SmartWakeSettings, at now: Date) -> Date? {
+            SmartWakeStrapPlan.unwanted(from: held, for: settings, at: now, calendar: calendar)
+        }
+        let daily = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: everyDay)
+        let evening = try date(21, 22)
+        XCTAssertNil(unwanted(daily, weekly(everyDay), at: evening))
+        XCTAssertEqual(unwanted(daily, weekly(everyDay).skipped(try date(22, 7)), at: evening), try date(22, 7))
+        XCTAssertNil(unwanted(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [4]), weekly([3, 4]).skipped(try date(22, 7)), at: evening),
+                     "it heard of the skip")
+
+        // Friday evening, the weekend taken out.
+        let friday = try date(25, 22), weekdays = Set(2...6)
+        XCTAssertEqual(unwanted(daily, weekly(weekdays), at: friday), try date(26, 7))
+        XCTAssertNil(unwanted(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: weekdays), weekly(weekdays), at: friday))
+
+        // The same morning at another time is no extra one.
+        XCTAssertNil(unwanted(SmartWakeStrapAlarm(minuteOfDay: 390, weekdays: everyDay), weekly(everyDay), at: evening))
+        // Six in the morning, moved to five: the next one is tomorrow, and the strap still goes off today.
+        let earlier = SmartWakeSettings(isOn: true, minuteOfDay: 300, weekdays: everyDay)
+        XCTAssertEqual(unwanted(daily, earlier, at: try date(22, 6)), try date(22, 7))
+
+        // Turned off: the next time it goes off, up to a week away.
+        let off = SmartWakeSettings(isOn: false, weekdays: [3])
+        let tuesdays = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3])
+        XCTAssertEqual(unwanted(tuesdays, off, at: evening), try date(22, 7))
+        XCTAssertEqual(unwanted(tuesdays, off, at: try date(22, 7)), try date(29, 7))
+        XCTAssertNil(unwanted(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3], isEnabled: false), off, at: evening))
+    }
+
     func testWhetherAStoredAlarmGoesOffAtADeadline() throws {
         let tuesday = try date(22, 7)
         XCTAssertTrue(SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3, 4]).goesOff(at: tuesday, calendar: calendar))

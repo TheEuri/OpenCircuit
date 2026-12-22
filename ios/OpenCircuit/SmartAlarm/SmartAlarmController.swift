@@ -284,6 +284,11 @@ final class SmartAlarmController {
                    for: .alarm, silencing: byPerson)
     }
 
+    /// The iPhone may sound, as far as iOS has said.
+    private var isOnPhone: Bool { settings.phoneRings && phone.isWilling }
+    /// Something goes off at the wake-up time, on the strap or on the iPhone.
+    var isSetSomewhere: Bool { strapCovers || isOnPhone }
+
     private func slotChanged() {
         let now = env.clock()
         env.nights.add(event: "strap alarm: \(slot.state)", at: now)
@@ -299,10 +304,10 @@ final class SmartAlarmController {
         where reminder.deadline != night?.occurrence.deadline {
             wanted.append((.evening(deadline: reminder.deadline,
                                     isOnStrap: slot.held?.goesOff(at: reminder.deadline, calendar: calendar) ?? false,
-                                    isOnPhone: settings.phoneRings && phone.isWilling), reminder.at))
+                                    isOnPhone: isOnPhone), reminder.at))
         }
         // Between the strap's alarm and the iPhone's there is time to say "I'm up".
-        if settings.phoneRings, settings.phoneDelayMinutes > 0, strapCovers {
+        if isOnPhone, settings.phoneDelayMinutes > 0, strapCovers {
             for next in settings.occurrences(after: now, count: 7, calendar: calendar)
             where !settings.isPhoneQuiet(next.deadline, calendar: calendar) {
                 let phoneAt = next.deadline.addingTimeInterval(TimeInterval(settings.phoneDelayMinutes * 60))
@@ -496,7 +501,9 @@ final class SmartAlarmController {
         night?.callAnswered(at: time)
         noteRecord()
         env.nights.add(event: "the strap answered", at: time)
-        if let deadline = night?.occurrence.deadline { notices.post(.called(at: time, deadline: deadline)) }
+        if let deadline = night?.occurrence.deadline {
+            notices.post(.called(at: time, deadline: deadline, isStillSet: isSetSomewhere))
+        }
         showTonight(at: time)
     }
 
@@ -599,7 +606,7 @@ final class SmartAlarmController {
     func appWillTerminate() {
         guard let deadline = night?.occurrence.deadline, night?.phase != .over else { return }
         env.nights.add(event: "the app is being closed", at: env.clock())
-        notices.postBeforeExit(.closed(deadline: deadline))
+        notices.postBeforeExit(.closed(deadline: deadline, isStillSet: isSetSomewhere))
     }
 
     // MARK: Clock changes

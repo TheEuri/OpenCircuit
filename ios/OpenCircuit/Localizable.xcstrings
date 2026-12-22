@@ -105,37 +105,37 @@
         }
       }
     },
-    "A text file with the time of each reading and your heart rate. It only leaves the iPhone if you send it." : {
+    "A text file with the time of each reading, your heart rate and what the app and the strap did. It only leaves the iPhone if you send it." : {
       "comment" : "Smart wake alarm: past mornings",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Textdatei mit der Uhrzeit jedes Messwerts und deiner Herzfrequenz. Die Datei verlässt das iPhone nur, wenn du sie teilst."
+            "value" : "Eine Textdatei mit der Uhrzeit jedes Messwerts, deiner Herzfrequenz und dem, was App und Armband getan haben. Die Datei verlässt das iPhone nur, wenn du sie teilst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un archivo de texto con la hora de cada lectura y tu frecuencia cardiaca. Solo sale del iPhone si tú lo envías."
+            "value" : "Un archivo de texto con la hora de cada lectura, tu frecuencia cardiaca y lo que hicieron la app y la banda. Solo sale del iPhone si tú lo envías."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un fichier texte avec l’heure de chaque mesure et votre fréquence cardiaque. Il ne quitte l’iPhone que si vous l’envoyez."
+            "value" : "Un fichier texte avec l’heure de chaque mesure, votre fréquence cardiaque et ce que l’app et le bracelet ont fait. Il ne quitte l’iPhone que si vous l’envoyez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un file di testo con l’ora di ogni lettura e la tua frequenza cardiaca. Esce dall’iPhone solo se lo invii tu."
+            "value" : "Un file di testo con l’ora di ogni lettura, la tua frequenza cardiaca e ciò che hanno fatto l’app e la fascia. Esce dall’iPhone solo se lo invii tu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um arquivo de texto com a hora de cada leitura e sua frequência cardíaca. Só sai do iPhone se você enviar."
+            "value" : "Um arquivo de texto com a hora de cada leitura, sua frequência cardíaca e o que o app e a pulseira fizeram. Só sai do iPhone se você enviar."
           }
         }
       }
@@ -455,37 +455,37 @@
         }
       }
     },
-    "Always, whatever happened before. The strap vibrates for up to a minute." : {
+    "Also after an early vibration. The strap vibrates for up to a minute." : {
       "comment" : "Smart wake alarm: how it works",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Immer, egal was vorher war. Das Armband vibriert bis zu einer Minute."
+            "value" : "Auch nach einer frühen Vibration. Das Armband vibriert bis zu einer Minute."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siempre, pase lo que pase antes. La banda vibra un minuto como máximo."
+            "value" : "También después de una vibración anticipada. La banda vibra un minuto como máximo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toujours, quoi qu’il se soit passé avant. Le bracelet vibre jusqu’à une minute."
+            "value" : "Même après une vibration anticipée. Le bracelet vibre jusqu’à une minute."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sempre, qualunque cosa sia successa prima. La fascia vibra per un minuto al massimo."
+            "value" : "Anche dopo una vibrazione anticipata. La fascia vibra per un minuto al massimo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sempre, aconteça o que acontecer antes. A pulseira vibra por até um minuto."
+            "value" : "Também depois de uma vibração antecipada. A pulseira vibra por até um minuto."
           }
         }
       }
@@ -520,7 +520,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com uma notificação. O silencioso ou um Foco podem abafar."
+            "value" : "Com uma notificação. O silencioso ou um Foco podem deixá-la sem som."
           }
         }
       }
@@ -2345,6 +2345,41 @@
         }
       }
     },
+    "It's at %@%%. The app follows again from 25%%, to leave battery for the %@ alarm." : {
+      "comment" : "Smart wake alarm: the strap was charged a little, but not enough yet for the app to follow the night. %1$@ is its battery, %2$@ the alarm's time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akku bei %1$@ %%. Ab 25 %% überwacht die App wieder, damit er für den Wecker um %2$@ reicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está al %1$@%%. La app retoma el seguimiento a partir del 25%%, para que la alarma de las %2$@ tenga batería."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batteria: %1$@%%. L’app riprende il monitoraggio dal 25%%, per lasciare batteria alla sveglia delle %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela está com %1$@%%. O app volta a acompanhar a partir de 25%%, para sobrar bateria para o alarme das %2$@."
+          }
+        }
+      }
+    },
     "It's charging." : {
       "comment" : "Smart wake alarm: the card",
       "localizations" : {
@@ -2485,37 +2520,37 @@
         }
       }
     },
-    "It takes three minutes and shows whether it wakes you." : {
+    "It takes three minutes and shows whether you feel the strap and hear the iPhone." : {
       "comment" : "Smart wake alarm: the line under the dial, before the morning",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In drei Minuten weißt du, ob er dich weckt."
+            "value" : "In drei Minuten weißt du, ob du das Armband spürst und das iPhone hörst."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En tres minutos sabrás si te despierta."
+            "value" : "En tres minutos sabrás si sientes la banda y escuchas el iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En trois minutes, vous saurez si cela vous réveille."
+            "value" : "En trois minutes, vous saurez si vous sentez le bracelet et entendez l’iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bastano tre minuti per sapere se ti sveglia."
+            "value" : "Bastano tre minuti per sapere se senti la fascia e l’iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leva três minutos e mostra se ele acorda você."
+            "value" : "Leva três minutos e mostra se você sente a pulseira e ouve o iPhone."
           }
         }
       }
@@ -2585,7 +2620,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoje ele não vibra antes. O alarme das %@ continua valendo. Para voltar a acompanhar, abra o app."
+            "value" : "Esta noite não haverá vibração antecipada. O alarme das %@ continua valendo. Para voltar a acompanhar, abra o app."
           }
         }
       }
@@ -3074,37 +3109,37 @@
         }
       }
     },
-    "Looking for a good moment" : {
+    "Looking for a sign" : {
       "comment" : "Smart wake alarm: the line under the dial, before the morning",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guter Moment wird gesucht"
+            "value" : "Suche nach Anzeichen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscando un buen momento"
+            "value" : "Buscando una señal"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recherche d’un bon moment"
+            "value" : "Recherche d’un signe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In cerca di un buon momento"
+            "value" : "In cerca di un segnale"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Procurando um bom momento"
+            "value" : "Procurando um sinal"
           }
         }
       }
@@ -4650,7 +4685,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne OpenCircuit einmal, damit er auch etwas früher vibrieren kann. Lässt sich die App nicht öffnen, aktualisiere sie in AltStore."
+            "value" : "Öffne OpenCircuit einmal, damit der Wecker auch etwas früher vibrieren kann. Lässt sich die App nicht öffnen, aktualisiere sie in AltStore."
           }
         },
         "es" : {
@@ -4662,7 +4697,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez OpenCircuit une fois pour qu’elle puisse aussi vibrer un peu plus tôt. Si l’app ne s’ouvre pas, actualisez-la dans AltStore."
+            "value" : "Ouvrez OpenCircuit une fois pour que l’alarme puisse aussi vibrer un peu plus tôt. Si l’app ne s’ouvre pas, actualisez-la dans AltStore."
           }
         },
         "it" : {
@@ -4674,7 +4709,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o OpenCircuit uma vez para ele também poder vibrar um pouco antes. Se ele não abrir, renove no AltStore."
+            "value" : "Abra o OpenCircuit uma vez para o alarme também poder vibrar um pouco antes. Se o app não abrir, renove no AltStore."
           }
         }
       }
@@ -5180,7 +5215,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardada en la banda. Revisada el %@"
+            "value" : "Guardada en la banda. Revisada el %@."
           }
         },
         "fr" : {
@@ -5553,6 +5588,41 @@
         }
       }
     },
+    "smart" : {
+      "comment" : "A word people search for in Shortcuts: the smart wake alarm",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "smart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inteligente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intelligent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "intelligente"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inteligente"
+          }
+        }
+      }
+    },
     "Smart wake alarm" : {
       "comment" : "Smart wake alarm: names",
       "localizations" : {
@@ -5658,6 +5728,41 @@
         }
       }
     },
+    "Smart wake alarm (Amazfit Helio Strap)" : {
+      "comment" : "Sources & methods: title. The alarm needs that strap",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smarter Weckalarm (Amazfit Helio Strap)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarma inteligente (Amazfit Helio Strap)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réveil intelligent (Amazfit Helio Strap)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sveglia intelligente (Amazfit Helio Strap)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarme inteligente (Amazfit Helio Strap)"
+          }
+        }
+      }
+    },
     ". Smart wake alarm test" : {
       "comment" : "The strap's Alarms screen: follows an alarm's days (\"Once. Smart wake alarm test\") and says it belongs to the smart wake alarm's test, a few minutes ahead",
       "localizations" : {
@@ -5689,6 +5794,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ". Teste do alarme inteligente"
+          }
+        }
+      }
+    },
+    "smartAlarm.off" : {
+      "comment" : "The smart wake alarm is off: about the alarm, so its gender in languages that have one",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivata"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado"
           }
         }
       }
@@ -6428,6 +6574,41 @@
         }
       }
     },
+    "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit send notifications." : {
+      "comment" : "Smart wake alarm: nothing would go off, before iOS 26, where the iPhone's part is a notification",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wecker ist noch nicht auf dem Armband, und iOS lässt OpenCircuit keine Mitteilungen senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La alarma aún no está en la banda e iOS no permite que OpenCircuit envíe notificaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’alarme n’est pas encore sur le bracelet, et iOS n’autorise pas OpenCircuit à envoyer des notifications."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sveglia non è ancora sulla fascia e iOS non permette a OpenCircuit di inviare notifiche."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alarme ainda não está na pulseira, e o iOS não deixa o OpenCircuit enviar notificações."
+          }
+        }
+      }
+    },
     "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit use alarms." : {
       "comment" : "Smart wake alarm: when it needs the person",
       "localizations" : {
@@ -6813,6 +6994,41 @@
         }
       }
     },
+    "The iPhone stays silent, as it would at %@." : {
+      "comment" : "Smart wake alarm: the test, when the alarm leaves the iPhone out or iOS doesn't allow it. The time is the alarm's",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone bleibt stumm, genau wie um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El iPhone no suena, igual que no sonaría a las %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’iPhone reste silencieux, comme il le resterait à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’iPhone non suona, come non suonerebbe alle %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iPhone não toca, como também não tocaria às %@."
+          }
+        }
+      }
+    },
     "The iPhone won't go off today" : {
       "comment" : "Smart wake alarm: in the morning, while the iPhone may still go off",
       "localizations" : {
@@ -6918,41 +7134,6 @@
         }
       }
     },
-    "The night was followed to the end." : {
-      "comment" : "Smart wake alarm: the card",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Nacht wurde bis zum Ende überwacht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El seguimiento llegó hasta el final."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La nuit a été suivie jusqu’au bout."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La notte è stata monitorata fino alla fine."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A noite foi acompanhada até o fim."
-          }
-        }
-      }
-    },
     "The night wasn't followed" : {
       "comment" : "Smart wake alarm: after the morning",
       "localizations" : {
@@ -6988,41 +7169,6 @@
         }
       }
     },
-    "The smart wake alarm belongs to the strap, so it turns off." : {
-      "comment" : "Smart wake alarm: other places",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der smarte Weckalarm gehört zum Armband und wird deshalb ausgeschaltet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La alarma inteligente depende de la banda, así que se desactivará."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le réveil intelligent dépend du bracelet : il sera donc désactivé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La sveglia intelligente è legata alla fascia, quindi verrà disattivata."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O alarme inteligente é da pulseira, então ele será desativado."
-          }
-        }
-      }
-    },
     "The smart wake alarm is off." : {
       "comment" : "Smart wake alarm: shortcuts action",
       "localizations" : {
@@ -7054,6 +7200,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O alarme inteligente está desativado."
+          }
+        }
+      }
+    },
+    "The smart wake alarm turns off on the iPhone, but the strap keeps vibrating at the set time. To stop that too, turn the alarm off first." : {
+      "comment" : "Smart wake alarm: other places",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der smarte Weckalarm wird auf dem iPhone ausgeschaltet, aber das Armband vibriert weiter zur Weckzeit. Damit auch das aufhört, schalte zuerst den Wecker aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La alarma inteligente se desactivará en el iPhone, pero la banda seguirá vibrando a la hora fijada. Para evitarlo, desactiva antes la alarma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réveil intelligent sera désactivé sur l’iPhone, mais le bracelet continuera de vibrer à l’heure prévue. Pour l’éviter, désactivez d’abord l’alarme."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sveglia intelligente verrà disattivata sull’iPhone, ma la fascia continuerà a vibrare all’ora impostata. Per evitarlo, disattiva prima la sveglia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alarme inteligente é desativado no iPhone, mas a pulseira continua vibrando na hora marcada. Para parar isso também, desative o alarme antes."
           }
         }
       }
@@ -7687,6 +7868,41 @@
         }
       }
     },
+    "The strap vibrates at %@." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Armband vibriert um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda vibra a las %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bracelet vibrera à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia vibra alle %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pulseira vibra às %@."
+          }
+        }
+      }
+    },
     "The strap vibrates at %@ and the iPhone goes off at %@." : {
       "comment" : "Smart wake alarm: the test",
       "localizations" : {
@@ -7897,6 +8113,41 @@
         }
       }
     },
+    "The strap works" : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Armband funktioniert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda funciona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bracelet fonctionne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia funziona"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pulseira funciona"
+          }
+        }
+      }
+    },
     "Then only the strap can wake you. If it doesn't, nothing else goes off." : {
       "comment" : "Smart wake alarm: editing",
       "localizations" : {
@@ -8072,37 +8323,37 @@
         }
       }
     },
-    "To find out today, and not at %@, whether it wakes you." : {
+    "To find out today, and not at %@, whether you feel the strap and hear the iPhone." : {
       "comment" : "Smart wake alarm: the test",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So weißt du schon heute, ob dich der Wecker weckt, und nicht erst um %@."
+            "value" : "So weißt du schon heute, ob du das Armband spürst und das iPhone hörst, und nicht erst um %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para saber hoy, y no a las %@, si te despierta."
+            "value" : "Para saber hoy, y no a las %@, si sientes la banda y escuchas el iPhone."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour savoir dès aujourd’hui, et pas à %@, si cela vous réveille."
+            "value" : "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet et entendez l’iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per scoprire oggi, e non alle %@, se ti sveglia."
+            "value" : "Per scoprire oggi, e non alle %@, se senti la fascia e l’iPhone."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para saber hoje, e não às %@, se ele acorda você."
+            "value" : "Para saber hoje, e não às %@, se você sente a pulseira e ouve o iPhone."
           }
         }
       }
@@ -8807,37 +9058,37 @@
         }
       }
     },
-    "Vibrates the strap at the time you set, or a little earlier if you're already stirring." : {
+    "Vibrates the strap at the time you set, or a little earlier if your heart rate jumps." : {
       "comment" : "Smart wake alarm: the card",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lässt das Armband zur Weckzeit vibrieren – oder etwas früher, wenn du schon langsam wach wirst."
+            "value" : "Lässt das Armband zur Weckzeit vibrieren – oder etwas früher, wenn deine Herzfrequenz plötzlich steigt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hace vibrar la banda a la hora que elijas, o un poco antes si ya te estás despertando."
+            "value" : "Hace vibrar la banda a la hora que elijas, o un poco antes si tu frecuencia cardiaca sube de golpe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fait vibrer le bracelet à l’heure choisie, ou un peu plus tôt si vous commencez déjà à vous réveiller."
+            "value" : "Fait vibrer le bracelet à l’heure choisie, ou un peu plus tôt si votre fréquence cardiaque augmente d’un coup."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fa vibrare la fascia all’ora che imposti, o un po’ prima se ti stai già svegliando."
+            "value" : "Fa vibrare la fascia all’ora che imposti, o un po’ prima se la tua frequenza cardiaca sale di colpo."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vibra na pulseira na hora marcada, ou um pouco antes, se você já estiver despertando."
+            "value" : "Vibra na pulseira na hora marcada, ou um pouco antes, se sua frequência cardíaca subir de repente."
           }
         }
       }
@@ -9029,7 +9280,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Despertar a más tardar"
+            "value" : "A más tardar a las"
           }
         },
         "fr" : {
@@ -10390,7 +10641,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com uma notificação, que o silencioso ou um Foco podem abafar. A partir do iOS 26, toca como um alarme de verdade. Deixe também um alarme no app Relógio."
+            "value" : "Com uma notificação, que o silencioso ou um Foco podem deixar sem som. A partir do iOS 26, toca como um alarme de verdade. Deixe também um alarme no app Relógio."
           }
         }
       }
@@ -10566,6 +10817,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No último teste, você não ouviu o iPhone. Antes, aumente o volume."
+          }
+        }
+      }
+    },
+    "You felt it vibrate." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Vibration gespürt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentiste la vibración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez senti la vibration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai sentito la vibrazione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sentiu a vibração."
           }
         }
       }
@@ -86679,40 +86965,6 @@
         }
       }
     },
-    "To let OpenCircuit connect, turn off Bluetooth for Zepp (Settings ▸ Zepp ▸ Bluetooth) or delete the Zepp app." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Damit OpenCircuit sich verbinden kann, schalte Bluetooth für Zepp aus (Einstellungen ▸ Zepp ▸ Bluetooth) oder lösche die Zepp-App."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para que OpenCircuit se pueda conectar, desactiva el Bluetooth de Zepp (Configuración ▸ Zepp ▸ Bluetooth) o elimina la app Zepp."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour permettre à OpenCircuit de se connecter, désactivez le Bluetooth pour Zepp (Réglages ▸ Zepp ▸ Bluetooth) ou supprimez l’app Zepp."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per consentire a OpenCircuit di connettersi, disattiva il Bluetooth per Zepp (Impostazioni ▸ Zepp ▸ Bluetooth) o elimina l’app Zepp."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para o OpenCircuit poder se conectar, desative o Bluetooth para o Zepp (Ajustes ▸ Zepp ▸ Bluetooth) ou apague o app Zepp."
-          }
-        }
-      }
-    },
     "today" : {
       "localizations" : {
         "de" : {
@@ -97923,40 +98175,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Zepp pode continuar instalado"
-          }
-        }
-      }
-    },
-    "Zepp can stay installed. While Zepp is running it can take the strap's link, and a sync then reports the strap busy. If that happens, close Zepp or turn off its Bluetooth (Settings ▸ Zepp ▸ Bluetooth). Start workouts in OpenCircuit (Activity tab ▸ Workout)." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zepp kann installiert bleiben. Während Zepp läuft, kann es die Verbindung des Armbands übernehmen, und eine Synchronisierung meldet das Armband dann als belegt. Schließ in dem Fall Zepp oder schalte sein Bluetooth aus (Einstellungen ▸ Zepp ▸ Bluetooth). Starte Trainings in OpenCircuit (Tab „Aktivität“ ▸ Training)."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zepp puede seguir instalada. Mientras Zepp está abierta, puede tomar la conexión de la banda, y entonces una sincronización indica que la banda está ocupada. Si eso pasa, cierra Zepp o desactiva su Bluetooth (Configuración ▸ Zepp ▸ Bluetooth). Inicia los entrenamientos en OpenCircuit (pestaña Actividad ▸ Entrenamiento)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zepp peut rester installée. Lorsque Zepp est ouverte, elle peut prendre la liaison du bracelet, et une synchronisation indique alors que le bracelet est occupé. Dans ce cas, fermez Zepp ou désactivez son Bluetooth (Réglages ▸ Zepp ▸ Bluetooth). Démarrez les entraînements dans OpenCircuit (onglet Activité ▸ Entraînement)."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zepp può restare installata. Mentre Zepp è in esecuzione può prendere il collegamento della fascia, e una sincronizzazione segnala allora la fascia come occupata. Se succede, chiudi Zepp o disattiva il suo Bluetooth (Impostazioni ▸ Zepp ▸ Bluetooth). Avvia gli allenamenti in OpenCircuit (pannello Attività ▸ Allenamento)."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Zepp pode continuar instalado. Enquanto o Zepp estiver aberto, ele pode tomar a conexão da pulseira, e a sincronização informa que a pulseira está ocupada. Se isso acontecer, feche o Zepp ou desative o Bluetooth dele (Ajustes ▸ Zepp ▸ Bluetooth). Inicie os treinos no OpenCircuit (aba Atividade ▸ Treino)."
           }
         }
       }

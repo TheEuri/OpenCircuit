@@ -7,8 +7,8 @@ Inspired by [openwhoop](https://github.com/bWanShiTong/openwhoop), which does th
 Whoop 4.0.
 
 > **This fork adds a smart wake alarm for the Helio Strap.** The strap vibrates at the time you set, or up
-> to 15 or 30 minutes earlier if your heart rate shows that you are already stirring, and the iPhone goes off
-> two minutes after it. How it works, what the studies support and what still has to be tried on a real strap:
+> to 15 or 30 minutes earlier if your heart rate jumps, and the iPhone goes off two minutes after that time.
+> How it works, what the studies support and what still has to be tried on a real strap:
 > [`docs/SMART_WAKE.md`](docs/SMART_WAKE.md).
 
 One wearable at a time: choose which one you wear on the first run, which shows its setup steps

@@ -130,7 +130,7 @@ struct SmartAlarmMorningPage: View {
                     Section {
                         Button("Share this night's record") { isSharing = true }
                     } footer: {
-                        Text("A text file with the time of each reading and your heart rate. It only leaves the iPhone if you send it.")
+                        Text("A text file with the time of each reading, your heart rate and what the app and the strap did. It only leaves the iPhone if you send it.")
                     }
                 }
             }

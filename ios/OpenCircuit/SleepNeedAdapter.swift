@@ -29,12 +29,18 @@ enum SleepNeedAdapter {
 
     /// Fork: the smart wake alarm's next time, when it is less than a day away. It is a wake time chosen for that
     /// very morning, so it comes before the schedule. Otherwise two cards side by side would name two times.
+    /// An alarm for one time, made only hours before it, ends a nap: tonight's bedtime has nothing to do with it.
     static func alarmWake(now: Date, calendar: Calendar = .current, defaults: UserDefaults = .standard) -> Date? {
         guard ActiveDeviceChoiceStore.persisted(defaults) == .helioStrap,
-              let next = SmartAlarmController.savedSettings(defaults)?.nextOccurrence(after: now, calendar: calendar),
+              let settings = SmartAlarmController.savedSettings(defaults),
+              let next = settings.nextOccurrence(after: now, calendar: calendar),
               next.deadline.timeIntervalSince(now) <= 86_400 else { return nil }
+        if settings.weekdays.isEmpty, let made = settings.armedAt,
+           next.deadline.timeIntervalSince(made) < longestNap { return nil }
         return next.deadline
     }
+
+    private static let longestNap: TimeInterval = 4 * 3600
 
     /// The Kit's nights from stored rows. A row with no usable wake is dropped; `asleepMin == 0` stays in
     /// (the Kit treats it as unknown but uses its times to bound the naps).

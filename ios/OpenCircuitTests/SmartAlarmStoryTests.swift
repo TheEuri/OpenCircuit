@@ -114,6 +114,12 @@ final class SmartAlarmStoryTests: XCTestCase {
         XCTAssertEqual(story(.notAsked).headline, .init(tone: .attention, text: "Nothing will go off at \(clock(deadline))"))
         XCTAssertEqual(story(.notAsked).action, .allow)
         XCTAssertEqual(story(.denied).action, .openSettings, "iOS asks only once")
+        XCTAssertTrue(story(.denied).detail?.contains("use alarms") == true)
+        XCTAssertTrue(tonight {
+            self.notOnTheStrap(.waitingForStrap)(&$0)
+            $0.phoneState = .notAllowed(.denied)
+            $0.phoneIsRealAlarm = false
+        }.detail?.contains("send notifications") == true, "before iOS 26 there is no permission for alarms to look for")
     }
 
     func testWhileItIsSavedNothingIsClaimedAndNothingAlarms() {
@@ -218,6 +224,42 @@ final class SmartAlarmStoryTests: XCTestCase {
         let story = tell(s, at: day(22, 6, 42))
         XCTAssertEqual(story.rows[0].line?.text, "Not this time: you just saved the alarm.")
         XCTAssertEqual(story.rows[0].mark, .windowOff)
+        XCTAssertFalse(story.detail?.contains(clock(day(22, 6, 45))) == true, "it can't vibrate from then on")
+        let inWindow = tell(s, at: day(22, 6, 50))
+        XCTAssertEqual(inWindow.headline?.text, "Only at the set time", "it looks for nothing")
+        XCTAssertEqual(inWindow.detail, "The strap vibrates at \(clock(deadline)), never before.")
+
+        // Nor is it news afterwards that no sign was seen.
+        s.next = SmartWakeOccurrence(deadline: day(23, 7), windowMinutes: 15)
+        s.mornings = [record { $0.heardSeconds = 850 }]
+        XCTAssertEqual(tell(s, at: day(22, 8)).face, .evening)
+        s.settings.armedAt = day(22, 7, 30)
+        XCTAssertEqual(tell(s, at: day(22, 8)).face, .morning, "saved after that morning, it says nothing about it")
+    }
+
+    func testAnAlarmThatIsNeverEarlyAsksForNothingOnlyThatNeeds() {
+        let story = tonight {
+            $0.next = SmartWakeOccurrence(deadline: self.deadline, windowMinutes: 0)
+            $0.settings.windowMinutes = 0
+            $0.tonight = .off
+            $0.link = .bluetoothOff
+            $0.isConnected = false
+        }
+        XCTAssertEqual(story.headline?.tone, .good, "the strap has it, and goes off without Bluetooth")
+    }
+
+    func testAStrapThatWasChargedALittleSaysWhatIsMissing() {
+        let low = tonight {
+            $0.tonight = .lowBattery
+            $0.battery = 12
+        }
+        XCTAssertTrue(low.detail?.contains("Below 20%") == true)
+        let almost = tonight {
+            $0.tonight = .lowBattery
+            $0.battery = 22
+        }
+        XCTAssertEqual(almost.headline?.text, "Charge the strap")
+        XCTAssertTrue(almost.detail?.contains("from 25%") == true, "22 isn't below 20, and it isn't followed either")
     }
 
     func testGettingUpBeforeTheWindowCanBeSaidInTheLastHourAndAHalf() {
@@ -229,7 +271,7 @@ final class SmartAlarmStoryTests: XCTestCase {
     func testInsideTheWindowItSaysWhatItIsDoing() {
         let story = tell(evening(), at: day(22, 6, 50))
         XCTAssertEqual(story.face, .searching)
-        XCTAssertEqual(story.headline?.text, "Looking for a good moment")
+        XCTAssertEqual(story.headline?.text, "Looking for a sign")
         XCTAssertNotNil(story.upCancels)
         XCTAssertEqual(story.card.word, "today")
         XCTAssertFalse(story.canEdit, "nobody changes it by accident now")
@@ -275,7 +317,7 @@ final class SmartAlarmStoryTests: XCTestCase {
         func story(_ state: SmartAlarmStrapSlot.State) -> SmartAlarmStory {
             tonight {
                 $0.skipped = self.deadline
-                $0.strapIgnoresSkip = true
+                $0.strapStillGoesOff = self.deadline
                 $0.strapState = state
                 $0.next = SmartWakeOccurrence(deadline: self.day(23, 7), windowMinutes: 15)
                 $0.tonight = .later(from: self.day(22, 21))
@@ -283,7 +325,40 @@ final class SmartAlarmStoryTests: XCTestCase {
         }
         XCTAssertEqual(story(.saving).headline?.tone, .quiet, "it is on its way")
         XCTAssertEqual(story(.waitingForStrap).headline?.text, "The strap still vibrates at \(clock(deadline))")
+        XCTAssertEqual(story(.waitingForStrap).action, .undo, "a skip can be taken back at any time")
         XCTAssertEqual(story(.notConfirmed).action, .storeOnStrapAgain)
+    }
+
+    /// The strap keeps its only day switched off until it is over: exactly what the skip asked for.
+    func testSkippingTheOnlyDayOfTheWeekIsNoTrouble() {
+        let story = tonight {
+            $0.settings.weekdays = [3]
+            $0.strapHolds = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3], isEnabled: false)
+            $0.strapCovers = false
+            $0.skipped = self.deadline
+            $0.next = SmartWakeOccurrence(deadline: self.day(29, 7), windowMinutes: 15)
+            $0.tonight = .later(from: self.day(28, 21))
+        }
+        XCTAssertEqual(story.headline, .init(text: "No alarm tomorrow"))
+        XCTAssertEqual(story.action, .undo)
+        XCTAssertTrue(story.detail?.contains("29") == true, "in a week: \"Tuesday\" would be taken for tomorrow")
+        XCTAssertTrue(story.centre.tail.contains("29"))
+        XCTAssertTrue(story.card.word.contains("29"))
+    }
+
+    /// "Every day" became "Weekdays" on a Friday evening, out of the strap's reach.
+    func testADayTakenOutThatTheStrapStillHasIsSaid() {
+        var s = evening()
+        s.next = SmartWakeOccurrence(deadline: day(28, 7), windowMinutes: 15)
+        s.tonight = .later(from: day(27, 21))
+        s.strapState = .waitingForStrap
+        s.strapHolds = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: Set(1...7))
+        s.strapStillGoesOff = day(26, 7)
+        let friday = tell(s, at: day(25, 22))
+        XCTAssertEqual(friday.headline, .init(tone: .attention, text: "The strap still vibrates at \(clock(deadline))"))
+        XCTAssertNil(friday.action, "nothing was skipped")
+        // Days before, a time alone would be taken for tomorrow's.
+        XCTAssertEqual(tell(s, at: day(23, 22)).headline?.text, "Keep the strap near the iPhone")
     }
 
     func testAFreeWeekendIsNoAlarmTomorrow() {
@@ -304,12 +379,22 @@ final class SmartAlarmStoryTests: XCTestCase {
         XCTAssertEqual(story.dial, .off)
         XCTAssertNil(story.card.time)
 
-        s.strapHolds = SmartWakeStrapAlarm(minuteOfDay: 420, weekdays: [3])
+        XCTAssertEqual(story.detail, "Nothing will vibrate or go off.")
+
+        s.strapStillGoesOff = deadline
         s.strapState = .waitingForStrap
         XCTAssertEqual(tell(s, at: day(21, 21)).headline, .init(tone: .attention, text: "The strap still vibrates at \(clock(deadline))"))
+        XCTAssertEqual(tell(s, at: day(21, 21)).card.word, "tomorrow")
         s.strapState = .saving
         XCTAssertEqual(tell(s, at: day(21, 21)).headline?.tone, .quiet)
         XCTAssertNil(tell(s, at: day(21, 21)).card.time)
+
+        // The change went out and no list came back: nobody knows what the strap has.
+        s.strapStillGoesOff = nil
+        s.strapState = .waitingForStrap
+        XCTAssertEqual(tell(s, at: day(21, 21)).detail, "Waiting for the strap to confirm.")
+        s.strapState = .notConfirmed
+        XCTAssertEqual(tell(s, at: day(21, 21)).action, .storeOnStrapAgain)
     }
 
     // MARK: The morning
@@ -374,7 +459,7 @@ final class SmartAlarmStoryTests: XCTestCase {
         s.settings.skipping = deadline
         s.skipped = deadline
         s.next = SmartWakeOccurrence(deadline: day(23, 7), windowMinutes: 15)
-        s.strapIgnoresSkip = true
+        s.strapStillGoesOff = deadline
         s.strapState = .saving
         let waiting = tell(s, at: day(22, 6, 53))
         XCTAssertEqual(waiting.face, .up(strapToo: true))
@@ -386,7 +471,13 @@ final class SmartAlarmStoryTests: XCTestCase {
         s.strapState = .waitingForStrap
         XCTAssertEqual(tell(s, at: day(22, 6, 53)).headline?.tone, .attention, "out of reach: it will vibrate")
 
-        s.strapIgnoresSkip = false
+        // Out of reach right after the change went out: nobody knows what it holds.
+        s.strapStillGoesOff = nil
+        let unknown = tell(s, at: day(22, 6, 53))
+        XCTAssertEqual(unknown.headline?.text, "The iPhone won't go off today")
+        XCTAssertEqual(unknown.detail, "Waiting for the strap to confirm.")
+        XCTAssertTrue(unknown.rows.isEmpty)
+
         s.strapState = .saved(checkedAt: day(22, 6, 54))
         let done = tell(s, at: day(22, 6, 54))
         XCTAssertEqual(done.headline, .init(tone: .good, text: "Nothing else goes off today"))
@@ -426,6 +517,12 @@ final class SmartAlarmStoryTests: XCTestCase {
         s.tonight = .later(from: day(22, 21))
         XCTAssertEqual(tell(s, at: day(22, 11, 59)).face, .morning)
         XCTAssertEqual(tell(s, at: day(22, 12, 1)).face, .evening)
+        // Skipping tomorrow over breakfast: the page answers that, with the way back.
+        s.skipped = day(23, 7)
+        s.next = SmartWakeOccurrence(deadline: day(24, 7), windowMinutes: 15)
+        XCTAssertEqual(tell(s, at: day(22, 8)).headline?.text, "No alarm tomorrow")
+        XCTAssertEqual(tell(s, at: day(22, 8)).action, .undo)
+        s.skipped = nil
         s.settings.minuteOfDay = 480
         s.next = SmartWakeOccurrence(deadline: day(22, 8), windowMinutes: 15)
         XCTAssertEqual(tell(s, at: day(22, 7, 10)).face, .evening, "given another time: that one matters now")

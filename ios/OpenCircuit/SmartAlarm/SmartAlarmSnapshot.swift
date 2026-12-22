@@ -9,10 +9,11 @@ struct SmartAlarmSnapshot: Equatable {
     var settings = SmartWakeSettings()
     /// The deadline that is under way or comes next; nil when nothing is set.
     var next: SmartWakeOccurrence?
-    /// A skipped morning that is still to come…
+    /// A skipped morning that is still to come.
     var skipped: Date?
-    /// …and the strap goes off on it all the same, because it hasn't confirmed the change yet.
-    var strapIgnoresSkip = false
+    /// The strap goes off then all the same: it hasn't heard yet that the morning is skipped, that its day was taken
+    /// out or that the alarm is off.
+    var strapStillGoesOff: Date?
 
     /// The strap's own alarm.
     var strapState: SmartAlarmStrapSlot.State = .none
@@ -83,10 +84,10 @@ struct SmartAlarmActions {
 extension SmartAlarmController {
     var snapshot: SmartAlarmSnapshot {
         let now = env.clock(), calendar = env.calendar()
-        let skipped = settings.skippedDeadline(after: now, calendar: calendar)
         return SmartAlarmSnapshot(
-            wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now), skipped: skipped,
-            strapIgnoresSkip: skipped.map { slot.held?.goesOff(at: $0, calendar: calendar) ?? false } ?? false,
+            wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now),
+            skipped: settings.skippedDeadline(after: now, calendar: calendar),
+            strapStillGoesOff: slot.held.flatMap { SmartWakeStrapPlan.unwanted(from: $0, for: settings, at: now, calendar: calendar) },
             strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers,
             phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
             tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,

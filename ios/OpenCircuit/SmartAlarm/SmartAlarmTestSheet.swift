@@ -106,7 +106,7 @@ private struct SmartAlarmTestStart: View {
         let plan = SmartAlarmRehearsal.plan(at: max(now, later ?? now), withPhone: withPhone)
         List {
             SmartAlarmTestHeading(title: String(localized: "Three minutes now"),
-                                  text: String(localized: "To find out today, and not at \(alarmTime), whether it wakes you."))
+                                  text: String(localized: "To find out today, and not at \(alarmTime), whether you feel the strap and hear the iPhone."))
             Section {
                 SmartAlarmTestStep(number: 1, title: String(localized: "Put the strap on"))
                 SmartAlarmTestStep(number: 2, title: String(localized: "Leave the iPhone as it is at night"),
