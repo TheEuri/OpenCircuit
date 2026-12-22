@@ -82,6 +82,8 @@ struct SmartAlarmScreen: View {
             if story.showsControls { controls(story) }
         }
         .listStyle(.insetGrouped)
+        // Enough for the time above the dial, and the rows stay above the tab bar.
+        .contentMargins(.top, 22, for: .scrollContent)
         .animation(reduceMotion ? nil : .default, value: story)
     }
 
