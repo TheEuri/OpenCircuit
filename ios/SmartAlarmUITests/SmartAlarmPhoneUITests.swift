@@ -17,7 +17,7 @@ final class SmartAlarmPhoneUITests: XCTestCase {
     private func rings(locked: Bool) throws {
         let name = locked ? "locked" : "unlocked"
         let calendar = Calendar.current
-        let at = try XCTUnwrap(calendar.nextDate(after: Date().addingTimeInterval(100), matching: DateComponents(second: 0),
+        let at = try XCTUnwrap(calendar.nextDate(after: Date().addingTimeInterval(170), matching: DateComponents(second: 0),
                                                  matchingPolicy: .nextTime))
         let app = XCUIApplication()
         app.launchArguments = arguments(for: at, calendar)
@@ -26,7 +26,8 @@ final class SmartAlarmPhoneUITests: XCTestCase {
         // Inside its window the alarm's page opens by itself.
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'The iPhone goes off'")).firstMatch
         let allow = app.buttons["Allow"]
-        let isAsked = allow.waitForExistence(timeout: 25)
+        // For half a minute the page waits for the strap before it says that nothing will go off.
+        let isAsked = allow.waitForExistence(timeout: 60)
         keep("\(name) 1 page")
         if isAsked {
             allow.tap()
