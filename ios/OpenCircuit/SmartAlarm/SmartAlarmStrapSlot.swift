@@ -263,9 +263,9 @@ final class SmartAlarmStrapSlot {
         /// It was confirmed, and the strap's list now says otherwise.
         case changedElsewhere
         case noFreeSlot
-        /// The strap didn't confirm the change. `writeAgain()` tries once more.
+        /// The strap didn't confirm the change, or leaves every read unanswered. `writeAgain()` tries once more.
         case notConfirmed
-        /// A change can't be made: this strap offers no alarms, or its list can't be read.
+        /// No change can be made on this connection: the strap offers no alarms, or its list makes no sense.
         case unavailable
     }
 
@@ -275,8 +275,8 @@ final class SmartAlarmStrapSlot {
 
     private(set) var state: State = .none
     /// What goes off on the strap, whatever is wanted meanwhile: ours, as its list last confirmed it. nil also when
-    /// that can't be counted on: it rang already, the strap's clock couldn't be set, or the strap went away with a
-    /// change half done.
+    /// that can't be counted on: it rang already, the strap's clock couldn't be set, or a change went out and nobody
+    /// knows what became of it.
     private(set) var held: SmartWakeStrapAlarm?
     /// A change is on its way to a connected strap, so `tick(at:)` is needed.
     private(set) var isWorking = false
@@ -350,11 +350,11 @@ final class SmartAlarmStrapSlot {
         carryOn(at: clock())
     }
 
-    /// The person tapped "Put it back" or "Try again".
+    /// The person tapped "Save again". The list is read first, as before every write: it may be there after all.
     func writeAgain() {
         switch record.wish.progress {
-        case .gone, .unconfirmed, .noFreeSlot: record.wish.progress = .due
-        case .due, .taken, .seen: break
+        case .taken, .gone, .unconfirmed, .noFreeSlot: record.wish.progress = .due
+        case .due, .seen: break
         }
         check()
     }
@@ -541,13 +541,6 @@ final class SmartAlarmStrapSlot {
     private func status(at now: Date) -> (state: State, isWorking: Bool) {
         guard !record.isEmpty else { return (.none, false) }
         guard !isWriting else { return (.saving, true) }
-        var editor: ZeppAlarmEditor?
-        var isUnreadable = failedReads >= Self.failedReadsToSay
-        switch access {
-        case .away: break
-        case .unavailable: isUnreadable = true
-        case .ready(_, let itsEditor): editor = itsEditor
-        }
         // As the list last showed it. A strap whose clock wasn't set may go off at any time.
         var asRead = State.waitingForStrap
         if let readAt = record.readAt, record.isClockSet { asRead = .saved(checkedAt: readAt) }
@@ -562,16 +555,22 @@ final class SmartAlarmStrapSlot {
             // Also when a later read fails: that takes nothing back, and the time says how old it is.
             return (asRead, false)
         case .due, .taken:
-            // Tried, and the list read since doesn't have it (or can't be read either).
-            if hasTried, !wantsList || isUnreadable { return (.notConfirmed, false) }
-            if isUnreadable { return (.unavailable, false) }
-            guard let editor else {
-                // Out of reach. Changed and changed back again, there is nothing to wait for.
-                return (record.isFulfilled(at: now) ? asRead : .waitingForStrap, false)
+            // Changed and changed back again, the strap has had it all along.
+            let isThere = record.isFulfilled(at: now)
+            switch access {
+            case .away:
+                return (isThere ? asRead : .waitingForStrap, false)
+            case .unavailable:
+                return (isThere ? asRead : .unavailable, false)
+            case .ready(_, let editor):
+                // Tried, and the list read since doesn't have it. Or no list comes at all.
+                if hasTried && !wantsList || failedReads >= Self.failedReadsToSay {
+                    return (isThere ? asRead : .notConfirmed, false)
+                }
+                guard editor.isTimeSet else { return (.waitingForStrap, false) }
+                let waits = record.isDue && !hasTried && quietUntil(at: now) != nil
+                return (waits ? .waitingForStrap : .saving, true)
             }
-            guard editor.isTimeSet else { return (.waitingForStrap, false) }
-            let waits = record.isDue && !hasTried && quietUntil(at: now) != nil
-            return (waits ? .waitingForStrap : .saving, true)
         }
     }
 }
