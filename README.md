@@ -6,6 +6,11 @@ metrics over Bluetooth LE, decodes them on the phone, and writes them to **Apple
 Inspired by [openwhoop](https://github.com/bWanShiTong/openwhoop), which does the same for the
 Whoop 4.0.
 
+> **This fork adds a smart wake alarm for the Helio Strap.** The strap vibrates at the time you set, or up
+> to 15 or 30 minutes earlier if your heart rate shows that you are already stirring, and the iPhone goes off
+> two minutes after it. How it works, what the studies support and what still has to be tried on a real strap:
+> [`docs/SMART_WAKE.md`](docs/SMART_WAKE.md).
+
 One wearable at a time: choose which one you wear on the first run, which shows its setup steps
 (for a strap that isn't set up yet, it ends on the strap's setup screen, where saving the key
 switches to it), or switch later in the app (Profile ▸ Device). Each device owns the time it was
