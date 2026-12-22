@@ -9,12 +9,14 @@ mkdir -p "$OUT"
 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1
 xcrun simctl install "$UDID" "$APP" || exit 1
 xcrun simctl status_bar "$UDID" override --time "22:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1
+# The first launch after an install shows the splash for longer than the wait below.
+xcrun simctl launch "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES >/dev/null 2>&1; sleep "${FIRST_WAIT:-25}"
 grep -vE '^\s*(#|$)' "$HERE/fork_screens.txt" | while IFS='|' read -r name look size lang args; do
   name=$(echo "$name" | xargs); look=$(echo "$look" | xargs); size=$(echo "$size" | xargs); lang=$(echo "$lang" | xargs)
   xcrun simctl ui "$UDID" appearance "$look" >/dev/null 2>&1
   xcrun simctl ui "$UDID" content_size "$size" >/dev/null 2>&1
   # shellcheck disable=SC2086
-  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
+  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES -device.activeChoice.v1 helioStrap $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
   sleep "${SHOT_WAIT:-5}"
   if xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" </dev/null >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fi
   [ -s "$OUT/$name.err" ] || rm -f "$OUT/$name.err"
