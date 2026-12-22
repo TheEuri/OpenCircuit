@@ -9,8 +9,10 @@ mkdir -p "$OUT"
 # simctl can hang on a tired simulator, and the job would wait with it: every call gets a limit in seconds.
 sim() { local limit="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$limit" xcrun simctl "$@"; }
 # Cold iOS 26 simulators on Intel runners take 5-7 min to finish first boot and start installd.
+# Do not pass -b to bootstatus: fork_simulator.sh already triggers boot in the background, and -b fails with code 405 once Booted.
 echo "$(date -u +%H:%M:%S) booting $UDID"
-sim 600 bootstatus "$UDID" -b || exit 1
+sim 120 boot "$UDID" 2>/dev/null || true
+sim 600 bootstatus "$UDID" || exit 1
 echo "$(date -u +%H:%M:%S) installing app"
 sim 600 install "$UDID" "$APP" || { sleep 20; sim 600 install "$UDID" "$APP" || exit 1; }
 echo "$(date -u +%H:%M:%S) status bar and warm-up"
