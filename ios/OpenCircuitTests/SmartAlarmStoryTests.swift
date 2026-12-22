@@ -216,14 +216,14 @@ final class SmartAlarmStoryTests: XCTestCase {
         var s = evening()
         s.settings.armedAt = day(22, 6, 41)
         let story = tell(s, at: day(22, 6, 42))
-        XCTAssertEqual(story.rows[0].line?.text, "Not today: you just saved the alarm.")
+        XCTAssertEqual(story.rows[0].line?.text, "Not this time: you just saved the alarm.")
         XCTAssertEqual(story.rows[0].mark, .windowOff)
     }
 
     func testGettingUpBeforeTheWindowCanBeSaidInTheLastHourAndAHalf() {
         XCTAssertNil(tell(evening(), at: day(22, 5, 20)).upCancels)
         let cancels = tell(evening(), at: day(22, 5, 35)).upCancels
-        XCTAssertEqual(cancels, "Cancels the early vibration and the iPhone alarm at \(clock(day(22, 7, 2))). The strap still vibrates at \(clock(deadline)).")
+        XCTAssertEqual(cancels, "Cancels the early vibration and the \(clock(day(22, 7, 2))) iPhone alarm. The strap still vibrates at \(clock(deadline)).")
     }
 
     func testInsideTheWindowItSaysWhatItIsDoing() {
@@ -250,7 +250,7 @@ final class SmartAlarmStoryTests: XCTestCase {
         XCTAssertEqual(story.face, .due)
         XCTAssertEqual(story.headline?.text, "The iPhone goes off at \(clock(day(22, 7, 2)))")
         XCTAssertEqual(story.rows.map(\.value), [clock(day(22, 7, 2))])
-        XCTAssertEqual(story.upCancels, "Cancels the iPhone alarm at \(clock(day(22, 7, 2))).")
+        XCTAssertEqual(story.upCancels, "Cancels the \(clock(day(22, 7, 2))) iPhone alarm.")
         XCTAssertNil(tell(evening(), at: day(22, 7, 3)).upCancels, "nothing left to cancel")
     }
 
@@ -339,7 +339,7 @@ final class SmartAlarmStoryTests: XCTestCase {
         XCTAssertEqual(story.dial.marks[47], .called)
         XCTAssertEqual(story.detail, "Your heart rate rose from 52 to 66 bpm.")
         XCTAssertEqual(story.rows.map(\.value), [clock(deadline), clock(day(22, 7, 2))])
-        XCTAssertEqual(story.upCancels, "Cancels the iPhone alarm at \(clock(day(22, 7, 2))). The strap still vibrates at \(clock(deadline)).")
+        XCTAssertEqual(story.upCancels, "Cancels the \(clock(day(22, 7, 2))) iPhone alarm. The strap still vibrates at \(clock(deadline)).")
         XCTAssertEqual(story.card.time, day(22, 6, 47, 40))
         XCTAssertEqual(story.card.spoken, "\(clock(day(22, 6, 47))) vibrated early. Your heart rate rose. 13 min before \(clock(deadline)).")
     }

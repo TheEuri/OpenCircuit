@@ -98,7 +98,7 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     /// One word alone under a full line looks like a mistake.
     func testCentredWordsBreakIntoLinesOfAboutTheSameLength() {
-        let text = "Cancels the iPhone alarm at 7:02. The strap still vibrates at 7:00."
+        let text = "Cancels the 7:02 iPhone alarm. The strap still vibrates at 7:00."
         let plain = fit(Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true), width: 330, text: .large)
         let balanced = fit(SmartAlarmCentredLine(line: .init(text: text)).font(.footnote), width: 330, text: .large)
         XCTAssertEqual(balanced.height, plain.height, accuracy: 1, "no line more than it needs")

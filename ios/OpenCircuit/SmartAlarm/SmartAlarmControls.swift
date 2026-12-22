@@ -63,7 +63,7 @@ struct SmartAlarmSkip: Equatable {
         }
         // From a week on, a weekday alone would be taken for this week's.
         let day = SmartAlarmControls.days(from: now, to: after, calendar) < 7
-            ? SmartAlarmStory.weekday(after) : after.formatted(.dateTime.weekday(.wide).day().month())
+            ? SmartAlarmStory.weekday(after) : after.formatted(.dateTime.weekday(.wide).day().month(.wide))
         consequence = String(localized: "If you skip, the next one is \(day).")
     }
 }

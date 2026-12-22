@@ -32,7 +32,7 @@ struct HelioAlarmsView: View {
             return String(localized: ". Smart wake alarm")
         }
         if SmartAlarmStrapSlot.slot(of: SmartAlarmStrapSlot.rehearsal, strapID: strapID) == slot {
-            return String(localized: ". Rehearsal")
+            return String(localized: ". Smart wake alarm test")
         }
         return ""
     }

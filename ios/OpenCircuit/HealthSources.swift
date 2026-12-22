@@ -139,7 +139,7 @@ enum HealthSources {
         // WakeMomentDetector.swift; the numbers of the replay are in docs/SMART_WAKE.md
         HealthSource(
             topic: .smartAlarm, title: String(localized: "Smart wake alarm"),
-            method: String(localized: "The average of the last 10 seconds of heart rate is compared with the median of the 5 minutes before. A jump of 8 to 12 bpm, depending on how much your heart rate varies that night, can make the strap vibrate up to 30 minutes early. The rule and its limits are OpenCircuit's own, not published figures. They were chosen and tried on recorded nights of 26 people in a sleep lab, with another watch: about half of the early vibrations would have found the person awake or nearly so. No study has shown that waking up like this makes the morning better."),
+            method: String(localized: "The average of the last 10 seconds of heart rate is compared with the median of the 5 minutes before. A jump of 8 to 12 bpm, depending on how much your heart rate varies that night, can make the strap vibrate up to 30 minutes early. The rule and its limits are OpenCircuit's own, not published figures. They were chosen and tried on recorded nights of 26 people in a sleep lab, wearing a smartwatch: about half of the early vibrations would have found the person awake or nearly so. No study has shown that waking up like this makes the morning better."),
             citations: [
                 HealthCitation(
                     "Walch O, Huang Y, Forger D, Goldstein C (2019). Sleep stage prediction with raw acceleration and photoplethysmography heart rate data derived from a consumer wearable device. Sleep 42(12):zsz180.",

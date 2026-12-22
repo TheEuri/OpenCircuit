@@ -20,7 +20,7 @@ struct SmartAlarmFirstTimeView: View {
                     SmartAlarmMark(kind: .strap)
                 }
                 point(String(localized: "A little earlier, if there's a sign"),
-                      String(localized: "If your heart rate jumps in the last 15 minutes, the way it does when someone starts to wake up.")) {
+                      String(localized: "If your heart rate jumps in the 15 minutes before, the way it does when someone starts to wake up.")) {
                     SmartAlarmMark(kind: .window)
                 }
                 point(String(localized: "Two minutes later"),

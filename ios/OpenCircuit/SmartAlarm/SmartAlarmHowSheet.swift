@@ -46,7 +46,7 @@ struct SmartAlarmHowSheet: View {
                            note: String(localized: "As you chose."))
         }
         SmartAlarmFact(title: String(localized: "Set time"), value: SmartAlarmNotice.clock(occurrence.deadline),
-                       note: String(localized: "It always counts. The strap vibrates for up to a minute."))
+                       note: String(localized: "Always, whatever happened before. The strap vibrates for up to a minute."))
     }
 
     static var jump: String {
@@ -68,7 +68,7 @@ struct SmartAlarmHowSheet: View {
 
     private var advice: [String] {
         [String(localized: "Keep the iPhone nearby with Bluetooth on, and don't swipe OpenCircuit closed."),
-         String(localized: "In Sleep Focus, allow OpenCircuit's notifications. Otherwise the I'm up button doesn't show on the Lock Screen."),
+         String(localized: "In Sleep Focus, allow OpenCircuit's notifications. Otherwise the “I'm up” button doesn't show on the Lock Screen."),
          String(localized: "In AltStore, turn on Background Refresh. Without a refresh, OpenCircuit stops opening after 7 days."),
          String(localized: "If iOS installs an update during the night, the app can't follow until you unlock the iPhone.")]
     }
