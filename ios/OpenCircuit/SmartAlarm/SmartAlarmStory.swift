@@ -127,7 +127,7 @@ struct SmartAlarmStory: Equatable {
     /// Someone who gets up shortly before the window can say so.
     static let upFrom: TimeInterval = 90 * 60
     static let noTestBeforeWindow: TimeInterval = 30 * 60
-    /// The strap warns by itself when it passes 20 percent. A night uses less than the other ten.
+    /// The strap vibrates by itself when it falls to 20 percent (its manual says so), and that may wake the person.
     static let modestBattery = 30
     static let lowPhoneBattery = 20
     /// A failed test is worth repeating for this long.
@@ -508,7 +508,7 @@ private struct Teller {
         guard now < (s.next?.windowStart ?? .distantPast) else { return nil }
         if let battery = s.battery, battery < SmartAlarmStory.modestBattery {
             return attention(String(localized: "Charge the strap before bed"),
-                             String(localized: "It's at \(String(battery))%. When it passes 20%, it vibrates by itself to warn you."), card: stillSet)
+                             String(localized: "It's at \(String(battery))%. If it drops to 20% during the night, it vibrates by itself to warn you."), card: stillSet)
         }
         if phoneIsSet, let phone = s.phoneBattery, phone < SmartAlarmStory.lowPhoneBattery {
             return attention(String(localized: "Charge the iPhone"),

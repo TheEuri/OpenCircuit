@@ -719,9 +719,9 @@
   "comment": "Smart wake alarm: when it needs the person",
   "pt-BR": "Carregue a pulseira antes de dormir"
  },
- "It's at %@%%. When it passes 20%%, it vibrates by itself to warn you.": {
+ "It's at %@%%. If it drops to 20%% during the night, it vibrates by itself to warn you.": {
   "comment": "Smart wake alarm: when it needs the person",
-  "pt-BR": "Ela está com %@%%. Ao passar de 20%%, ela vibra sozinha para avisar."
+  "pt-BR": "Ela está com %@%%. Se cair para 20%% durante a noite, ela vibra sozinha para avisar."
  },
  "Charge the iPhone": {
   "comment": "Smart wake alarm: when it needs the person",
