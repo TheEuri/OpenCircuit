@@ -42,22 +42,22 @@ enum SmartAlarmNotice: Equatable {
         let alarm = Self.clock(deadline)
         switch self {
         case .evening:
-            return (String(localized: "Smart wake alarm"),
-                    String(localized: "The \(alarm) alarm is set. Open OpenCircuit once so it can also wake you earlier. If it doesn't open, refresh it in AltStore."))
+            return (String(localized: "The \(alarm) alarm is set"),
+                    String(localized: "Open OpenCircuit once so it can also vibrate a little earlier. If it doesn't open, refresh it in AltStore."))
         case .deadline(_, let phoneAt):
-            return (String(localized: "It's \(alarm)"),
-                    String(localized: "Your iPhone sounds at \(Self.clock(phoneAt)) unless you tap I'm awake."))
+            return (String(localized: "\(alarm), time to wake up"),
+                    String(localized: "Your iPhone goes off at \(Self.clock(phoneAt)). Already up? Touch and hold here to stop it."))
         case .called(let at, _):
             return (String(localized: "The strap vibrated at \(Self.clock(at))"),
-                    String(localized: "Your heart rate was rising. Not up yet? The \(alarm) alarm is still on."))
+                    String(localized: "Your heart rate went up. The \(alarm) alarm is still on. Already up? Touch and hold here."))
         case .closed:
-            return (String(localized: "Smart wake alarm"),
-                    String(localized: "OpenCircuit was closed, so it can't wake you earlier tonight. The \(alarm) alarm is still set."))
+            return (String(localized: "OpenCircuit was closed"),
+                    String(localized: "It won't vibrate earlier tonight. The \(alarm) alarm is still set. To follow the night again, open the app."))
         }
     }
 
-    /// The two in the morning have the button. No sound of their own: the strap and the iPhone's alarm wake,
-    /// these only answer.
+    /// The two in the morning have the button. Only the one in the evening has a sound: in the morning the strap
+    /// and the iPhone's alarm wake, and nobody is woken at night to read that the app was closed.
     var content: UNNotificationContent {
         let content = UNMutableNotificationContent()
         let copy = self.copy
@@ -65,10 +65,12 @@ enum SmartAlarmNotice: Equatable {
         content.body = copy.body
         content.userInfo = [Self.deadlineKey: deadline.timeIntervalSince1970]
         switch self {
-        case .evening, .closed:
+        case .evening:
             content.sound = .default
         case .deadline, .called:
             content.categoryIdentifier = Self.awakeCategory
+        case .closed:
+            break
         }
         return content
     }

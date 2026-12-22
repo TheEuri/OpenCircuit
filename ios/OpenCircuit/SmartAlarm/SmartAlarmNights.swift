@@ -8,7 +8,7 @@ final class SmartAlarmNights {
     static let tonightKey = "smartAlarm.tonight.v1"
     static let expectedKey = "smartAlarm.expected.v1"
     static let morningsKey = "smartAlarm.mornings.v1"
-    static let morningsKept = 14
+    static let morningsKept = 60
     static let filesKept = 7
     /// Lines wait in memory this long: an app that is ended loses at most half a minute.
     private static let linesHeld = 30

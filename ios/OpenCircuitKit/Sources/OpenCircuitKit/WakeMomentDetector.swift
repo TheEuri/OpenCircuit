@@ -8,9 +8,10 @@ import Foundation
 ///
 /// Where the rule comes from (`docs/SMART_WAKE.md` holds the numbers and their limits): it was replayed on
 /// a public dataset of 26 people who slept with a heart-rate watch while a lab scored their sleep. The
-/// jump found the person awake or in N1 within 30 s in about half of the 30-minute windows, against about
-/// one in five for a fixed time. Movement added nothing to it, and a trained model did no better. The
-/// numbers in `Parameters` are OpenCircuit's own, chosen on that dataset; they are not published figures.
+/// jump found the person awake or in N1 within 30 s in about half of the 30-minute windows, and in a third
+/// of the 15-minute ones, against about one in five for a fixed time. A trained model did no better. Live
+/// movement would help a little, but this strap reports movement by the minute, and late. The numbers in
+/// `Parameters` are OpenCircuit's own, chosen on that dataset; they are not published figures.
 ///
 /// Pure: no clock, no I/O, no text for people. Times are seconds from any fixed origin.
 public struct WakeMomentDetector: Sendable {
