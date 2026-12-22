@@ -145,7 +145,7 @@ struct SmartAlarmDial<Centre: View>: View {
         .padding(.vertical, isSmall ? 0 : 22)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : nil, value: model)
         .accessibilityHidden(Centre.self == EmptyView.self)
-        .onAppear { isGrown = true }
+        .task { isGrown = true }
     }
 
     private var ring: some View {

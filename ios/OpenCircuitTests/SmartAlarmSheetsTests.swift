@@ -345,7 +345,9 @@ private final class SmartAlarmSheetWindow {
 
     /// Everything VoiceOver could reach, top to bottom. Not inside a time wheel: it has thousands of rows, and
     /// `AccessibilityTestSupport` reads every one of them.
-    var elements: [NSObject] {
+    var elements: [NSObject] { Self.elements(in: window) }
+
+    static func elements(in root: NSObject) -> [NSObject] {
         var seen = Set<ObjectIdentifier>(), found: [NSObject] = []
         func walk(_ node: NSObject) {
             guard !(node is UIDatePicker), !(node is UIPickerView), !(node is UITableView),
@@ -357,7 +359,7 @@ private final class SmartAlarmSheetWindow {
             guard count != NSNotFound, count > 0 else { return }
             for index in 0..<count { if let element = node.accessibilityElement(at: index) as? NSObject { walk(element) } }
         }
-        walk(window)
+        walk(root)
         return found
     }
 
@@ -421,8 +423,7 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
             defer { UserDefaults.standard.removeObject(forKey: SmartAlarmDemo.stateKey) }
             let name = "\(page.id) \(page.state.rawValue) \(size)"
             let sheet = try XCTUnwrap(SmartAlarmDemo.sheet(page.id), name)
-            let needsStack = ["smart-alarm-first-time", "smart-alarm-mornings", "smart-alarm-morning"].contains(page.id)
-            let root = needsStack ? AnyView(NavigationStack { sheet }) : sheet
+            let root = SmartAlarmDemo.bringsOwnNavigationStack(page.id) ? sheet : AnyView(NavigationStack { sheet })
             let window = SmartAlarmSheetWindow(root, dark: dark, size: size)
             let elements = window.elements, spoken = SmartAlarmSheetWindow.words(elements)
             for text in page.says { XCTAssertTrue(spoken.contains(text), "\(name) doesn't say \"\(text)\": \(spoken)") }
@@ -440,6 +441,36 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
     func testEverySheetSaysAllItHasToInLight() throws { try check(dark: false, size: .large) }
 
     func testEverySheetSaysAllItHasToInDarkWithVeryLargeText() throws { try check(dark: true, size: .accessibility5) }
+
+    /// The edit sheet opens cleanly both as a sheet from the alarm's page and in a full-screen cover at phone height.
+    func testEditSheetOpensInSheetAndFullScreenCover() throws {
+        struct CoverHost: View {
+            let sheet: AnyView
+            @State private var shown = false
+            var body: some View {
+                Color.clear
+                    .fullScreenCover(isPresented: $shown) { sheet }
+                    .onAppear { shown = true }
+            }
+        }
+        let sheet = try XCTUnwrap(SmartAlarmDemo.sheet("smart-alarm-edit"))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        AccessibilityTestSupport.enableAutomation()
+        window.rootViewController = UIHostingController(rootView: CoverHost(sheet: sheet))
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        let presented = try XCTUnwrap(window.rootViewController?.presentedViewController, "fullScreenCover presented")
+        let spoken = SmartAlarmSheetWindow.words(SmartAlarmSheetWindow.elements(in: presented.view))
+        XCTAssertTrue(spoken.contains("Alarm"), "title missing in \(spoken)")
+        XCTAssertTrue(spoken.contains("Save"), "Save missing in \(spoken)")
+        XCTAssertTrue(spoken.contains("Cancel"), "Cancel missing in \(spoken)")
+        XCTAssertTrue(spoken.contains("Vibrate early"), "section missing in \(spoken)")
+        window.rootViewController?.dismiss(animated: false)
+        window.rootViewController = UIViewController()
+        window.isHidden = true
+    }
 
     // MARK: What the person relies on
 

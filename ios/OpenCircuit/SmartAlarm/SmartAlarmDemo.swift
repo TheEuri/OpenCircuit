@@ -27,6 +27,11 @@ enum SmartAlarmDemo {
         }
     }
 
+    /// Sheets that already wrap their body in a `NavigationStack`, so `DemoScreenModifier` doesn't nest a second one.
+    static func bringsOwnNavigationStack(_ id: String) -> Bool {
+        id == "smart-alarm-edit" || id == "smart-alarm-how" || id.hasPrefix("smart-alarm-test")
+    }
+
     @MainActor
     private static var cards: some View {
         ScrollView {

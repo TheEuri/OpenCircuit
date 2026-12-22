@@ -168,5 +168,10 @@ struct SmartAlarmScreen: View {
     private var lastMorning: Double { snapshot.mornings.first?.deadline.timeIntervalSinceReferenceDate ?? 0 }
 
     /// The first look at a morning: its marks grow, minute by minute. Only once.
-    private func replays(_ story: SmartAlarmStory) -> Bool { story.face == .morning && lastMorning != replayed }
+    private func replays(_ story: SmartAlarmStory) -> Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        if DemoData.isRequested { return false }
+        #endif
+        return story.face == .morning && lastMorning != replayed
+    }
 }

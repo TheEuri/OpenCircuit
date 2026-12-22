@@ -345,6 +345,9 @@ struct DemoScreenModifier: ViewModifier {
                 if id.id == "today-edit" {
                     // The sheet brings its own NavigationStack.
                     DemoEditToday().demoViewport()
+                } else if SmartAlarmDemo.bringsOwnNavigationStack(id.id) {
+                    // These sheets bring their own NavigationStack too.
+                    destination(id.id).demoViewport()
                 } else {
                     NavigationStack { destination(id.id) }.demoViewport()
                 }

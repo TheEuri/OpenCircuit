@@ -28,7 +28,7 @@ while IFS='|' read -r name look size lang args; do
   sim 60 ui "$UDID" content_size "$size" >/dev/null 2>&1
   # shellcheck disable=SC2086
   sim 60 launch --terminate-running-process "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES -device.activeChoice.v1 helioStrap $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
-  sleep "${SHOT_WAIT:-5}"
+  sleep "${SHOT_WAIT:-8}"
   if sim 60 io "$UDID" screenshot --type=png "$OUT/$name.png" </dev/null >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fi
   [ -s "$OUT/$name.err" ] || rm -f "$OUT/$name.err"
 done
