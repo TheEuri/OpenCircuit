@@ -667,11 +667,13 @@ final class SmartAlarmController {
 
     // MARK: Staying awake
 
-    /// From the evening on, an app that runs goes on running, also without the strap. The night begins the moment the
-    /// strap is there, and the iPhone's own alarm needs it too: iOS's alarms were reported minutes late on iPhones that
-    /// had been idle for hours.
+    /// From the evening on, an app that runs goes on running, also without the strap: the night begins, or the alarm is
+    /// stored, the moment the strap is there. The iPhone's alarm needs it too. iOS's alarms were reported many minutes
+    /// late on iPhones that had been idle for hours (Apple Developer Forums, thread 846063).
     private func waitsForStrap(at now: Date) -> Bool {
-        guard night == nil, let next = current(at: now), next.windowMinutes > 0, now >= next.nightStart, env.strapInUse() else { return false }
+        guard night == nil, let next = current(at: now), now >= next.nightStart, env.strapInUse() else { return false }
+        // Never early, and safe on the strap: that alarm needs no app.
+        guard next.windowMinutes > 0 || !strapCovers else { return false }
         return !isUp(for: next.deadline)
     }
 

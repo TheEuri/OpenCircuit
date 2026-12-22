@@ -70,7 +70,8 @@ struct SmartAlarmHowSheet: View {
         [String(localized: "Keep the iPhone nearby with Bluetooth on, and don't swipe OpenCircuit closed."),
          String(localized: "In Sleep Focus, allow OpenCircuit's notifications. Otherwise the “I'm up” button doesn't show on the Lock Screen."),
          String(localized: "In AltStore, turn on Background Refresh. Without a refresh, OpenCircuit stops opening after 7 days."),
-         String(localized: "If iOS installs an update during the night, the app can't follow until you unlock the iPhone.")]
+         String(localized: "If iOS installs an update during the night, the app can't follow until you unlock the iPhone."),
+         String(localized: "On a morning you can't miss, set an alarm in the Clock app too. Alarms of other apps were reported to go off late on iPhones that nobody had touched for hours.")]
     }
 
     private var limits: [String] {

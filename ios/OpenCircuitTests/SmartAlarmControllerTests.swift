@@ -912,7 +912,20 @@ final class SmartAlarmControllerTests: XCTestCase {
         XCTAssertEqual(makeAlarm().rehearsal.lastAnswer?.feltStrap, true)
     }
 
+    /// "Only on time" needs no app once the strap has the alarm. Until then the iPhone's is the only one.
+    func testAnAlarmTheStrapDoesNotHaveKeepsTheAppAwake() async throws {
+        let alarm = makeAlarm()
+        alarm.save(settings(everyDay, window: 0))
+        await settle(alarm)
+        XCTAssertTrue(awake.isOn)
+        alarm.strapIsReady(strap)
+        await settle(alarm)
+        XCTAssertTrue(alarm.strapCovers)
+        XCTAssertFalse(awake.isOn)
+    }
+
     func testARehearsalTheStrapDoesNotConfirmFails() async throws {
+        now = try date(21, 12)
         let alarm = makeAlarm()
         alarm.save(settings(everyDay, window: 0))
         await settle(alarm)

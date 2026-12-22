@@ -2119,5 +2119,13 @@
   "pt-BR": "Leva três minutos e mostra se você sente a pulseira.",
   "it": "Bastano tre minuti per sapere se senti la fascia.",
   "fr": "En trois minutes, vous saurez si vous sentez le bracelet."
+ },
+ "On a morning you can't miss, set an alarm in the Clock app too. Alarms of other apps were reported to go off late on iPhones that nobody had touched for hours.": {
+  "comment": "Smart wake alarm: how it works, under 'What helps'",
+  "es": "Si una mañana no puedes llegar tarde, pon también una alarma en la app Reloj. Hay informes de alarmas de otras apps que sonaron tarde en iPhones que llevaban horas sin usarse.",
+  "de": "Wenn du morgens auf keinen Fall zu spät kommen darfst, stell auch in der App „Uhr“ einen Wecker. Es gibt Berichte, dass Wecker anderer Apps auf stundenlang unberührten iPhones zu spät klingelten.",
+  "pt-BR": "Se você não pode se atrasar, deixe também um alarme no app Relógio. Há relatos de alarmes de outros apps que tocaram atrasados em iPhones parados por horas.",
+  "it": "Se una mattina non puoi fare tardi, imposta anche una sveglia nell’app Orologio. Ci sono segnalazioni di sveglie di altre app suonate in ritardo su iPhone fermi da ore.",
+  "fr": "Les matins où vous ne pouvez pas être en retard, réglez aussi une alarme dans l’app Horloge. Des alarmes d’autres apps auraient sonné en retard sur des iPhone inutilisés pendant des heures."
  }
 }
