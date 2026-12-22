@@ -27,7 +27,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
 
     public init(isOn: Bool = false, minuteOfDay: Int = 7 * 60, windowMinutes: Int = defaultWindowMinutes,
                 weekdays: Set<Int> = [], onceDeadline: Date? = nil, skipping: Date? = nil, phoneRings: Bool = true,
-                phoneDelayMinutes: Int = defaultPhoneDelayMinutes, pattern: SmartWakePattern = .pulsed) {
+                phoneDelayMinutes: Int = defaultPhoneDelayMinutes, pattern: SmartWakePattern = .steady) {
         self.isOn = isOn
         self.minuteOfDay = min(max(minuteOfDay, 0), 24 * 60 - 1)
         self.windowMinutes = min(max(windowMinutes, 0), 60)
@@ -53,7 +53,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
                   phoneRings: try saved.decodeIfPresent(Bool.self, forKey: .phoneRings) ?? true,
                   phoneDelayMinutes: try saved.decodeIfPresent(Int.self, forKey: .phoneDelayMinutes)
                       ?? Self.defaultPhoneDelayMinutes,
-                  pattern: pattern ?? .pulsed)
+                  pattern: pattern ?? .steady)
     }
 
     public var hour: Int { minuteOfDay / 60 }

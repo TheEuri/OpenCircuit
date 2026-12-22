@@ -12,11 +12,18 @@ import Foundation
 struct SmartAlarmLinkHold {
     static let key = "smartAlarm.linkHold.v1"
 
-    /// The hold's own times: when it ends by itself, and when the window for an early call begins.
+    /// The hold's own times: when it ends by itself, when the window for an early call begins, and the wake-up
+    /// time itself, when the strap's own alarm goes off.
     struct Times: Codable, Equatable {
         var until: Date
         var windowStart: Date
+        var deadline: Date
     }
+
+    /// Around the strap's own alarm nothing about vibrating is sent, not even a stop that is owed: nobody
+    /// knows whether a stop would also silence the alarm.
+    static let quietBefore: TimeInterval = 20
+    static let quietAfter: TimeInterval = 70
 
     let defaults: UserDefaults
     init(_ defaults: UserDefaults = .standard) { self.defaults = defaults }
@@ -25,9 +32,7 @@ struct SmartAlarmLinkHold {
         defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Times.self, from: $0) }
     }
 
-    func take(until: Date, windowStart: Date) {
-        defaults.set(try? JSONEncoder().encode(Times(until: until, windowStart: windowStart)), forKey: Self.key)
-    }
+    func take(_ times: Times) { defaults.set(try? JSONEncoder().encode(times), forKey: Self.key) }
 
     func release() { defaults.removeObject(forKey: Self.key) }
 
@@ -37,4 +42,10 @@ struct SmartAlarmLinkHold {
     /// Inside the window (or past it, until the hold ends) nothing may take the strap, not even a sync the
     /// person asks for: seconds count there.
     func isInWindow(at now: Date) -> Bool { times.map { now >= $0.windowStart && now < $0.until } ?? false }
+
+    /// The strap's own alarm may be going off.
+    func isQuiet(at now: Date) -> Bool {
+        times.map { now >= $0.deadline.addingTimeInterval(-Self.quietBefore)
+            && now < $0.deadline.addingTimeInterval(Self.quietAfter) } ?? false
+    }
 }

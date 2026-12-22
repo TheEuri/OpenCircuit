@@ -16,15 +16,18 @@ public struct SmartWakePulse: Equatable, Sendable {
 ///
 /// The strap has no strength setting, so a pattern is only when it vibrates. Both patterns start at full
 /// strength: a touch too weak to wake breaks sleep without waking (`docs/SMART_WAKE.md`). Both last just
-/// under a minute, because nearly everyone who wakes to an alarm has done so by then.
+/// under a minute, because nearly everyone who wakes to an alarm has done so by then, and both keep starting
+/// again, because people wake to the start of a signal.
 public enum SmartWakePattern: String, Codable, CaseIterable, Sendable {
-    /// Half a second on, half a second off, in runs of six seconds with one second between runs: the only
-    /// wrist pattern whose effect on sleeping people has been measured (Attali 2020).
-    case pulsed
-    /// Six seconds on, one second off. It still starts again and again: people wake to the start of a signal.
+    /// Six seconds on, one second off. While it is on, the strap repeats its own "find me" vibration.
     case steady
+    /// Half a second on, half a second off, in the same runs: the only wrist pattern whose effect on sleeping
+    /// people has been measured (Attali 2020). Whether this strap's motor keeps up is for the wrist to say.
+    case pulsed
 
-    private static let run: TimeInterval = 6
+    /// Both patterns come in runs of this length. The strap must answer at least once in each.
+    public static let runLength: TimeInterval = 6
+    private static let run = runLength
     private static let pause: TimeInterval = 1
     private static let runs = 8
 

@@ -24,13 +24,15 @@ protocol SmartAlarmStrap: AnyObject {
     var canStreamHeartRate: Bool { get }
     /// Every valid reading of the night's stream, as it arrives.
     var nightHeartRateObserver: (@MainActor (Int, Date) -> Void)? { get set }
-    /// Keeps the night's heart-rate stream running: starts it, takes over a Measure, or does nothing when it
-    /// already runs. Safe to call at any time. It has no time limit, survives the app leaving the screen,
-    /// and restarts by itself when the strap falls silent. False when it can't run right now (not ready, no
-    /// stream on this connection, or a workout owns it).
+    /// Asks for the night's heart-rate stream until `stopNightHeartRate()`. The wish is remembered: when the
+    /// stream can't run now (a sync, a workout, a setup still going on), it starts by itself as soon as it
+    /// can, also with the app off the screen. It has no time limit, takes over a Measure, and starts again
+    /// when the strap falls silent. Cheap when nothing changes, so it may be called every second.
+    /// True when the stream is running now.
     @discardableResult func startNightHeartRate() -> Bool
-    /// Stops the stream only if the night owns it.
+    /// Withdraws the wish, and stops the stream if the night owns it.
     func stopNightHeartRate()
+    var nightStream: StrapNightStream { get }
     /// Counts for the night's log. Never a heart-rate value.
     var nightStreamReport: StrapNightStreamReport { get }
 
@@ -39,9 +41,11 @@ protocol SmartAlarmStrap: AnyObject {
     /// Asks the strap something only a live login can read, logging in again when nothing sensible comes
     /// back. True once the strap answered: a call sent now will be understood. Never vibrates.
     func checkCallWorks() async -> Bool
-    /// Plays `pulses` on the strap. Each pulse is confirmed by the strap; when one isn't, the app logs in
-    /// again once and goes on. `onFirstAnswer` runs when the strap confirms the first one. Returns when the
-    /// pattern ends, `stopCall()` is called, the link drops, or the strap can't be made to answer.
+    /// Plays `pulses` on the strap, on time whether or not it answers. The strap confirms each start; a whole
+    /// run (`SmartWakePattern.runLength`) without a valid answer means this app's login is dead, so it logs in
+    /// again and goes on with the next run. `onFirstAnswer` runs at the first valid answer. Returns when the
+    /// pattern ends, `stopCall()` is called, the strap stops by itself, the link drops, or the strap can't be
+    /// made to answer. Sends nothing in the quiet minute around the alarm's own time (`SmartAlarmLinkHold`).
     func playCall(_ pulses: [SmartWakePulse], onFirstAnswer: @escaping @MainActor (Date) -> Void) async -> StrapCallResult
     /// Ends the call that is playing, if any, and makes sure the motor is off.
     func stopCall()
@@ -60,6 +64,21 @@ protocol SmartAlarmStrap: AnyObject {
     @discardableResult func deleteAlarm(slot: UInt8, quiet: Bool) -> String?
 }
 
+/// What the night's heart-rate stream is doing on this connection.
+enum StrapNightStream: Equatable, Sendable {
+    /// Not asked for.
+    case off
+    /// Asked for, and waiting for something else on the strap to finish (or for its setup).
+    case waiting
+    /// Started; nothing has arrived yet.
+    case starting
+    case reading
+    /// Frames arrive without a heart rate: the strap isn't on a wrist, or too loose.
+    case noReading(since: Date)
+    /// Nothing arrives.
+    case silent(since: Date)
+}
+
 /// What the night's stream went through on this connection.
 struct StrapNightStreamReport: Equatable, Sendable {
     /// Valid readings.
@@ -70,11 +89,13 @@ struct StrapNightStreamReport: Equatable, Sendable {
     var longestSilence: TimeInterval = 0
     /// Times the app logged in again on this link.
     var logins = 0
+    /// Times another app (Zepp) logged in on it.
+    var otherLogins = 0
 }
 
 /// How a call went, as far as the strap told.
 struct StrapCallResult: Equatable, Sendable {
-    /// Pulses sent, and pulses the strap confirmed.
+    /// Starts sent, and starts the strap confirmed.
     var sent = 0
     var answered = 0
     /// Logins needed along the way.
@@ -87,6 +108,8 @@ struct StrapCallResult: Equatable, Sendable {
         case finished
         /// `stopCall()`.
         case stopped
+        /// The strap ended it by itself. Whether a tap on it does that is unknown.
+        case stoppedOnStrap
         /// The strap stopped answering, also after logging in again.
         case noAnswer
         /// The link dropped, or there was none.
@@ -101,6 +124,9 @@ protocol SmartAlarmStrapListener: AnyObject {
     func strapIsReady(_ strap: any SmartAlarmStrap)
     /// The link dropped, or the app let go of it.
     func strapIsGone()
-    /// The strap reported that the person woke up.
+    /// The strap reported that the person woke up. It carries no time and may come late, so it is only logged.
     func strapSaidAwake()
+    /// Something arrived that nobody asked for, so the app is running right now: a chance to start the night.
+    /// At most once a minute, and not while the night's stream runs.
+    func strapSpoke()
 }

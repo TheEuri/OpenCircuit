@@ -97,12 +97,12 @@ final class SmartWakeSettingsTests: XCTestCase {
         for alarm in [weekly([2, 3]), SmartWakeSettings(isOn: true, onceDeadline: deadline)] {
             let old = alarm.skipped(deadline)
             var edited = old
-            edited.pattern = .steady
+            edited.pattern = .pulsed
             edited.windowMinutes = 30
             let saved = edited.saved(over: old, at: now, calendar: calendar)
             XCTAssertEqual(saved.skipping, deadline)
             XCTAssertEqual(saved.onceDeadline, old.onceDeadline)
-            XCTAssertEqual(saved.pattern, .steady)
+            XCTAssertEqual(saved.pattern, .pulsed)
             XCTAssertNotEqual(saved.nextOccurrence(after: now, calendar: calendar)?.deadline, deadline)
         }
     }
@@ -150,7 +150,7 @@ final class SmartWakeSettingsTests: XCTestCase {
 
     func testSettingsSurviveARoundTrip() throws {
         let alarm = SmartWakeSettings(isOn: true, minuteOfDay: 402, windowMinutes: 30, weekdays: [2, 4], phoneRings: false,
-                                      phoneDelayMinutes: 5, pattern: .steady)
+                                      phoneDelayMinutes: 5, pattern: .pulsed)
         XCTAssertEqual(try JSONDecoder().decode(SmartWakeSettings.self, from: JSONEncoder().encode(alarm)), alarm)
     }
 
@@ -164,7 +164,7 @@ final class SmartWakeSettingsTests: XCTestCase {
         XCTAssertEqual(odd.windowMinutes, 0)
         XCTAssertEqual(odd.weekdays, [2])
         XCTAssertEqual(odd.phoneDelayMinutes, 30)
-        XCTAssertEqual(odd.pattern, .pulsed)
+        XCTAssertEqual(odd.pattern, .steady)
     }
 
     func testTheOfferedChoicesIncludeTheDefaults() {
