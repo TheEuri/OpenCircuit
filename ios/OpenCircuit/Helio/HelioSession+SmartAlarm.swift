@@ -752,8 +752,10 @@ extension HelioSession {
         return String(localized: "The strap's own alarm is about to go off, so nothing else vibrates it now. Try again in two minutes.")
     }
 
-    /// The strap understands another app's login by now: log in first, and `start` then. false: no need.
-    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> Void) -> Bool {
+    /// The strap understands another app's login by now: log in first, and `start` then. false: no need. The screen
+    /// shows it as running meanwhile, so `motorNotice` says it when nothing starts after all.
+    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> String?) -> Bool {
+        motorNotice = nil
         guard ready, canVibrate, motorNeedsLogin else { return false }
         guard !motorWaitsForLogin else { return true }
         motorWaitsForLogin = true
@@ -761,9 +763,14 @@ extension HelioSession {
             // Stopped (or the screen left) meanwhile: then nothing starts late.
             guard let self, self.motorWaitsForLogin else { return }
             self.motorWaitsForLogin = false
-            if proved { start(self) }
+            self.motorNotice = proved ? start(self) : Self.didNotVibrate
         }
         return true
+    }
+
+    /// What Shortcuts says about it.
+    private static var didNotVibrate: String {
+        WearableShortcuts.sentence(.busy, ActiveDeviceChoice.helioStrap.inlineName) + String(localized: " It didn't vibrate.")
     }
 
     /// A find's or a buzz's stop that went out while the strap understood another app's login: nobody heard it, so

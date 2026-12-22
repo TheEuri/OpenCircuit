@@ -59,6 +59,18 @@ final class HelioSmartAlarmShortcutTests: XCTestCase {
         XCTAssertEqual(result.outcome, "vibrated 1")
     }
 
+    /// Zepp logged in, so the motor needs a new login, and that one gets no answer.
+    func testAVibrationThatGetsNoLoginIsNotReportedAsOne() async {
+        rig.connect()
+        rig.link.zeppLogsIn()
+        rig.pass(2)
+        rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
+        let result = await vibrate()
+        XCTAssertEqual(result.outcome, "login didn't work")
+        XCTAssertEqual(result.dialog, session.motorNotice, "the app says the same")
+        XCTAssertFalse(rig.motor.contains(0x03))
+    }
+
     func testAStrapThatAnswersNoLoginIsBusyAndNotOutOfRange() async {
         rig.keys.acceptedBy = StrapNightRig.strapID
         rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }

@@ -400,6 +400,43 @@ final class HelioSessionSmartAlarmCallTests: XCTestCase {
         XCTAssertEqual(rig.strap.loginCount, 3)
     }
 
+    /// The button shows it as running from the first moment, so a login that leads nowhere has to be said.
+    func testAFindOrABuzzThatGetsNoLoginSaysSo() throws {
+        rig.connect()
+        rig.link.zeppLogsIn()
+        rig.pass(2)
+        for start in [{ $0.startFind() }, { $0.buzz() }] as [@MainActor (HelioSession) -> String?] {
+            rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
+            XCTAssertNil(start(session))
+            XCTAssertNil(session.motorNotice, "a new try")
+            XCTAssertTrue(rig.pass(atMost: 10) { !self.session.isFinding })
+            XCTAssertEqual(session.motorNotice, "Your Amazfit Helio Strap looks busy with another phone or app. It didn't vibrate.")
+        }
+        XCTAssertFalse(rig.motor.contains(0x03))
+
+        rig.strap.losesReply = nil
+        XCTAssertNil(session.startFind())
+        XCTAssertTrue(rig.pass(atMost: 5) { self.rig.strap.isBuzzing })
+        XCTAssertNil(session.motorNotice)
+
+        // Both screens show it.
+        let screens = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("OpenCircuit/Helio/HelioDeviceInfoView.swift"), encoding: .utf8)
+        XCTAssertTrue(screens.contains("buzzError ?? session.motorNotice"))
+        XCTAssertTrue(screens.contains("error ?? session?.motorNotice"))
+    }
+
+    func testLeavingTheFindScreenTakesItsNoticeAlong() {
+        rig.connect()
+        rig.link.zeppLogsIn()
+        rig.pass(2)
+        rig.strap.loginsToRefuse = 1
+        XCTAssertNil(session.startFind())
+        XCTAssertTrue(rig.pass(atMost: 5) { self.session.motorNotice != nil })
+        session.stopFind()
+        XCTAssertNil(session.motorNotice)
+    }
+
     func testLeavingTheFindScreenWhileItLogsInStartsNothing() {
         rig.connect()
         rig.link.zeppLogsIn()
@@ -409,6 +446,7 @@ final class HelioSessionSmartAlarmCallTests: XCTestCase {
         XCTAssertFalse(session.isFinding)
         rig.pass(5)
         XCTAssertFalse(rig.motor.contains(0x03))
+        XCTAssertNil(session.motorNotice, "nobody is waiting for it any more")
     }
 
     func testAFindsStopThatZeppsLoginSwallowsIsSentAgain() {
