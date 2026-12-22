@@ -9,6 +9,16 @@ enum SmartAlarmDraft {
         return SmartWakeSettings(minuteOfDay: schedule.enabled ? schedule.wakeMinutes : 7 * 60, weekdays: Set(2...6))
     }
 
+    /// Reads the manual sleep schedule without calling `UserDefaults.register(defaults:)`, which posts
+    /// `UserDefaults.didChangeNotification` and would invalidate every `@AppStorage` view when called from a view's init.
+    static func sleepSchedule(_ defaults: UserDefaults = .standard) -> ManualSleepSchedule {
+        ManualSleepSchedule(
+            enabled: defaults.bool(forKey: SleepScheduleDefaults.enabled),
+            bedMinutes: defaults.object(forKey: SleepScheduleDefaults.bedMinutes) as? Int ?? SleepScheduleDefaults.defaultBedMinutes,
+            wakeMinutes: defaults.object(forKey: SleepScheduleDefaults.wakeMinutes) as? Int ?? SleepScheduleDefaults.defaultWakeMinutes
+        )
+    }
+
     // MARK: Time
 
     /// The wheel needs a date and only its time counts. On this one no clock is changed, so it can show every time.

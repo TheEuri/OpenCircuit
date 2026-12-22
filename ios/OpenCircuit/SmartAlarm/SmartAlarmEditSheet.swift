@@ -17,7 +17,7 @@ struct SmartAlarmEditSheet: View {
         self.snapshot = snapshot
         self.actions = actions
         self.now = now
-        _draft = State(initialValue: SmartAlarmDraft.start(snapshot, schedule: .fromDefaults()))
+        _draft = State(initialValue: SmartAlarmDraft.start(snapshot, schedule: SmartAlarmDraft.sleepSchedule()))
     }
 
     var body: some View {

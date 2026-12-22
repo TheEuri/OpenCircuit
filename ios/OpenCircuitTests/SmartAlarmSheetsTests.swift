@@ -442,25 +442,34 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
 
     func testEverySheetSaysAllItHasToInDarkWithVeryLargeText() throws { try check(dark: true, size: .accessibility5) }
 
-    /// The edit sheet opens cleanly both as a sheet from the alarm's page and in a full-screen cover at phone height.
+    /// The edit sheet opens cleanly inside a full-screen cover hosted by a view with `@AppStorage` without firing
+    /// `UserDefaults.didChangeNotification` (which would re-evaluate the host and stall presentation).
     func testEditSheetOpensInSheetAndFullScreenCover() throws {
         struct CoverHost: View {
-            let sheet: AnyView
+            @AppStorage("units.temperature") private var tempUnit = ""
             @State private var shown = false
             var body: some View {
-                Color.clear
-                    .fullScreenCover(isPresented: $shown) { sheet }
+                Text(tempUnit)
+                    .fullScreenCover(isPresented: $shown) {
+                        SmartAlarmDemo.sheet("smart-alarm-edit")
+                    }
                     .onAppear { shown = true }
             }
         }
-        let sheet = try XCTUnwrap(SmartAlarmDemo.sheet("smart-alarm-edit"))
+        final class Counter: @unchecked Sendable { var count = 0 }
+        let defaultsChanges = Counter()
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+            defaultsChanges.count += 1
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
         AccessibilityTestSupport.enableAutomation()
-        window.rootViewController = UIHostingController(rootView: CoverHost(sheet: sheet))
+        window.rootViewController = UIHostingController(rootView: CoverHost())
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        XCTAssertEqual(defaultsChanges.count, 0, "opening the edit sheet must not post UserDefaults.didChangeNotification")
         let presented = try XCTUnwrap(window.rootViewController?.presentedViewController, "fullScreenCover presented")
         let spoken = SmartAlarmSheetWindow.words(SmartAlarmSheetWindow.elements(in: presented.view))
         XCTAssertTrue(spoken.contains("Alarm"), "title missing in \(spoken)")

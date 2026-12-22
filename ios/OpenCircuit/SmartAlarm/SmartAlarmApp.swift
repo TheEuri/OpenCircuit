@@ -10,7 +10,7 @@ extension SmartAlarmController.Environment {
     static func live() -> Self {
         Self(strapInUse: { ActiveDeviceChoiceStore.persisted() == .helioStrap && HelioConnection.hasSavedStrap },
              bedtime: {
-                 let schedule = ManualSleepSchedule.fromDefaults()
+                 let schedule = SmartAlarmDraft.sleepSchedule()
                  return schedule.enabled ? schedule.bedMinutes : nil
              },
              slot: { SmartAlarmStrapSlot(name: $0) }, sounder: sounder(), awake: SmartAlarmSilence(), noticeCenter: SmartAlarmSystemNotices(), nights: SmartAlarmNights(),
