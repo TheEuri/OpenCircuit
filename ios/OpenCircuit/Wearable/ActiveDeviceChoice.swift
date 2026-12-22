@@ -228,9 +228,12 @@ enum DeviceSwitcher {
             // (RingScanner #142) and happens before the strap becomes active.
             RingScanner.shared.disconnect()
             store.set(.helioStrap)
+            SmartAlarmController.shared.appLaunched()
             HelioConnection.shared.reconnectKnown()
             if HelioHealthWake.wasEverUsed() { Task { await HelioHealthWake.shared.deviceChanged() } }
         case .ringConn:
+            // Off on the iPhone at once; the strap keeps its own until it is back in use.
+            SmartAlarmController.shared.strapIsPutAside()
             HelioConnection.shared.disconnect()
             store.set(.ringConn)
             RingScanner.shared.reconnectKnownPeripheral()

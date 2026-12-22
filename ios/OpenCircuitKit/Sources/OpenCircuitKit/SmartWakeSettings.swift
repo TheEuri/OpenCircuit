@@ -98,7 +98,7 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
     }
 
     /// What rang once, or was skipped, counts as over this long after its last ring would have come.
-    static let spentAfter: TimeInterval = 60
+    static let spentAfter: TimeInterval = 120
 
     /// The same settings without what is over: a skipped morning that has passed, and an alarm for one morning
     /// once that morning has rung.

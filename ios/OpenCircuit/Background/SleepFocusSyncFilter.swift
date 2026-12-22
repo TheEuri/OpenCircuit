@@ -51,6 +51,8 @@ struct SleepFocusSyncFilter: SetFocusFilterIntent {
                 source: "focus", detail: "Sleep Focus enabled; wake sync armed")
             // Decision 78f-4: the same seen-active time a wake's read of the filter leaves.
             SleepFocusDetection.note(.active, at: Date(), kind: "perform")
+            // Bedtime: the smart wake alarm's night can start without the app being opened.
+            await SmartAlarmController.inUse?.getReady("Sleep Focus on")
             return .result()
         }
 

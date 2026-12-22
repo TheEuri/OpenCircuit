@@ -35,8 +35,9 @@ public enum SmartWakePhonePlan {
                   deadline.addingTimeInterval(delay) > now else { return [] }
             return [.once(deadline.addingTimeInterval(delay))]
         }
-        // The skip matters only until the moment it silences has passed.
-        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay), calendar: calendar)?
+        // The skip matters until the moment it silences is well past: a weekly alarm put back within its own
+        // minute might go off at once.
+        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay - backAfterRing), calendar: calendar)?
             .addingTimeInterval(delay)
         let ring = settings.minuteOfDay + delayMinutes
         return Set(settings.weekdays.map { weekday in
@@ -59,6 +60,7 @@ public enum SmartWakePhonePlan {
             .map { now >= $0.deadline.addingTimeInterval(-quietBefore) } ?? false
     }
 
+    static let backAfterRing: TimeInterval = 90
     static let quietBefore: TimeInterval = 60
     static let quietAfterRing: TimeInterval = 120
 

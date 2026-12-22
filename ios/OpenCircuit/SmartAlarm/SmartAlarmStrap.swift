@@ -15,8 +15,9 @@ protocol SmartAlarmStrap: AnyObject {
     /// Logged in and set up, with the link up.
     var ready: Bool { get }
     var isLinkConnected: Bool { get }
-    /// The strap's battery in percent, as last read.
+    /// The strap's battery in percent, as last read, and whether it was charging then.
     var batteryPercent: Int? { get }
+    var charging: Bool { get }
 
     // MARK: The night's heart rate
 
@@ -62,6 +63,10 @@ protocol SmartAlarmStrap: AnyObject {
     @discardableResult func addAlarm(hour: UInt8, minute: UInt8, days: ZeppAlarmDays, quiet: Bool) -> String?
     @discardableResult func replaceAlarm(_ alarm: ZeppAlarm, quiet: Bool) -> String?
     @discardableResult func deleteAlarm(slot: UInt8, quiet: Bool) -> String?
+}
+
+extension SmartAlarmStrap {
+    var charging: Bool { false }
 }
 
 /// What the night's heart-rate stream is doing on this connection.
@@ -115,6 +120,29 @@ struct StrapCallResult: Equatable, Sendable {
         /// The link dropped, or there was none.
         case linkLost
     }
+}
+
+/// The alarm stored on the strap itself, as its owner uses it. `SmartAlarmStrapSlot` is the real one.
+@MainActor
+protocol SmartAlarmSlot: AnyObject {
+    var state: SmartAlarmStrapSlot.State { get }
+    /// What the strap confirmed last. It goes off, whatever is wanted meanwhile.
+    var held: SmartWakeStrapAlarm? { get }
+    /// A change is on its way to a connected strap, so `tick(at:)` is needed.
+    var isWorking: Bool { get }
+    var onChange: (@MainActor () -> Void)? { get set }
+    /// The alarm the strap should hold; nil: none of ours. Nothing is written before `quietUntil`, and a one-time
+    /// alarm not at all from `expires` on.
+    func want(_ alarm: SmartWakeStrapAlarm?, quietUntil: Date?, expires: Date?)
+    /// Reads the strap's list again.
+    func check()
+    /// The person asked to store it once more.
+    func writeAgain()
+    func attach(to strap: any SmartAlarmStrap)
+    func detach()
+    func tick(at now: Date)
+    func editorSaid(_ event: ZeppAlarmEditor.Event)
+    func setupRead()
 }
 
 /// What a connection tells the smart wake alarm. `HelioConnection` calls it; `SmartAlarmController` listens.

@@ -57,7 +57,8 @@ final class SmartWakePhonePlanTests: XCTestCase {
         let skipping: Set<SmartWakePhoneAlarm.When> = [.once(try date(29, 7, 2)), .weekly(weekday: 4, minuteOfDay: 422)]
         XCTAssertEqual(wanted(alarm, at: try date(22, 6, 50)), skipping)
         XCTAssertEqual(wanted(alarm, at: try date(22, 7, 1)), skipping, "also between the deadline and the ring")
-        XCTAssertEqual(wanted(alarm, at: try date(22, 7, 3)),
+        XCTAssertEqual(wanted(alarm, at: try date(22, 7, 3)), skipping, "not back within its own minute")
+        XCTAssertEqual(wanted(alarm, at: try date(22, 7, 4)),
                        [.weekly(weekday: 3, minuteOfDay: 422), .weekly(weekday: 4, minuteOfDay: 422)])
     }
 

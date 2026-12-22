@@ -95,6 +95,19 @@ final class AllNotificationsFitTests: XCTestCase {
         assertFits(RingSession.morningSummaryCopy(asleepMin: 23 * 60 + 59).body, "morning summary")
     }
 
+    // MARK: Smart wake alarm
+
+    func testEverySmartAlarmNoticeFits() {
+        let cal = Calendar(identifier: .gregorian)
+        let late = cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 22, minute: 58))!
+        for notice in [SmartAlarmNotice.evening(deadline: late), .deadline(deadline: late, phoneAt: late),
+                       .called(at: late, deadline: late), .closed(deadline: late)] {
+            assertFits(notice.copy.body, "smart wake alarm \(notice.identifier)")
+        }
+        // The iPhone's alarm before iOS 26 is a title alone.
+        assertFits(String(localized: SmartAlarmPhoneCopy.title), "smart wake alarm on the iPhone")
+    }
+
     // MARK: No posting site escapes the rule
 
     /// Every file that builds a notification, and how many times. A new site fails this until its copy
@@ -105,6 +118,8 @@ final class AllNotificationsFitTests: XCTestCase {
         "OpenCircuit/RingAlarmController.swift": 1,
         "OpenCircuit/BLE/RingSession.swift": 2,
         "OpenCircuit/Helio/StrapDetectedWorkouts.swift": 1,
+        "OpenCircuit/SmartAlarm/SmartAlarmNotices.swift": 1,
+        "OpenCircuit/SmartAlarm/SmartAlarmPhone.swift": 1,
     ]
 
     func testEveryNotificationPostingSiteIsCovered() throws {
