@@ -24,6 +24,18 @@ struct HelioAlarmsView: View {
         guard let session, let alarms = editor?.alarms else { return nil }
         return StrapWakeAlarmStore().managedSlot(strapID: session.identityID, alarms: alarms)
     }
+    /// The slot the smart wake alarm keeps, and the one its rehearsal has for a few minutes. An alarm changed or deleted
+    /// here is no longer the smart wake alarm's, and its own screen says so.
+    private func smartAlarmMark(_ slot: UInt8) -> String {
+        guard let strapID = session?.identityID else { return "" }
+        if SmartAlarmStrapSlot.slot(of: SmartAlarmStrapSlot.main, strapID: strapID) == slot {
+            return String(localized: ". Smart wake alarm")
+        }
+        if SmartAlarmStrapSlot.slot(of: SmartAlarmStrapSlot.rehearsal, strapID: strapID) == slot {
+            return String(localized: ". Rehearsal")
+        }
+        return ""
+    }
 
     var body: some View {
         List {
@@ -87,7 +99,7 @@ struct HelioAlarmsView: View {
                     .font(.title3.weight(.semibold).monospacedDigit())
                     .foregroundStyle(alarm.isEnabled ? .primary : .secondary)
                 Text(Self.daysText(alarm.days) + (alarm.smartWake ? String(localized: ", smart wake (set in Zepp)") : "")
-                     + (managedSlot == alarm.slot ? String(localized: ". Set by Shortcuts") : ""))
+                     + (managedSlot == alarm.slot ? String(localized: ". Set by Shortcuts") : smartAlarmMark(alarm.slot)))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

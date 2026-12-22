@@ -35,13 +35,13 @@ final class StrapWakeAlarmPlannerTests: XCTestCase {
     /// `now` defaults to the request instant itself: nothing has expired.
     private func plan(_ alarms: [ZeppAlarm], _ record: ManagedStrapAlarm?, _ request: StrapWakeAlarmRequest.Kind,
                       strap: String? = nil, madeAt: Date? = nil, now: Date? = nil,
-                      requestedFor: String?? = .none) -> StrapWakeAlarmPlanner.Plan {
+                      requestedFor: String?? = .none, reserved: Set<UInt8> = []) -> StrapWakeAlarmPlanner.Plan {
         let made = madeAt ?? evening
         // The request is for the strap being planned on, unless a test says otherwise.
         let target: String? = requestedFor ?? (strap ?? strapA)
         return StrapWakeAlarmPlanner.plan(alarms: alarms, strapID: strap ?? strapA, record: record,
                                           request: StrapWakeAlarmRequest(request, strapID: target, madeAt: made),
-                                          now: now ?? made, calendar: utc)
+                                          now: now ?? made, calendar: utc, reservedSlots: reserved)
     }
 
     private func hoursAfterEvening(_ hours: Double) -> Date { evening.addingTimeInterval(hours * 3600) }
@@ -148,6 +148,25 @@ final class StrapWakeAlarmPlannerTests: XCTestCase {
         for near in [alarm(5, 6, 30, .weekdays), alarm(5, 6, 30, on: false), alarm(5, 6, 30, smartWake: true), alarm(5, 6, 31)] {
             XCTAssertEqual(plan([ours, near], record(ours), set(6, 30)).action, .replace(alarm(2, 6, 30)), near.summary)
         }
+    }
+
+    // MARK: the smart wake alarm's own slots
+
+    /// The smart wake alarm takes its alarm off the strap when it is turned off. Counted as the person's own, that
+    /// would leave the request without any alarm.
+    func testTheSmartWakeAlarmsSlotNeverStandsInForTheRequest() {
+        let smart = alarm(0, 6, 30, .weekdays)
+        let ours = alarm(1, 7, 0, .weekdays)
+        XCTAssertEqual(plan([smart], nil, set(6, 30, .weekdays), reserved: [0]),
+                       .init(action: .add(StrapWakeAlarmTime(hour: 6, minute: 30, days: .weekdays)), forgetRecord: false))
+        XCTAssertEqual(plan([smart, ours], record(ours), set(6, 30, .weekdays), reserved: [0]),
+                       .init(action: .replace(alarm(1, 6, 30, .weekdays)), forgetRecord: false), "not deleted for it either")
+        // The person's own still does.
+        let mine = alarm(5, 6, 30, .weekdays)
+        XCTAssertEqual(plan([smart, mine], nil, set(6, 30, .weekdays), reserved: [0]),
+                       .init(action: .none(.alreadySet), forgetRecord: false))
+        XCTAssertEqual(plan([smart, ours], record(ours), .clear, reserved: [0]),
+                       .init(action: .delete(slot: 1), forgetRecord: false))
     }
 
     // MARK: decision 52e: a once-request expires when its time has passed

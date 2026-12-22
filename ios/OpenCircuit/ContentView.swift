@@ -120,6 +120,8 @@ struct ContentView: View {
     /// instead of wrapping in a `NavigationLink`, so the enclosing `List` doesn't draw its own row
     /// chevron on top of each card's custom one.
     @State private var path: [Route] = []
+    /// Fork: the smart wake alarm's card on Today; nil outside its night.
+    @State private var todayAlarm: SmartAlarmStory?
 
     /// The five-tab bottom navigation selection (#ui-overhaul).
     enum Tab: Hashable { case today, sleep, activity, trends, profile }
@@ -518,9 +520,18 @@ struct ContentView: View {
             }
     }
 
+    /// Fork: when the smart wake alarm shows on Today, and its page opening by itself around the wake-up time.
+    private var alarmWatch: some View {
+        SmartAlarmWatch(today: $todayAlarm) {
+            selectedTab = .today
+            path = [.smartAlarm]
+        }
+    }
+
     /// …and last the sheets, links and alerts.
     var body: some View {
         syncedTabs
+            .background(alarmWatch)
             .sheet(isPresented: $showCalibration, onDismiss: {
                 Task { await calibration.refreshLatestEstimateIfNeeded(minInterval: 2) }
             }) {
@@ -804,6 +815,8 @@ struct ContentView: View {
                     HelioConnectionCard(connection: helio, onSetUp: { showHelioSetup = true })
                 }
             }
+            // Fork: the smart wake alarm, from the evening until it has gone off.
+            SmartAlarmTodayRow(story: ringActive ? nil : todayAlarm) { path.append(.smartAlarm) }
             // First-run Health authorization banner (#143) — right under the connection card.
             TodayCollapsibleRow(isShown: !healthAuthorized && HealthKitWriter.isAvailable) {
                 healthAuthBanner
@@ -897,6 +910,7 @@ struct ContentView: View {
                                  points: sleepHours, value: OnScreenFormat.string(format: "%.1f", last.1), unit: String(localized: "h asleep"),
                                  metricUnit: "h", metricDecimals: 1)
                     }
+                    SmartAlarmSleepCard()   // fork
                     sleepCard
                     // Browse any of the last 30 nights with its stage chart (#216).
                     DetailLink { SleepNightsBrowserView() } label: {
@@ -1423,6 +1437,8 @@ struct ContentView: View {
             } else {
                 ProgressView()
             }
+        case .smartAlarm:
+            SmartAlarmView()
         }
     }
 
@@ -3358,6 +3374,8 @@ enum Route: Hashable {
     case sources
     /// Body age and what moves it, from its Your Numbers tile (#426).
     case bodyAge
+    /// Fork: the smart wake alarm's page.
+    case smartAlarm
 
     /// Where the strap's Stress tile and its card reading go: today's stress chart (#239, steer 3).
     static let strapStress = Route.dayMetric(.stress)

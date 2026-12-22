@@ -416,6 +416,8 @@ struct DemoScreenModifier: ViewModifier {
             DemoTodayScoresStates()
         } else if id == "bodyAge" || id == "bodyAge-tile" {
             DemoBodyAgeScreen(tileOnly: id == "bodyAge-tile")   // #426, `-OCDemoBodyAgeState`
+        } else if let alarm = SmartAlarmDemo.screen(id) {
+            alarm   // fork, `-OCDemoSmartAlarmState`
         } else {
             DemoLiveCard()
         }
