@@ -183,12 +183,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     /// The smart wake alarm's "I'm up" button, the app's only notification action. A plain tap on any
-    /// notification opens the app, as always. Not the `async` form: that one may answer iOS off the main thread,
-    /// and UIKit ends the app for it.
+    /// notification opens the app, as always, and on one of the alarm's also its page. Not the `async` form: that
+    /// one may answer iOS off the main thread, and UIKit ends the app for it.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        guard let deadline = SmartAlarmNotice.awakeDeadline(action: response.actionIdentifier,
-                                                            userInfo: response.notification.request.content.userInfo) else {
+        let request = response.notification.request, action = response.actionIdentifier
+        guard let deadline = SmartAlarmNotice.awakeDeadline(action: action, userInfo: request.content.userInfo) else {
+            if SmartAlarmPlaces.leadsToPage(request.identifier, action: action) {
+                Task { @MainActor in if SmartAlarmController.inUse != nil { SmartAlarmArrival.shared.noticeTapped() } }
+            }
             return completionHandler()
         }
         Task { @MainActor in
