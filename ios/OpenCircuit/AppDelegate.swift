@@ -148,7 +148,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     /// Register the app's `UNNotificationCategory` set: the #183 morning overnight-signals verdict, and
-    /// the smart wake alarm's "I'm awake" (`SmartAlarmNotice.category`).
+    /// the smart wake alarm's "I'm up" (`SmartAlarmNotice.category`).
     ///
     /// ══ THE VERDICT'S CATEGORY HAS NO ACTIONS, AND THAT IS DELIBERATE. DO NOT ADD ANY. ══
     ///
@@ -182,7 +182,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         ])
     }
 
-    /// The smart wake alarm's "I'm awake" button, the app's only notification action. A plain tap on any
+    /// The smart wake alarm's "I'm up" button, the app's only notification action. A plain tap on any
     /// notification opens the app, as always.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let deadline = SmartAlarmNotice.awakeDeadline(action: response.actionIdentifier,

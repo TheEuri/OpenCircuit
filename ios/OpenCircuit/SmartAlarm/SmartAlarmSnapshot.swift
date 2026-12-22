@@ -24,9 +24,14 @@ struct SmartAlarmSnapshot: Equatable {
 
     /// The early call, which needs the app.
     var tonight: SmartAlarmTonight = .off
+    /// The night in progress, as far as it is known.
+    var night: SmartWakeMorning?
     var battery: Int?
     var isCharging = false
     var isConnected = false
+    var bluetoothIsOff = false
+    /// The iPhone's own; nil while it charges.
+    var phoneBattery: Int?
 
     /// The last mornings, newest first.
     var mornings: [SmartWakeMorning] = []
@@ -76,8 +81,8 @@ extension SmartAlarmController {
             strapIgnoresSkip: skipped.map { slot.held?.goesOff(at: $0, calendar: calendar) ?? false } ?? false,
             strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers,
             phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
-            tonight: tonight, battery: strapBattery, isCharging: isStrapCharging, isConnected: isStrapConnected,
-            mornings: mornings, rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
+            tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,
+            isConnected: isStrapConnected, bluetoothIsOff: bluetoothIsOff, phoneBattery: phoneBattery, mornings: mornings, rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
     }
 
     var actions: SmartAlarmActions {

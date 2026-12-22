@@ -100,7 +100,8 @@ final class AllNotificationsFitTests: XCTestCase {
     func testEverySmartAlarmNoticeFits() {
         let cal = Calendar(identifier: .gregorian)
         let late = cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 22, minute: 58))!
-        for notice in [SmartAlarmNotice.evening(deadline: late), .deadline(deadline: late, phoneAt: late),
+        for notice in [SmartAlarmNotice.evening(deadline: late), .evening(deadline: late, isOnStrap: false),
+                       .evening(deadline: late, isOnStrap: false, isOnPhone: false), .deadline(deadline: late, phoneAt: late),
                        .called(at: late, deadline: late), .closed(deadline: late)] {
             assertFits(notice.copy.body, "smart wake alarm \(notice.identifier)")
         }

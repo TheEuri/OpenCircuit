@@ -30,6 +30,8 @@ public struct SmartWakeMorning: Codable, Equatable, Identifiable, Sendable {
     public var unansweredCalls: Int
     /// What was wrong when it was last wrong inside the window; nil once readings are back.
     public var problem: SmartWakeProblem?
+    /// Since when, as far as that is known.
+    public var problemSince: Date?
     /// The person said they were up.
     public var confirmedAt: Date?
     /// The strap's battery when the night began and when it ended, in percent.

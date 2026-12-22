@@ -1,6 +1,7 @@
 import AppIntents
 import Foundation
 import OpenCircuitKit
+import UIKit
 
 // Where the alarm meets the app: the real environment, and the few lines other files call.
 
@@ -16,6 +17,15 @@ extension SmartAlarmController.Environment {
              syncAfterNight: {
                  guard let session = HelioConnection.shared.session, session.ready, !session.syncing else { return }
                  session.syncHistory(manual: false)
+             },
+             bluetoothIsOff: {
+                 [.bluetoothOff, .bluetoothDenied].contains(HelioConnection.shared.state)
+             },
+             phoneBattery: {
+                 let device = UIDevice.current
+                 device.isBatteryMonitoringEnabled = true
+                 guard device.batteryState == .unplugged, device.batteryLevel >= 0 else { return nil }
+                 return Int((device.batteryLevel * 100).rounded())
              })
     }
 
@@ -78,8 +88,8 @@ struct FollowTonightIntent: AppIntent {
         }
         await alarm.getReady("shortcut")
         let time = SmartAlarmNotice.clock(next.deadline)
-        if alarm.night != nil { return IntentDialog("Ready. The \(time) alarm can also wake you a little earlier.") }
+        if alarm.night != nil { return IntentDialog("Ready. The \(time) alarm can also vibrate a little earlier.") }
         if alarm.wantsNightNow { return IntentDialog("The strap isn't connected. The \(time) alarm is still set.") }
-        return IntentDialog("Too early for the \(time) alarm. Run this in the last 10 hours before it.")
+        return IntentDialog("Too early for the \(time) alarm. Run this in the 10 hours before it.")
     }
 }

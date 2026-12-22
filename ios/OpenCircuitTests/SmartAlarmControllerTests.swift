@@ -231,7 +231,7 @@ final class SmartAlarmControllerTests: XCTestCase {
         XCTAssertTrue(alarm.hold.holds(at: now))
     }
 
-    // MARK: "I'm awake"
+    // MARK: "I'm up"
 
     func testBeingAwakeSilencesThisMorningAndKeepsTheOthers() async throws {
         let alarm = try await nightRunning(settings([3, 4]))

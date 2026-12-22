@@ -84,8 +84,9 @@ public struct SmartWakeNight: Sendable {
     }
 
     /// Something keeps the strap from being followed right now. Cleared by the next reading.
-    public mutating func lost(_ problem: SmartWakeProblem) {
+    public mutating func lost(_ problem: SmartWakeProblem, since: Date? = nil) {
         guard phase != .over else { return }
+        if morning.problem != problem { morning.problemSince = since }
         morning.problem = problem
     }
 
@@ -154,6 +155,7 @@ public struct SmartWakeNight: Sendable {
 
     private mutating func noteReading(at now: Date) {
         morning.problem = nil
+        morning.problemSince = nil
         defer { lastReadingAt = now }
         guard now > occurrence.windowStart, now <= occurrence.deadline else { return }
         let from = max(lastReadingAt ?? .distantPast, occurrence.windowStart)

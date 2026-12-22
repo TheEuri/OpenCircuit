@@ -1,0 +1,1054 @@
+{
+ "Smart wake alarm": {
+  "comment": "Smart wake alarm: names",
+  "pt-BR": "Alarme inteligente"
+ },
+ "SMART WAKE ALARM": {
+  "comment": "Smart wake alarm: names",
+  "pt-BR": "ALARME INTELIGENTE"
+ },
+ "Wake up by": {
+  "comment": "Smart wake alarm: around the time, in the dial",
+  "pt-BR": "Acordar até as"
+ },
+ "Wake up at": {
+  "comment": "Smart wake alarm: around the time, in the dial",
+  "pt-BR": "Acordar às"
+ },
+ "Vibrated at": {
+  "comment": "Smart wake alarm: around the time, in the dial",
+  "pt-BR": "Vibrou às"
+ },
+ "Alarm for": {
+  "comment": "Smart wake alarm: around the time, in the dial",
+  "pt-BR": "Alarme das"
+ },
+ "%@ min early": {
+  "comment": "Smart wake alarm: around the time, in the dial",
+  "pt-BR": "%@ min antes"
+ },
+ "All set for tomorrow": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Tudo certo para amanhã"
+ },
+ "All set for today": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Tudo certo para hoje"
+ },
+ "All set for %@": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Tudo certo para %@"
+ },
+ "Saved. Not tested yet": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Salvo. Falta testar"
+ },
+ "It takes three minutes and shows whether it wakes you.": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Leva três minutos e mostra se ele acorda você."
+ },
+ "Looking for a good moment": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Procurando um bom momento"
+ },
+ "Until %@.": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Até as %@."
+ },
+ "No alarm tomorrow": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Nenhum alarme amanhã"
+ },
+ "No alarm today": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Nenhum alarme hoje"
+ },
+ "The next one is %@, at %@.": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "O próximo é %1$@, às %2$@."
+ },
+ "The alarm is off": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "O alarme está desativado"
+ },
+ "Nothing will vibrate or go off.": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Nada vai vibrar nem tocar."
+ },
+ "Undo": {
+  "comment": "Smart wake alarm: the line under the dial, before the morning",
+  "pt-BR": "Desfazer"
+ },
+ "Still to come": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Ainda hoje"
+ },
+ "Can vibrate early": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Pode vibrar antes"
+ },
+ "Starts following the strap at %@.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Começa a acompanhar a pulseira às %@."
+ },
+ "Waiting for the first reading.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Esperando a primeira leitura."
+ },
+ "Following the strap.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Acompanhando a pulseira."
+ },
+ "Only if you're wearing the strap.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Só se você estiver com a pulseira."
+ },
+ "Only with the strap near the iPhone.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Só com a pulseira perto do iPhone."
+ },
+ "Only with more battery.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Só com mais bateria."
+ },
+ "Not today: you just saved the alarm.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Hoje não: você acabou de salvar o alarme."
+ },
+ "The strap vibrates": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "A pulseira vibra"
+ },
+ "Saved on the strap. Checked at %@.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Salvo na pulseira. Conferido às %@."
+ },
+ "Saved on the strap. Checked on %@.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Salvo na pulseira. Conferido em %@."
+ },
+ "Not on the strap yet.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Ainda não está na pulseira."
+ },
+ "The strap still has the %@ alarm.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "A pulseira ainda tem o alarme das %@."
+ },
+ "The strap still has the old days.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "A pulseira ainda tem os dias antigos."
+ },
+ "Changed or deleted outside this screen.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Alterado ou apagado fora desta tela."
+ },
+ "The strap didn't confirm it.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "A pulseira não confirmou."
+ },
+ "This strap doesn't store alarms.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Esta pulseira não guarda alarmes."
+ },
+ "The iPhone goes off": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "O iPhone toca"
+ },
+ "Even in silent mode or with a Focus on.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Mesmo no silencioso ou com um Foco."
+ },
+ "As a notification. Silent mode or a Focus can mute it.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Com uma notificação. O silencioso ou um Foco podem abafar."
+ },
+ "Saving on the iPhone…": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Salvando no iPhone…"
+ },
+ "Not allowed yet.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Falta permitir."
+ },
+ "iOS didn't accept the alarm.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "O iOS não aceitou o alarme."
+ },
+ "The iPhone stays silent": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "O iPhone não toca"
+ },
+ "Only the strap, as you chose.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Só a pulseira, como você escolheu."
+ },
+ "To stop the strap, tap it a few times.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Para parar a pulseira, toque nela algumas vezes."
+ },
+ "That doesn't cancel the iPhone alarm.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Isso não cancela o toque do iPhone."
+ },
+ "Keep the iPhone nearby and don't swipe OpenCircuit closed. Zepp can stay open.": {
+  "comment": "Smart wake alarm: the three rows",
+  "pt-BR": "Deixe o iPhone por perto e não feche o OpenCircuit deslizando. O Zepp pode ficar aberto."
+ },
+ "Your heart rate rose from %@ to %@ bpm.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Sua frequência cardíaca subiu de %1$@ para %2$@ bpm."
+ },
+ "I'm up": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Já levantei"
+ },
+ "Cancels the early vibration and the iPhone alarm at %@. The strap still vibrates at %@.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Cancela a vibração antecipada e o toque do iPhone às %1$@. A pulseira ainda vibra às %2$@."
+ },
+ "Cancels the iPhone alarm at %@. The strap still vibrates at %@.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Cancela o toque do iPhone às %1$@. A pulseira ainda vibra às %2$@."
+ },
+ "Cancels the iPhone alarm at %@.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Cancela o toque do iPhone às %@."
+ },
+ "Cancels the early vibration. The strap still vibrates at %@.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Cancela a vibração antecipada. A pulseira ainda vibra às %@."
+ },
+ "To sleep a little longer, do nothing.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Para dormir mais um pouco, não faça nada."
+ },
+ "The iPhone won't go off today": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "O iPhone não toca mais hoje"
+ },
+ "Don't vibrate at %@": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Não vibrar às %@"
+ },
+ "Nothing else goes off today": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Nada mais toca hoje"
+ },
+ "Waiting for the strap to confirm.": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "Esperando a pulseira confirmar."
+ },
+ "The iPhone goes off at %@": {
+  "comment": "Smart wake alarm: in the morning, while the iPhone may still go off",
+  "pt-BR": "O iPhone toca às %@"
+ },
+ "No clear sign before": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Nenhum sinal claro antes"
+ },
+ "That's common. The %@ alarm was still set.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "É comum. O alarme das %@ continuou valendo."
+ },
+ "You were up first": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Você levantou antes"
+ },
+ "At %@, before any vibration.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Às %@, antes de qualquer vibração."
+ },
+ "The night wasn't followed": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A noite não foi acompanhada"
+ },
+ "The strap went out of reach at %@.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A pulseira saiu de alcance às %@."
+ },
+ "The strap was out of reach.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A pulseira ficou fora de alcance."
+ },
+ "The strap's battery was too low.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A bateria da pulseira estava baixa demais."
+ },
+ "The strap wasn't reading your heart rate.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A pulseira não estava lendo sua frequência cardíaca."
+ },
+ "OpenCircuit didn't get to follow the strap.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "O OpenCircuit não chegou a acompanhar a pulseira."
+ },
+ "Only the %@ alarm was left.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Ficou só o alarme das %@."
+ },
+ "The strap didn't answer": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "A pulseira não respondeu"
+ },
+ "OpenCircuit tried to make it vibrate early and got no answer.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "O OpenCircuit tentou fazer com que ela vibrasse antes e não teve resposta."
+ },
+ "Only at the set time": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Só na hora marcada"
+ },
+ "As you chose.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Como você escolheu."
+ },
+ "Next alarm": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Próximo alarme"
+ },
+ "Tomorrow, %@": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Amanhã, %@"
+ },
+ "Saved on the strap. The iPhone goes off at %@.": {
+  "comment": "Smart wake alarm: after the morning",
+  "pt-BR": "Salvo na pulseira. O iPhone toca às %@."
+ },
+ "Test": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Testar"
+ },
+ "Tested today": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Testado hoje"
+ },
+ "Tested yesterday": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Testado ontem"
+ },
+ "Tested on %@": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Testado em %@"
+ },
+ "Not tested yet": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Ainda não testado"
+ },
+ "Past mornings": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Manhãs anteriores"
+ },
+ "Turn off the alarm?": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Desativar o alarme?"
+ },
+ "Skip only tomorrow": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Pular só amanhã"
+ },
+ "Skip only today": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Pular só hoje"
+ },
+ "Skip only %@": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Pular só %@"
+ },
+ "Turn off": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Desativar"
+ },
+ "If you skip, the next one is %@.": {
+  "comment": "Smart wake alarm: the controls",
+  "pt-BR": "Se pular, o próximo é %@."
+ },
+ "%@. The next one is %@, in %@.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "%1$@. O próximo é %2$@, daqui a %3$@."
+ },
+ "Once, %@, in %@.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Uma vez, %1$@, daqui a %2$@."
+ },
+ "Vibrate early": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Vibrar antes"
+ },
+ "Only on time": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Só na hora"
+ },
+ "Up to 15 min": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Até 15 min"
+ },
+ "Up to 30 min": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Até 30 min"
+ },
+ "The strap vibrates at %@, never before.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "A pulseira vibra às %@, nunca antes."
+ },
+ "On nights of 26 people recorded in a sleep lab, with another watch, this alarm would have vibrated early on half of the mornings, for about 8 minutes less sleep each time. Yours may differ.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Em noites de 26 pessoas medidas em laboratório, com outro relógio, este alarme teria vibrado antes em metade das manhãs, com uns 8 minutos a menos de sono a cada vez. Com você pode ser diferente."
+ },
+ "On nights of 26 people recorded in a sleep lab, with another watch, this alarm would have vibrated early on 3 in 4 mornings, for about 18 minutes less sleep each time. Yours may differ.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Em noites de 26 pessoas medidas em laboratório, com outro relógio, este alarme teria vibrado antes em 3 de cada 4 manhãs, com uns 18 minutos a menos de sono a cada vez. Com você pode ser diferente."
+ },
+ "The iPhone goes off too": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "O iPhone também toca"
+ },
+ "2 min after the strap": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "2 min depois da pulseira"
+ },
+ "Even in silent mode, at the volume your iPhone uses for alarms. It stays silent if OpenCircuit is hidden or locked with Face ID.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Mesmo no silencioso, no volume que o iPhone usa para alarmes. Não toca se o OpenCircuit estiver oculto ou bloqueado com Face ID."
+ },
+ "With a notification, which silent mode or a Focus can mute. From iOS 26 on it goes off like a real alarm. Keep an alarm in the Clock app too.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Com uma notificação, que o silencioso ou um Foco podem abafar. A partir do iOS 26, toca como um alarme de verdade. Deixe também um alarme no app Relógio."
+ },
+ "Then only the strap can wake you. If it doesn't, nothing else goes off.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Assim, só a pulseira pode acordar você. Se ela não acordar, nada mais toca."
+ },
+ "When you save, iOS asks for your permission.": {
+  "comment": "Smart wake alarm: editing",
+  "pt-BR": "Ao salvar, o iOS pede sua permissão."
+ },
+ "At the set time": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Na hora marcada"
+ },
+ "The strap vibrates. The alarm is saved on it and doesn't need the iPhone.": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "A pulseira vibra. O alarme fica salvo nela e não depende do iPhone."
+ },
+ "A little earlier, if there's a sign": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Um pouco antes, se houver um sinal"
+ },
+ "If your heart rate jumps in the last 15 minutes, the way it does when someone starts to wake up.": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Se sua frequência cardíaca subir de repente nos últimos 15 minutos, como acontece quando alguém começa a despertar."
+ },
+ "Two minutes later": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Dois minutos depois"
+ },
+ "The iPhone goes off, in case the strap didn't wake you. iOS will ask for your permission.": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "O iPhone toca, caso a pulseira não acorde você. O iOS vai pedir sua permissão."
+ },
+ "It doesn't know your sleep stage and doesn't promise a better morning. For the first weeks, keep your usual alarm on too.": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Não sabe em que fase do sono você está nem promete uma manhã melhor. Nas primeiras semanas, deixe também o seu alarme de sempre ligado."
+ },
+ "Choose the time": {
+  "comment": "Smart wake alarm: the first time",
+  "pt-BR": "Escolher a hora"
+ },
+ "Three minutes now": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Três minutos agora"
+ },
+ "To find out today, and not at %@, whether it wakes you.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Para saber hoje, e não às %@, se ele acorda você."
+ },
+ "Put the strap on": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Coloque a pulseira"
+ },
+ "Leave the iPhone as it is at night": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Deixe o iPhone como ele fica à noite"
+ },
+ "In silent mode, with Sleep Focus on. After you start, lock the screen.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "No silencioso, com o foco Sono. Depois de iniciar, bloqueie a tela."
+ },
+ "What will happen": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "O que vai acontecer"
+ },
+ "Tap it a few times to stop it.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Toque nela algumas vezes para parar."
+ },
+ "Stop it like any alarm.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Pare como qualquer alarme."
+ },
+ "Just feel the vibration": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Só sentir a vibração"
+ },
+ "The strap didn't answer.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "A pulseira não respondeu."
+ },
+ "Saving the test on the strap…": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Salvando o teste na pulseira…"
+ },
+ "Lock the iPhone now": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Bloqueie o iPhone agora"
+ },
+ "The strap vibrates at %@ and the iPhone goes off at %@.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "A pulseira vibra às %1$@ e o iPhone toca às %2$@."
+ },
+ "Cancel the test": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Cancelar o teste"
+ },
+ "The strap didn't save the test": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "A pulseira não salvou o teste"
+ },
+ "Nothing will go off. Keep it near the iPhone and try again.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Nada vai tocar. Deixe-a perto do iPhone e tente de novo."
+ },
+ "How did it go?": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Como foi?"
+ },
+ "Did you feel the strap at %@?": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Você sentiu a pulseira às %@?"
+ },
+ "Did you hear the iPhone at %@?": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Você ouviu o iPhone às %@?"
+ },
+ "Yes": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Sim"
+ },
+ "No": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Não"
+ },
+ "If either one failed, the app says what to do and you can test again.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Se um dos dois falhou, o app diz o que fazer e o teste pode ser repetido."
+ },
+ "Both work": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Os dois funcionam"
+ },
+ "You felt the strap and heard the iPhone.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Você sentiu a pulseira e ouviu o iPhone."
+ },
+ "Make the strap snug": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Deixe a pulseira bem ajustada"
+ },
+ "It shouldn't slide on your arm. Then test again.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Ela não deve escorregar no braço. Depois, teste de novo."
+ },
+ "Turn the iPhone up": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Aumente o som do iPhone"
+ },
+ "Raise the volume in Settings, and check that OpenCircuit may use alarms.": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Aumente o volume em Ajustes e veja se o OpenCircuit pode usar alarmes."
+ },
+ "Play it in 10 seconds": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Tocar em 10 segundos"
+ },
+ "Test again": {
+  "comment": "Smart wake alarm: the test",
+  "pt-BR": "Testar de novo"
+ },
+ "Nothing will go off at %@": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Nada vai tocar às %@"
+ },
+ "The alarm isn't on the strap yet, and the iPhone is set to stay silent. Keep the strap near the iPhone.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "O alarme ainda não está na pulseira, e o iPhone está definido para não tocar. Deixe a pulseira perto dele."
+ },
+ "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit use alarms.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "O alarme ainda não está na pulseira, e o iOS não deixa o OpenCircuit usar alarmes."
+ },
+ "Allow alarms in Settings": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Permita alarmes em Ajustes"
+ },
+ "Allow notifications in Settings": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Permita notificações em Ajustes"
+ },
+ "Allow the iPhone alarm": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Permita o alarme do iPhone"
+ },
+ "Without that the iPhone doesn't go off. The strap still vibrates at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Sem isso o iPhone não toca. A pulseira ainda vibra às %@."
+ },
+ "Allow": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Permitir"
+ },
+ "Save the alarm again": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Salve o alarme de novo"
+ },
+ "iOS didn't accept the iPhone alarm. The strap still vibrates at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "O iOS não aceitou o alarme do iPhone. A pulseira ainda vibra às %@."
+ },
+ "Save again": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Salvar de novo"
+ },
+ "The strap still vibrates at %@": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "A pulseira ainda vibra às %@"
+ },
+ "It isn't connected. The change applies as soon as it connects.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela não está conectada. A mudança vale assim que ela conectar."
+ },
+ "Keep the strap near the iPhone": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Deixe a pulseira perto do iPhone"
+ },
+ "The alarm isn't on it yet. Until then only the iPhone goes off, at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "O alarme ainda não está nela. Por enquanto, só o iPhone toca, às %@."
+ },
+ "It still has the %@ alarm. The %@ one applies as soon as it connects.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela ainda tem o alarme das %1$@. O das %2$@ vale assim que ela conectar."
+ },
+ "It still has the old days. The change applies as soon as it connects.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela ainda tem os dias antigos. A mudança vale assim que ela conectar."
+ },
+ "Save the alarm on the strap again": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Salve o alarme de novo na pulseira"
+ },
+ "It was changed or deleted outside this screen. Until then only the iPhone goes off, at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ele foi alterado ou apagado fora desta tela. Por enquanto, só o iPhone toca, às %@."
+ },
+ "The strap didn't confirm it. Until then only the iPhone goes off, at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "A pulseira não confirmou. Por enquanto, só o iPhone toca, às %@."
+ },
+ "Delete an alarm from the strap": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Apague um alarme da pulseira"
+ },
+ "It's full (10 alarms). Until then only the iPhone goes off, at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela está cheia (10 alarmes). Por enquanto, só o iPhone toca, às %@."
+ },
+ "See the strap's alarms": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ver os alarmes da pulseira"
+ },
+ "Only the iPhone goes off": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Só o iPhone toca"
+ },
+ "Turn on Bluetooth": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ative o Bluetooth"
+ },
+ "Without it the strap can't vibrate early. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Sem ele, a pulseira não vibra antes. O alarme das %@ continua valendo."
+ },
+ "It's charging. On the charger, only the iPhone can wake you.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela está carregando. No carregador, só o iPhone pode acordar você."
+ },
+ "It isn't reading your heart rate. If you're wearing it, make it snug. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela não está lendo sua frequência cardíaca. Se já estiver com ela, deixe-a bem ajustada. O alarme das %@ continua valendo."
+ },
+ "No contact since %@. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Sem contato desde as %1$@. O alarme das %2$@ continua valendo."
+ },
+ "They aren't connected. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Eles não estão conectados. O alarme das %@ continua valendo."
+ },
+ "Charge the strap": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Carregue a pulseira"
+ },
+ "It's at %@%%. Below 20%% the app stops following, to leave battery for the %@ alarm.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela está com %1$@%%. Abaixo de 20%% o app não acompanha, para sobrar bateria para o alarme das %2$@."
+ },
+ "Charge the strap before bed": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Carregue a pulseira antes de dormir"
+ },
+ "It's at %@%%. When it passes 20%%, it vibrates by itself to warn you.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ela está com %@%%. Ao passar de 20%%, ela vibra sozinha para avisar."
+ },
+ "Charge the iPhone": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Carregue o iPhone"
+ },
+ "It's at %@%%. If it dies, only the strap vibrates, at %@.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "Ele está com %1$@%%. Se descarregar, só a pulseira vibra, às %2$@."
+ },
+ "You didn't feel the strap in the last test. Make it snug first.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "No último teste, você não sentiu a pulseira. Antes, deixe-a bem ajustada."
+ },
+ "You didn't hear the iPhone in the last test. Turn the volume up first.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "No último teste, você não ouviu o iPhone. Antes, aumente o volume."
+ },
+ "In the last test you didn't feel the strap or hear the iPhone.": {
+  "comment": "Smart wake alarm: when it needs the person",
+  "pt-BR": "No último teste, você não sentiu a pulseira nem ouviu o iPhone."
+ },
+ "Vibrates the strap at the time you set, or a little earlier if you're already stirring.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "Vibra na pulseira na hora marcada, ou um pouco antes, se você já estiver despertando."
+ },
+ "tomorrow": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "amanhã"
+ },
+ "All set": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "Tudo certo"
+ },
+ "Can vibrate from %@.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "Pode vibrar a partir das %@."
+ },
+ "It's charging.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "Ela está carregando."
+ },
+ "The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "O alarme das %@ continua valendo."
+ },
+ "vibrated early": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "vibrou antes"
+ },
+ "Your heart rate rose": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "Sua frequência cardíaca subiu"
+ },
+ "%@ min before %@.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "%1$@ min antes das %2$@."
+ },
+ "at the set time": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "na hora marcada"
+ },
+ "The night was followed to the end.": {
+  "comment": "Smart wake alarm: the card",
+  "pt-BR": "A noite foi acompanhada até o fim."
+ },
+ "What it looks at": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "O que ele olha"
+ },
+ "every second": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "a cada segundo"
+ },
+ "Compares the last 10 seconds with the 5 minutes before.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Compara os últimos 10 segundos com os 5 minutos anteriores."
+ },
+ "Jump that counts": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Salto que conta"
+ },
+ "%@ to %@ bpm": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "%1$@ a %2$@ bpm"
+ },
+ "It depends on how much your heart rate varies that night.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Depende de quanto sua frequência cardíaca varia naquela noite."
+ },
+ "When it can vibrate early": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Quando pode vibrar antes"
+ },
+ "Once a morning, for less than a minute. Never in the 20 minutes after you save the alarm.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Uma vez por manhã, por menos de um minuto. Nunca nos 20 minutos depois de salvar o alarme."
+ },
+ "Set time": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Hora marcada"
+ },
+ "It always counts. The strap vibrates for up to a minute.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Vale sempre. A pulseira vibra por até um minuto."
+ },
+ "What to expect": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "O que esperar"
+ },
+ "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Metade dessas vezes teria encontrado a pessoa acordada ou quase. A outra metade, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor."
+ },
+ "What helps": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Para dar certo"
+ },
+ "Keep the iPhone nearby with Bluetooth on, and don't swipe OpenCircuit closed.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Deixe o iPhone por perto, com o Bluetooth ativado, e não feche o OpenCircuit deslizando."
+ },
+ "In Sleep Focus, allow OpenCircuit's notifications. Otherwise the I'm up button doesn't show on the Lock Screen.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "No foco Sono, permita as notificações do OpenCircuit. Sem isso, o botão Já levantei não aparece na tela bloqueada."
+ },
+ "In AltStore, turn on Background Refresh. Without a refresh, OpenCircuit stops opening after 7 days.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "No AltStore, ligue Background Refresh. Sem renovar, o OpenCircuit para de abrir depois de 7 dias."
+ },
+ "If iOS installs an update during the night, the app can't follow until you unlock the iPhone.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Se o iOS instalar uma atualização durante a noite, o app só volta a acompanhar depois que você desbloquear o iPhone."
+ },
+ "It doesn't know your sleep stage: stages are worked out after the night ends. It doesn't use movement either.": {
+  "comment": "Smart wake alarm: how it works",
+  "pt-BR": "Não sabe em que fase do sono você está: as fases são calculadas depois que a noite termina. Também não usa movimento."
+ },
+ "One mark for each morning. The longer, the earlier.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Uma marca por manhã. Quanto mais longa, mais cedo."
+ },
+ "In total": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "No total"
+ },
+ "Vibrated early": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Vibrou antes"
+ },
+ "On average, %@ min before the set time.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Em média, %@ min antes da hora marcada."
+ },
+ "Waited for the set time": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Esperou a hora marcada"
+ },
+ "No clear sign before.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Nenhum sinal claro antes."
+ },
+ "Not followed": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Não acompanhou"
+ },
+ "Strap out of reach.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Pulseira fora de alcance."
+ },
+ "No heart rate from the strap.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Pulseira sem leitura da frequência cardíaca."
+ },
+ "Strap battery too low.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Bateria da pulseira baixa demais."
+ },
+ "App not running.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "App fechado."
+ },
+ "Strap battery": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Bateria da pulseira"
+ },
+ "Average use per night followed.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Gasto médio por noite acompanhada."
+ },
+ "Only you can tell whether it's worth it. To keep just the set time, tap Edit on the alarm screen.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Só você sabe se vale a pena. Para ficar só com a hora marcada, toque em Editar na tela do alarme."
+ },
+ "Mornings": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Manhãs"
+ },
+ "Vibrated at %@": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Vibrou às %@"
+ },
+ "Waited": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Esperou a hora"
+ },
+ "Up first": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Levantou antes"
+ },
+ "Minutes followed": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Minutos acompanhados"
+ },
+ "%@ of %@": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "%1$@ de %2$@"
+ },
+ "From %@%% to %@%%": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "De %1$@%% para %2$@%%"
+ },
+ "Share this night's record": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Compartilhar o registro desta noite"
+ },
+ "A text file with the time of each reading and your heart rate. It only leaves the iPhone if you send it.": {
+  "comment": "Smart wake alarm: past mornings",
+  "pt-BR": "Um arquivo de texto com a hora de cada leitura e sua frequência cardíaca. Só sai do iPhone se você enviar."
+ },
+ "The %@ alarm is saved": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "O alarme das %@ está salvo"
+ },
+ "Open OpenCircuit once so it can also vibrate a little earlier. If it doesn't open, refresh it in AltStore.": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "Abra o OpenCircuit uma vez para ele também poder vibrar um pouco antes. Se ele não abrir, renove no AltStore."
+ },
+ "The %@ alarm is only on the iPhone": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "O alarme das %@ está só no iPhone"
+ },
+ "The %@ alarm isn't saved yet": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "O alarme das %@ ainda não está salvo"
+ },
+ "Open OpenCircuit near the strap to save it there. If it doesn't open, refresh it in AltStore.": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "Abra o OpenCircuit com a pulseira por perto para salvar nela. Se ele não abrir, renove no AltStore."
+ },
+ "The strap vibrated at %@": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "A pulseira vibrou às %@"
+ },
+ "Your heart rate rose. The %@ alarm is still on. Already up? Hold here.": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "Sua frequência cardíaca subiu. O alarme das %@ continua valendo. Já levantou? Segure aqui."
+ },
+ "%@, time to wake up": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "%@, hora de acordar"
+ },
+ "The iPhone goes off at %@. Hold here to cancel it.": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "O iPhone toca às %@. Segure aqui para cancelar."
+ },
+ "OpenCircuit was closed": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "O OpenCircuit foi fechado"
+ },
+ "It won't vibrate early tonight. The %@ alarm is still on. To follow the night again, open the app.": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "Hoje ele não vibra antes. O alarme das %@ continua valendo. Para voltar a acompanhar, abra o app."
+ },
+ "Stop": {
+  "comment": "Smart wake alarm: notices",
+  "pt-BR": "Parar"
+ },
+ "Get Smart Wake Alarm Ready": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "Preparar o alarme inteligente"
+ },
+ "Starts following your strap for the smart wake alarm, without opening OpenCircuit. Use it in an automation that runs every evening at bedtime.": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "Começa a acompanhar a pulseira para o alarme inteligente, sem abrir o OpenCircuit. Use em uma automação que roda toda noite, na hora de dormir."
+ },
+ "The smart wake alarm is off.": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "O alarme inteligente está desativado."
+ },
+ "Ready. The %@ alarm can also vibrate a little earlier.": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "Pronto. O alarme das %@ também pode vibrar um pouco antes."
+ },
+ "The strap isn't connected. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "A pulseira não está conectada. O alarme das %@ continua valendo."
+ },
+ "Too early for the %@ alarm. Run this in the 10 hours before it.": {
+  "comment": "Smart wake alarm: shortcuts action",
+  "pt-BR": "Ainda é cedo para o alarme das %@. Execute nas 10 horas antes dele."
+ },
+ "The smart wake alarm belongs to the strap, so it turns off.": {
+  "comment": "Smart wake alarm: other places",
+  "pt-BR": "O alarme inteligente é da pulseira, então ele será desativado."
+ },
+ "From your smart wake alarm.": {
+  "comment": "Smart wake alarm: other places",
+  "pt-BR": "Do seu alarme inteligente."
+ },
+ "Time to wake up": {
+  "comment": "Smart wake alarm: the title of the iPhone's alarm",
+  "es": "Hora de despertar",
+  "de": "Zeit aufzuwachen",
+  "pt-BR": "Hora de acordar",
+  "it": "È ora di svegliarsi",
+  "fr": "C’est l’heure de se réveiller"
+ },
+ "Cancels the strap's alarm at %@ and the iPhone's at %@.": {
+  "comment": "Smart wake alarm: under the I'm up button, both times",
+  "es": "Cancela la alarma de la banda de las %1$@ y la del iPhone de las %2$@.",
+  "de": "Bricht den Alarm des Armbands um %1$@ und den des iPhone um %2$@ ab.",
+  "pt-BR": "Cancela o alarme da pulseira das %1$@ e o do iPhone das %2$@.",
+  "it": "Annulla l’allarme della fascia delle %1$@ e quello dell’iPhone delle %2$@.",
+  "fr": "Annule l’alarme du bracelet de %1$@ et celle de l’iPhone de %2$@."
+ },
+ "Cancels the strap's alarm at %@.": {
+  "comment": "Smart wake alarm: under the I'm up button, only the strap is left",
+  "es": "Cancela la alarma de la banda de las %@.",
+  "de": "Bricht den Alarm des Armbands um %@ ab.",
+  "pt-BR": "Cancela o alarme da pulseira das %@.",
+  "it": "Annulla l’allarme della fascia delle %@.",
+  "fr": "Annule l’alarme du bracelet de %@."
+ },
+ "Skipping %@": {
+  "comment": "Smart wake alarm: one morning is skipped; %@ is a weekday further away than tomorrow",
+  "es": "Sin alarma el %@",
+  "de": "Kein Alarm am %@",
+  "pt-BR": "Pulando %@",
+  "it": "Nessun allarme %@",
+  "fr": "Pas d’alarme %@"
+ }
+}
