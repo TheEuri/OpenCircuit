@@ -33,7 +33,8 @@ struct HelioDeviceInfoView: View {
         HelioStatus.from(connection: connection.state, phase: session?.phase,
                          hasKey: hasKey, keyRejected: keyRejected,
                          hasSavedStrap: HelioConnection.hasSavedStrap,
-                         endedBusy: connection.endedBusy)
+                         endedBusy: connection.endedBusy,
+                         keyKeepsBeingRefused: session?.keyKeepsBeingRefused == true)
     }
 
     var body: some View {

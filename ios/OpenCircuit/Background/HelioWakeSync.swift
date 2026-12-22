@@ -61,6 +61,8 @@ enum HelioWakePolicy {
 
     /// The skip reason while the app records a strap workout (#227, review-238 B1).
     static let workoutHoldsStrapReason = "a strap workout holds the strap"
+    /// The skip reason during the night of the smart wake alarm (`SmartAlarmLinkHold`).
+    static let smartAlarmHoldsStrapReason = "the smart wake alarm holds the strap"
     /// The skip reason inside `reconnectCooldown` of the last background run's start.
     static let cooldownReason = "a background run started under \(Int(reconnectCooldown / 60)) min ago"
 
@@ -74,13 +76,16 @@ enum HelioWakePolicy {
 
     static func action(for wake: HelioWake, strapChosen: Bool, appIsActive: Bool, runActive: Bool,
                        lastCompletedSync: Date?, lastBackgroundRunStart: Date?, now: Date,
-                       workoutHoldsStrap: Bool = false) -> Action {
+                       workoutHoldsStrap: Bool = false, smartAlarmHoldsStrap: Bool = false) -> Action {
         guard strapChosen else { return .skip("the strap isn't the chosen device") }
         // Review-238 B1: a strap workout's link carries its heart-rate stream until End. No wake (a
         // reconnect, a restoration, the woke-up hint, the Health step delivery, the stream's own traffic
         // on the held link) may sync, tear down or disconnect it; the sync the workout held back runs
         // when it ends (`StrapWorkoutRecorder.end`).
         if workoutHoldsStrap { return .skip(workoutHoldsStrapReason) }
+        // The same for the smart wake alarm's night. In front too: nobody asked for these syncs, and the alarm
+        // runs the one it held back itself.
+        if smartAlarmHoldsStrap { return .skip(smartAlarmHoldsStrapReason) }
         if appIsActive {
             // In front, a connect made there syncs on connect, and a session that came up in the
             // background syncs when the app comes to the front (`HelioActivationSync`, review-225e
@@ -130,10 +135,11 @@ struct HelioIdleTrafficGate {
     private(set) var lastCheck: Date?
 
     /// `workoutHoldsStrap`: during a strap workout the link carries the heart-rate stream, which is the
-    /// app's own traffic, never a wake (#227, review-238 B1).
+    /// app's own traffic, never a wake (#227, review-238 B1). `smartAlarmHoldsStrap`: nor during the night of
+    /// the smart wake alarm.
     mutating func shouldCheck(now: Date, appIsActive: Bool, syncing: Bool, runActive: Bool,
-                              workoutHoldsStrap: Bool = false) -> Bool {
-        guard !appIsActive, !syncing, !runActive, !workoutHoldsStrap else { return false }
+                              workoutHoldsStrap: Bool = false, smartAlarmHoldsStrap: Bool = false) -> Bool {
+        guard !appIsActive, !syncing, !runActive, !workoutHoldsStrap, !smartAlarmHoldsStrap else { return false }
         if let last = lastCheck, now >= last, now.timeIntervalSince(last) < Self.checkInterval { return false }
         lastCheck = now
         return true
@@ -199,6 +205,8 @@ final class HelioWakeCoordinator {
         var note: @MainActor (HelioWake, String) -> Void
         /// The app records a strap workout (#227): every wake skips (review-238 B1).
         var workoutHoldsStrap: @MainActor () -> Bool = { StrapWorkoutRecorder.holdsStrapLink }
+        /// The night of the smart wake alarm is using the strap: every wake skips.
+        var smartAlarmHoldsStrap: @MainActor () -> Bool = { SmartAlarmLinkHold().holds(at: Date()) }
         /// Decision 87d: a woke-up event skipped for the cooldown asks for an app refresh at this date
         /// (`StrapNightRefresh.recordAfterSkippedWokeUp` in the app); false when an earlier pending one
         /// was kept. A no-op in tests that don't drive it.
@@ -223,7 +231,7 @@ final class HelioWakeCoordinator {
             for: wake, strapChosen: env.strapChosen(), appIsActive: env.appIsActive(),
             runActive: env.runActive() || isRunning, lastCompletedSync: env.state.lastCompletedSync,
             lastBackgroundRunStart: env.state.lastBackgroundRunStart, now: env.now(),
-            workoutHoldsStrap: env.workoutHoldsStrap())
+            workoutHoldsStrap: env.workoutHoldsStrap(), smartAlarmHoldsStrap: env.smartAlarmHoldsStrap())
         switch action {
         case .skip(let reason):
             // Decision 87d: a woke-up event inside the cooldown isn't lost: it asks for an app refresh
@@ -238,10 +246,12 @@ final class HelioWakeCoordinator {
                     : "; an earlier refresh is pending"
             }
             // A reconnect or Health delivery that has nothing to do is the common case: noted only
-            // for the woke-up event, which should always lead somewhere, and for a workout's hold.
+            // for the woke-up event, which should always lead somewhere, and for a workout's hold (or the
+            // smart wake alarm's).
             if wake == .strapEvent, let noteWokeUpSkip = env.noteWokeUpSkip {
                 noteWokeUpSkip(text)
-            } else if wake == .strapEvent || reason == HelioWakePolicy.workoutHoldsStrapReason {
+            } else if wake == .strapEvent || reason == HelioWakePolicy.workoutHoldsStrapReason
+                        || reason == HelioWakePolicy.smartAlarmHoldsStrapReason {
                 env.note(wake, text)
             }
             once.call()

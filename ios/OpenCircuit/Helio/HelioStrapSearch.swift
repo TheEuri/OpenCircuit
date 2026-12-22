@@ -1,4 +1,5 @@
 import Foundation
+import ZeppKit
 
 /// #372: telling two Helio Straps apart.
 ///
@@ -43,4 +44,16 @@ struct HelioStrapSearch: Equatable {
 
     /// A strap accepted the key, or a new connect started: forget the refusals.
     mutating func reset() { refused = [] }
+
+    // MARK: A strap another app holds (smart wake alarm)
+
+    /// What iOS is asked about: the strap's main service and standard heart rate (`docs/ZEPP_PROTOCOL.md` §2).
+    static let services = [ZeppGATT.mainServiceUUID, ZeppGATT.heartRateServiceUUID]
+
+    /// The strap to take among the devices any app on this phone is connected to, as if the search had found
+    /// it: the same name check, and none that refused the key.
+    // SPEC-GAP: whether a strap that is connected goes on advertising isn't specified (§1).
+    func heldStrap(among connected: [(id: UUID, name: String?)]) -> UUID? {
+        connected.first { !skips($0.id) && ZeppDeviceModel.match(advertisedName: $0.name ?? "") == .helioStrap }?.id
+    }
 }

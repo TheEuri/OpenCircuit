@@ -1300,8 +1300,9 @@ final class HelioStatusTests: XCTestCase {
     func testTheZeppCoexistenceCopyIsVerbatim() {
         XCTAssertEqual(HelioStatus.dontUnpairCopy,
                        "Don't unpair the strap in the Zepp app; unpairing makes the key stop working.")
+        // Smart wake alarm: Zepp shares the strap's link and stays open, so nobody is asked to close or delete it.
         XCTAssertEqual(HelioStatus.zeppBluetoothCopy,
-                       "To let OpenCircuit connect, turn off Bluetooth for Zepp (Settings ▸ Zepp ▸ Bluetooth) or delete the Zepp app.")
+                       "Zepp can stay open. If the strap doesn't answer, wait a minute and try again.")
         let busy = HelioStatus.from(connection: .connected, phase: .strapBusy, hasKey: true, keyRejected: false, hasSavedStrap: true)
         XCTAssertTrue(busy.detail?.contains(HelioStatus.zeppBluetoothCopy) == true)
         XCTAssertTrue(HelioStatus.keyGuideURL.absoluteString.hasSuffix("docs/HELIO_KEY_EXTRACTION.md"))

@@ -38,7 +38,9 @@ final class HelioConnection: NSObject {
     }
 
     private(set) var state: State = .idle
-    private(set) var session: HelioSession?
+    private(set) var session: HelioSession? {
+        didSet { if let oldValue, oldValue !== session { tellAlarmStrapIsGone() } }   // smart wake alarm
+    }
     /// The link's signal strength while the find screen polls it.
     private(set) var rssi: Int?
     /// The last connection ended with the strap refusing auth in a way that looks like another
@@ -100,6 +102,9 @@ final class HelioConnection: NSObject {
     @ObservationIgnored private var activationSync = HelioActivationSync()
     /// #372: straps that refused the key in this foreground connect (`HelioStrapSearch`).
     @ObservationIgnored private(set) var strapSearch = HelioStrapSearch()
+    /// Smart wake alarm (`HelioConnection+SmartAlarm.swift`): what its listener has been told.
+    @ObservationIgnored var alarmNews = StrapAlarmNews()
+    @ObservationIgnored var clockObservers: [NSObjectProtocol] = []
 
     private enum PendingAction { case scan, reconnect, resumeRestored }
 
@@ -126,6 +131,7 @@ final class HelioConnection: NSObject {
                                   now: Date())
             }
         }
+        observeClockChanges()   // smart wake alarm
     }
 
     // MARK: Saved strap
@@ -170,6 +176,17 @@ final class HelioConnection: NSObject {
             return
         }
         pendingAction = nil
+        // Smart wake alarm: a strap that Zepp holds may not advertise at all, but iOS lists it.
+        let held = central?.retrieveConnectedPeripherals(withServices: HelioStrapSearch.services.map { CBUUID(string: $0) }) ?? []
+        if let id = strapSearch.heldStrap(among: held.map { (id: $0.identifier, name: $0.name) }),
+           let strap = held.first(where: { $0.identifier == id }) {
+            scanTimeoutTask?.cancel()
+            adopt(strap)
+            state = .connecting
+            helioLog.notice("helio: another app on this phone holds the strap; connecting to it")
+            central?.connect(strap, options: nil)
+            return
+        }
         state = .searching
         // SPEC-GAP: the strap's advertised services are unknown (§1, §10 item 1), so the scan is
         // unfiltered and matched by name. Foreground only: iOS drops unfiltered background scans.
@@ -225,7 +242,8 @@ final class HelioConnection: NSObject {
         // Never leave the strap buzzing (§15.4): the stop goes out, and gets half a second to leave
         // the radio (HelioVerify's margin), before the link is cancelled.
         // A sync in progress gets its `03 09` before the link goes (the strap keeps the data either way).
-        let wasBusy = session?.isFinding == true || session?.syncing == true
+        let wasBusy = session?.isFinding == true || session?.syncing == true || session?.isCalling == true
+        session?.smartWakeLetsGo()   // smart wake alarm: its call and its stream stop too
         session?.stopFind()
         session?.stopLiveHeartRate()
         session?.abortSync()
@@ -265,7 +283,7 @@ final class HelioConnection: NSObject {
 
     /// Drop and re-open the link: a fresh auth with the key saved now.
     func reconnectNow() {
-        let wasFinding = session?.isFinding == true || session?.syncing == true
+        let wasFinding = session?.isFinding == true || session?.syncing == true || session?.isCalling == true
         disconnect()
         strapSearch.reset()
         let reopen = { [weak self] in
@@ -307,6 +325,11 @@ final class HelioConnection: NSObject {
     /// the app goes back to the first refusing strap (standard heart rate only).
     private func searchRanOut() {
         guard let first = strapSearch.ranOut() else {
+            state = .notFound
+            return
+        }
+        // Smart wake alarm: a key that some strap accepted isn't wrong; its strap just isn't one of these.
+        guard !keyStore.wasEverAccepted else {
             state = .notFound
             return
         }
@@ -409,6 +432,8 @@ final class HelioConnection: NSObject {
             appIsActive: Self.appIsActive, backgroundRunActive: backgroundRunAdoptsNewSessions || activeBackgroundRuns > 0)
         made.session = session
         self.session = session
+        session.extraTime = StrapExtraTime(.live)   // smart wake alarm
+        prepareForSmartAlarm(session)               // smart wake alarm
         // Shortcuts' wake alarm (#260, decision 52b): a request saved while the strap was away is
         // applied right after this connection's setup reads the alarm list.
         StrapWakeAlarmApplier.shared.attach(to: session)
@@ -589,9 +614,12 @@ struct HelioActivationSync {
     /// it) is younger than `ForegroundAutoSync.interval`.
     /// `workoutHoldsStrap` (#227, review-238 B1): a strap workout holds the link; nothing is started and
     /// the throttle doesn't count it. The workout's own End runs the sync it held back.
+    /// `smartAlarmNeedsStrap`: the same in the smart wake alarm's window, where seconds count.
     mutating func shouldSync(phase: HelioSession.Phase, syncing: Bool, finding: Bool, liveHeartRate: Bool,
-                             lastCompletedSync: Date?, now: Date, workoutHoldsStrap: Bool = false) -> Bool {
-        guard phase == .ready, !syncing, !finding, !liveHeartRate, !workoutHoldsStrap else { return false }
+                             lastCompletedSync: Date?, now: Date, workoutHoldsStrap: Bool = false,
+                             smartAlarmNeedsStrap: Bool = false) -> Bool {
+        guard phase == .ready, !syncing, !finding, !liveHeartRate, !workoutHoldsStrap,
+              !smartAlarmNeedsStrap else { return false }
         if let last = [lastStarted, lastCompletedSync].compactMap({ $0 }).max(),
            now >= last, now.timeIntervalSince(last) < ForegroundAutoSync.interval { return false }
         lastStarted = now
@@ -606,8 +634,9 @@ extension HelioConnection {
     static func becameActive(_ session: HelioSession, gate: inout HelioActivationSync, lastCompletedSync: Date?, now: Date) {
         session.appDidBecomeActive()
         if gate.shouldSync(phase: session.phase, syncing: session.syncing, finding: session.isFinding,
-                           liveHeartRate: session.liveHeartRateRunning, lastCompletedSync: lastCompletedSync, now: now,
-                           workoutHoldsStrap: StrapWorkoutRecorder.holdsStrapLink) {
+                           liveHeartRate: session.streamKeepsSyncOut, lastCompletedSync: lastCompletedSync, now: now,
+                           workoutHoldsStrap: StrapWorkoutRecorder.holdsStrapLink,
+                           smartAlarmNeedsStrap: session.smartWakeEnvironment.hold.isInWindow(at: now)) {
             session.syncHistory(manual: false)
         }
         session.activationSyncWasDecided()   // decision 81b: live heart rate on open goes after this
@@ -651,14 +680,21 @@ extension HelioConnection {
         case .strapMessage(let endpoint, let opcode, let length):
             breadcrumbs.strapMessage(endpoint: endpoint, opcode: opcode, length: length)
             idleTrafficArrived()
+            tellAlarmStrapSpoke()   // smart wake alarm
         case .strapNotification(let characteristic):
             breadcrumbs.strapNotification(characteristic: characteristic.rawValue)
             idleTrafficArrived()
+            tellAlarmStrapSpoke()   // smart wake alarm
+        case .otherAppLoggedIn:
+            // Smart wake alarm: no wake of its own (the strap said nothing new), but the app is running now.
+            breadcrumbs.otherAppLoggedIn()
+            tellAlarmStrapSpoke()
         case .wokeUp:
             // Decision 33, §16.4: an opportunistic hint (🔴 whether the Helio sends it). It carries no
             // time, so nothing is written from it: the catch-up fetches history and the night selection
             // decides. Not a finalization either: the night still waits for its settle margin (decision
             // 31 is about Sleep Focus only).
+            Self.smartAlarmListener?.strapSaidAwake()   // smart wake alarm: before a wake it may be holding back
             Self.wakeHandler(.strapEvent)
         case .fellAsleep:
             break   // a breadcrumb only (the strap-message line above)
@@ -689,7 +725,8 @@ extension HelioConnection {
     private func idleTrafficArrived() {
         guard idleTraffic.shouldCheck(now: Date(), appIsActive: Self.appIsActive, syncing: session?.syncing == true,
                                       runActive: activeBackgroundRuns > 0,
-                                      workoutHoldsStrap: StrapWorkoutRecorder.holdsStrapLink) else { return }
+                                      workoutHoldsStrap: StrapWorkoutRecorder.holdsStrapLink,
+                                      smartAlarmHoldsStrap: SmartAlarmLinkHold().holds(at: Date())) else { return }
         Self.wakeHandler(.idleTraffic)
     }
 
@@ -829,6 +866,7 @@ extension HelioConnection: CBCentralManagerDelegate {
     /// driven without CoreBluetooth (review-238 S1).
     func installSessionForTesting(_ session: HelioSession, wantConnection: Bool = true) {
         self.session = session
+        prepareForSmartAlarm(session)   // smart wake alarm
         self.wantConnection = wantConnection
         state = .connected
     }

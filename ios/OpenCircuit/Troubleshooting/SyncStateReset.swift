@@ -20,6 +20,8 @@ struct SyncStateReset {
     enum Blocker: Equatable {
         case syncing
         case workout
+        /// The night of the smart wake alarm is using the strap.
+        case smartAlarm
     }
 
     enum Outcome: Equatable {
@@ -44,6 +46,8 @@ struct SyncStateReset {
     var syncRunning: @MainActor () -> Bool
     /// A workout is recording (the ring's or phone's, persisted; or the strap's, in this process).
     var workoutRunning: @MainActor () -> Bool
+    /// The night of the smart wake alarm is using the strap (`SmartAlarmLinkHold`).
+    var smartAlarmRunning: @MainActor () -> Bool = { false }
     /// Clears the strap's in-memory busy latch. A no-op with the ring chosen.
     var clearStrapBusyLatch: @MainActor () -> Void
     var now: @MainActor () -> Date = { Date() }
@@ -53,6 +57,7 @@ struct SyncStateReset {
     /// Why the reset can't run now, or nil when it can. A workout wins: it is the longer wait.
     func blocker() -> Blocker? {
         if workoutRunning() { return .workout }
+        if smartAlarmRunning() { return .smartAlarm }
         if syncRunning() { return .syncing }
         return nil
     }
@@ -132,6 +137,7 @@ extension SyncStateReset {
             defaults: .standard,
             syncRunning: { Activity.current().syncRunning },
             workoutRunning: { Activity.current().workoutRunning },
+            smartAlarmRunning: { ActiveDeviceChoiceStore.persisted() == .helioStrap && SmartAlarmLinkHold().holds(at: Date()) },
             clearStrapBusyLatch: {
                 guard ActiveDeviceChoiceStore.persisted() == .helioStrap else { return }
                 HelioConnection.shared.clearBusyLatch()

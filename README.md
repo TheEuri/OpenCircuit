@@ -140,14 +140,14 @@ kept in the iOS Keychain on this phone only, and never shown again, logged or ex
 **Living with the Zepp app**
 
 - Don't unpair the strap in the Zepp app; unpairing makes the key stop working.
-- To let OpenCircuit connect, turn off Bluetooth for Zepp (Settings ▸ Zepp ▸ Bluetooth) or
-  delete the Zepp app.
+- Zepp can stay installed and open: both apps share the strap's connection. If OpenCircuit ever
+  says the strap is busy, wait a minute and try again.
 
 If the strap refuses the key, OpenCircuit says "Key rejected" and doesn't retry it until you
-paste a new one. If another phone or app seems to hold the strap, it says "Strap busy" and
-waits for you to try again (opening the app counts), or until the app is next launched, which iOS
-may do in the background. That one retry per launch is how the strap comes back once Zepp lets go
-of it.
+paste a new one. A key this strap has accepted before is different: two apps that log in at the
+same moment can make it refuse a good key, so OpenCircuit goes on trying by itself. If another
+phone or app seems to hold the strap, it says "Strap busy" and waits for you to try again (opening
+the app counts), or until the app is next launched, which iOS may do in the background.
 
 **What stays in the app**
 
