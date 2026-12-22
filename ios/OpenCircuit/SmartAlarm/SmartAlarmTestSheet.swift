@@ -45,7 +45,7 @@ struct SmartAlarmTestSheet: View {
             } else {
                 SmartAlarmTestStart(snapshot: snapshot, actions: actions, now: now, start: start)
             }
-        case .preparing, .waiting, .failed:
+        case .preparing, .waiting, .failed, .strapFull:
             SmartAlarmTestProgress(phase: snapshot.rehearsal, canRetry: snapshot.isConnected, retry: start,
                                    cancel: actions.cancelRehearsal)
         case .asking(let plan):
@@ -72,7 +72,7 @@ struct SmartAlarmTestSheet: View {
 
     /// A running test goes on without this page. One that failed has been read, and is no news the next time.
     private func forgetFailure() {
-        if snapshot.rehearsal == .failed { actions.cancelRehearsal() }
+        if [.failed, .strapFull].contains(snapshot.rehearsal) { actions.cancelRehearsal() }
     }
 
     /// Seconds until `SmartAlarmRehearsal.plan(at:)` names a later minute: a little before the minute itself changes.
@@ -105,8 +105,7 @@ private struct SmartAlarmTestStart: View {
     var body: some View {
         let plan = SmartAlarmRehearsal.plan(at: max(now, later ?? now), withPhone: withPhone)
         List {
-            SmartAlarmTestHeading(title: String(localized: "Three minutes now"),
-                                  text: String(localized: "To find out today, and not at \(alarmTime), whether you feel the strap and hear the iPhone."))
+            SmartAlarmTestHeading(title: String(localized: "Three minutes now"), text: purpose)
             Section {
                 SmartAlarmTestStep(number: 1, title: String(localized: "Put the strap on"))
                 SmartAlarmTestStep(number: 2, title: String(localized: "Leave the iPhone as it is at night"),
@@ -135,6 +134,11 @@ private struct SmartAlarmTestStart: View {
             try? await Task.sleep(for: .seconds(left))
             if !Task.isCancelled { later = now.addingTimeInterval(left) }
         }
+    }
+
+    private var purpose: String {
+        withPhone ? String(localized: "To find out today, and not at \(alarmTime), whether you feel the strap and hear the iPhone.")
+            : String(localized: "To find out today, and not at \(alarmTime), whether you feel the strap.")
     }
 
     private var alarmTime: String { SmartAlarmNotice.clock(SmartAlarmDraft.date(of: snapshot.settings.minuteOfDay)) }
@@ -212,24 +216,34 @@ private struct SmartAlarmTestStep: View {
 // MARK: - During
 
 /// The same picture from the first second on: the strap's mark lights up when the strap has confirmed, and all of them go
-/// out when it hasn't.
+/// out when it hasn't, or can't.
 private struct SmartAlarmTestProgress: View {
     let phase: SmartAlarmRehearsal.Phase
     let canRetry: Bool
     let retry: () -> Void
     let cancel: () -> Void
 
+    @State private var showsStrapAlarms = false
+
     var body: some View {
         ScrollView {
             picture.padding(.horizontal, 20).padding(.vertical, 10)
         }
         .background(Theme.pageBackground)
-        .smartAlarmPinned {
-            if phase == .failed {
-                SmartAlarmMainButton(title: String(localized: "Try again"), action: retry).disabled(!canRetry)
-            } else {
-                Button("Cancel the test", action: cancel)
-            }
+        .smartAlarmPinned { buttons }
+        .navigationDestination(isPresented: $showsStrapAlarms) { HelioAlarmsView(connection: HelioConnection.shared) }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        switch phase {
+        case .failed:
+            SmartAlarmMainButton(title: String(localized: "Try again"), action: retry).disabled(!canRetry)
+        case .strapFull:
+            SmartAlarmMainButton(title: SmartAlarmStory.Action.showStrapAlarms.title) { showsStrapAlarms = true }
+            Button("Try again", action: retry).disabled(!canRetry)
+        case .idle, .preparing, .waiting, .asking:
+            Button("Cancel the test", action: cancel)
         }
     }
 
@@ -243,12 +257,19 @@ private struct SmartAlarmTestProgress: View {
             let text = String(localized: "Lock the iPhone now"), detail = whatComes(plan)
             return SmartAlarmPicture(dial: dial(plan, isSaved: true), middle: .words(centre(plan)), headline: .init(text: text),
                                      detail: detail, spoken: "\(text). \(detail)")
+        case .strapFull:
+            return nothingSet(String(localized: "Delete an alarm from the strap"),
+                              String(localized: "The strap is full (10 alarms).") + " "
+                                  + String(localized: "The test needs room for one more, for a few minutes."))
         case .failed, .idle, .asking:
-            let text = String(localized: "The strap didn't save the test")
-            let detail = String(localized: "Nothing will go off. Keep it near the iPhone and try again.")
-            return SmartAlarmPicture(dial: .off, middle: .sign(.circleAlert, .orange), headline: .init(text: text), detail: detail,
-                                     spoken: "\(text). \(detail)")
+            return nothingSet(String(localized: "The strap didn't save the test"),
+                              String(localized: "Nothing will go off. Keep it near the iPhone and try again."))
         }
+    }
+
+    private func nothingSet(_ text: String, _ detail: String) -> SmartAlarmPicture {
+        SmartAlarmPicture(dial: .off, middle: .sign(.circleAlert, .orange), headline: .init(text: text), detail: detail,
+                          spoken: "\(text). \(detail)")
     }
 
     private func whatComes(_ plan: SmartAlarmRehearsal.Plan) -> String {

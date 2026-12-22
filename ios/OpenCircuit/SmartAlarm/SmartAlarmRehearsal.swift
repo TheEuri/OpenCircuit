@@ -26,6 +26,8 @@ final class SmartAlarmRehearsal {
         case waiting(Plan)
         /// The strap didn't confirm in time. Nothing goes off.
         case failed
+        /// Nor now: the strap's ten places for alarms are taken, and the test needs one of its own.
+        case strapFull
         /// All of it has gone off: what did the person notice?
         case asking(Plan)
     }
@@ -44,7 +46,7 @@ final class SmartAlarmRehearsal {
     var isRunning: Bool {
         switch phase {
         case .preparing, .waiting: return true
-        case .idle, .failed, .asking: return slot.isWorking
+        case .idle, .failed, .strapFull, .asking: return slot.isWorking
         }
     }
 
@@ -123,19 +125,22 @@ final class SmartAlarmRehearsal {
         if let last = plan?.lastAt ?? failedAt, now.timeIntervalSince(last) >= Self.remembered { return cancel() }
         guard let plan else { return }
         if case .preparing = phase {
-            if case .saved = slot.state {
-                phase = .waiting(plan)
-            } else if now >= plan.strapAt.addingTimeInterval(-Self.lastWrite) {
-                cancel()
-                phase = .failed
-                failedAt = now
-                return
+            switch slot.state {
+            case .saved: phase = .waiting(plan)
+            case .noFreeSlot: return fail(.strapFull, at: now)
+            default: if now >= plan.strapAt.addingTimeInterval(-Self.lastWrite) { return fail(.failed, at: now) }
             }
         }
         let strapIsQuiet = plan.strapAt.addingTimeInterval(Self.strapIsQuietAfter)
         if now >= strapIsQuiet { slot.want(nil, quietUntil: nil, expires: nil) }
         let asksAt = plan.phoneAt?.addingTimeInterval(Self.askAfterPhone) ?? strapIsQuiet
         if case .waiting = phase, now >= asksAt { phase = .asking(plan) }
+    }
+
+    private func fail(_ how: Phase, at now: Date) {
+        cancel()
+        phase = how
+        failedAt = now
     }
 
     private func store() {

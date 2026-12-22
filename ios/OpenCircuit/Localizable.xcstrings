@@ -8148,6 +8148,41 @@
         }
       }
     },
+    "The test needs room for one more, for a few minutes." : {
+      "comment" : "Smart wake alarm: the test. After \"The strap is full (10 alarms).\"",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Test braucht für ein paar Minuten Platz für einen weiteren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prueba necesita espacio para una más, durante unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le test a besoin de place pour une de plus, pendant quelques minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prova ha bisogno di spazio per un’altra, per qualche minuto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teste precisa de espaço para mais um, por alguns minutos."
+          }
+        }
+      }
+    },
     "Then only the strap can wake you. If it doesn't, nothing else goes off." : {
       "comment" : "Smart wake alarm: editing",
       "localizations" : {
@@ -8319,6 +8354,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ a %2$@ bpm"
+          }
+        }
+      }
+    },
+    "To find out today, and not at %@, whether you feel the strap." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So weißt du schon heute, ob du das Armband spürst, und nicht erst um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para saber hoy, y no a las %@, si sientes la banda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per scoprire oggi, e non alle %@, se senti la fascia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para saber hoje, e não às %@, se você sente a pulseira."
           }
         }
       }

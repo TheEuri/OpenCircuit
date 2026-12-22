@@ -120,6 +120,22 @@ final class SmartAlarmRehearsalTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SmartAlarmRehearsal.Answer.self, from: JSONEncoder().encode(alone)), alone)
     }
 
+    // MARK: No room on the strap
+
+    /// The real alarm may be one of the ten, and safe. Waiting makes no room for the test's.
+    func testAFullStrapEndsTheTestAtOnce() async {
+        let alarm = await makeAlarm()
+        slots["rehearsal"]?.isFull = true
+        await startTest(alarm)
+        XCTAssertEqual(alarm.snapshot.rehearsal, .strapFull)
+        XCTAssertFalse(sounder.whens.contains(.once(start + 160)), "nothing goes off")
+        XCTAssertFalse(alarm.rehearsal.isRunning)
+
+        slots["rehearsal"]?.isFull = false
+        await startTest(alarm)
+        XCTAssertEqual(alarm.snapshot.rehearsal, .waiting(.init(strapAt: start + 100, phoneAt: start + 160)), "one was deleted")
+    }
+
     // MARK: Nobody answers
 
     func testATestNobodyAnswersEndsByItself() async {

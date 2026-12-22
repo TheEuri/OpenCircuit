@@ -7,8 +7,8 @@ import SwiftUI
 
 extension SmartAlarmDemo {
     /// - Parameter id: `smart-alarm-edit`, `-first-time`, `-how`, `-mornings`, `-morning`, `-test` and its steps
-    ///   (`-preparing`, `-waiting`, `-failed`, `-asking`, `-result`, `-no-strap`, `-no-phone`), each also with `-alone`
-    ///   at the end: the iPhone is switched off in the alarm. nil for any other.
+    ///   (`-preparing`, `-waiting`, `-failed`, `-full`, `-asking`, `-result`, `-no-strap`, `-no-phone`), each also with
+    ///   `-alone` at the end: the iPhone is switched off in the alarm. nil for any other.
     @MainActor
     static func sheet(_ id: String) -> AnyView? {
         guard id.hasPrefix("smart-alarm-") else { return nil }
@@ -27,6 +27,7 @@ extension SmartAlarmDemo {
             case "-preparing": s.rehearsal = .preparing(plan)
             case "-waiting": s.rehearsal = .waiting(plan)
             case "-failed": s.rehearsal = .failed
+            case "-full": s.rehearsal = .strapFull
             case "-asking": s.rehearsal = .asking(plan)
             case "-result": result = .init(plan: plan, feltStrap: true, heardPhone: isAlone ? nil : true)
             case "-no-strap": result = .init(plan: plan, feltStrap: false, heardPhone: isAlone ? nil : true)

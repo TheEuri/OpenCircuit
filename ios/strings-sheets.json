@@ -38,5 +38,21 @@
     "pt-BR": "Você sentiu a vibração.",
     "it": "Hai sentito la vibrazione.",
     "fr": "Vous avez senti la vibration."
+  },
+  "To find out today, and not at %@, whether you feel the strap.": {
+    "comment": "Smart wake alarm: the test, without the iPhone",
+    "es": "Para saber hoy, y no a las %@, si sientes la banda.",
+    "de": "So weißt du schon heute, ob du das Armband spürst, und nicht erst um %@.",
+    "pt-BR": "Para saber hoje, e não às %@, se você sente a pulseira.",
+    "it": "Per scoprire oggi, e non alle %@, se senti la fascia.",
+    "fr": "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet."
+  },
+  "The test needs room for one more, for a few minutes.": {
+    "comment": "Smart wake alarm: the test. After \"The strap is full (10 alarms).\"",
+    "es": "La prueba necesita espacio para una más, durante unos minutos.",
+    "de": "Der Test braucht für ein paar Minuten Platz für einen weiteren.",
+    "pt-BR": "O teste precisa de espaço para mais um, por alguns minutos.",
+    "it": "La prova ha bisogno di spazio per un’altra, per qualche minuto.",
+    "fr": "Le test a besoin de place pour une de plus, pendant quelques minutes."
   }
 }
