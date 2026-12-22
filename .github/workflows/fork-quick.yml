@@ -77,6 +77,7 @@ jobs:
             test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
       - name: Screenshots
         if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 30
         env: { SHOT_WAIT: '9' }
         run: bash ios/scripts/fork_screens.sh "$UDID" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
       - if: (success() || failure()) && steps.build.outcome == 'success'
