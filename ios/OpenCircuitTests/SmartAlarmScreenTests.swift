@@ -110,11 +110,14 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     // MARK: The page itself
 
-    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil) -> (UIWindow, UIView) {
+    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil,
+                      with change: (inout SmartAlarmSnapshot) -> Void = { _ in }) -> (UIWindow, UIView) {
         AccessibilityTestSupport.enableAutomation()
         let demo = SmartAlarmDemo.snapshot(state)
+        var snapshot = demo.snapshot
+        change(&snapshot)
         let page = NavigationStack {
-            SmartAlarmScreen(snapshot: demo.snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
+            SmartAlarmScreen(snapshot: snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
         }
         let controller = UIHostingController(rootView: page)
         // Tall enough for a lazy list to have all of its rows.
@@ -162,6 +165,22 @@ final class SmartAlarmScreenTests: XCTestCase {
             window.isHidden = true
         }
         XCTAssertEqual(done, ["up", "undo", "skip", "undo"])
+    }
+
+    /// The test may go on without its sheet. Only the person can end it.
+    func testATestThatWaitsForItsAnswerComesBackByItself() {
+        func opensASheet(_ phase: SmartAlarmRehearsal.Phase) -> Bool {
+            let (window, _) = open(.evening) { $0.rehearsal = phase }
+            let isOpen = window.rootViewController?.presentedViewController != nil
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            return isOpen
+        }
+        let plan = SmartAlarmRehearsal.plan(at: Date())
+        XCTAssertTrue(opensASheet(.asking(plan)))
+        XCTAssertTrue(opensASheet(.failed), "nothing will go off, and whoever waits for it has to know")
+        XCTAssertFalse(opensASheet(.waiting(plan)))
+        XCTAssertFalse(opensASheet(.idle))
     }
 
     // MARK: Turning it off
@@ -212,6 +231,16 @@ final class SmartAlarmScreenTests: XCTestCase {
     }
 
     // MARK: Where it shows up
+
+    func testACardThatWarnsDoesNotOpenAPageThatStillWaits() {
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        func waits(_ seconds: TimeInterval, isNew: Bool = true) -> Bool {
+            SmartAlarmPlaces.settled(.init(now: start.addingTimeInterval(seconds), isSettling: isNew), firstShown: start).isSettling
+        }
+        XCTAssertTrue(waits(5), "Bluetooth may still be connecting")
+        XCTAssertFalse(waits(30), "a new page, but the app has been open for a while")
+        XCTAssertFalse(waits(5, isNew: false))
+    }
 
     func testTodayHasTheCardFromTheEveningUntilTheIPhoneHasGoneOff() throws {
         var snapshot = SmartAlarmDemo.snapshot(.evening).snapshot

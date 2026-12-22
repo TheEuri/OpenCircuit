@@ -9,7 +9,8 @@ import OpenCircuitKit
 ///   Nothing waits for an answer, so a late one never bends the rhythm.
 /// - `04` answers a start but carries no number, so answers are counted per run (`SmartWakePattern.runLength`)
 ///   and not matched to pulses. A whole run without one means the strap no longer understands this app: log in
-///   again, and go on with the next run.
+///   again, and go on with the next run, also when that login didn't work. The answers may be all that is
+///   missing. Once the call's logins are used up, the next run without an answer ends it.
 /// - One `03` vibrates until a `06`. A stop the strap may not have understood stays owed (`owesStop`) until it
 ///   answers the `01` sent right after it.
 struct StrapCallPlayer {
@@ -132,7 +133,7 @@ struct StrapCallPlayer {
                 dates.append(start.addingTimeInterval(pulses[next].start))
             }
             if run < runEnds.count { dates.append(start.addingTimeInterval(runEnds[run])) }
-            if needsLogin, lastLoginRun != run { dates.append(loginAllowedAt) }
+            if mayLogIn { dates.append(loginAllowedAt) }
         case .playing:
             break
         case .closing(let until):
@@ -306,8 +307,12 @@ struct StrapCallPlayer {
     private mutating func play(_ now: Date, _ out: inout Output) {
         guard case .playing(let start) = stage, !isLoggingIn else { return }
         if let playing, now >= start.addingTimeInterval(pulses[playing].end) { stopMotor(now, &out) }
+        var isGivenUp = false
         while run < runEnds.count, now >= start.addingTimeInterval(runEnds[run]) {
-            if sentInRun, !answeredInRun { needsLogin = true }
+            if sentInRun, !answeredInRun {
+                needsLogin = true
+                isGivenUp = result.logins >= Self.loginsPerCall
+            }
             sentInRun = false
             answeredInRun = false
             run += 1
@@ -315,12 +320,10 @@ struct StrapCallPlayer {
         guard run < runEnds.count else {
             return end(result.answered > 0 ? .finished : .noAnswer, now: now, &out)
         }
-        if needsLogin {
-            guard result.logins < Self.loginsPerCall else { return end(.noAnswer, now: now, &out) }
-            if lastLoginRun != run, now >= loginAllowedAt {
-                lastLoginRun = run
-                return logIn(&out)
-            }
+        guard !isGivenUp else { return end(.noAnswer, now: now, &out) }
+        if mayLogIn, now >= loginAllowedAt {
+            lastLoginRun = run
+            return logIn(&out)
         }
         while next < pulses.count, now >= start.addingTimeInterval(Self.lastStart(of: pulses[next])) { next += 1 }
         if playing == nil, next < pulses.count, now >= start.addingTimeInterval(pulses[next].start) {
@@ -332,6 +335,9 @@ struct StrapCallPlayer {
             out.commands.append(.startMotor)
         }
     }
+
+    /// One login per run, three per call.
+    private var mayLogIn: Bool { needsLogin && lastLoginRun != run && result.logins < Self.loginsPerCall }
 
     /// After this a late start of `pulse` isn't worth it.
     private static func lastStart(of pulse: SmartWakePulse) -> TimeInterval {

@@ -48,6 +48,10 @@ struct SmartAlarmScreen: View {
             }
         }
         .sheet(item: $sheet) { sheetView($0) }
+        // Whoever closed the test to wait for the alarms is asked all the same, or told that nothing will go off.
+        .onChange(of: testHasNews, initial: true) { _, hasNews in
+            if hasNews, sheet == nil { sheet = .test }
+        }
         .navigationDestination(item: $page) { pageView($0) }
         .onChange(of: story.headline?.text ?? story.spoken) { _, news in
             UIAccessibility.post(notification: .announcement, argument: news)
@@ -104,6 +108,13 @@ struct SmartAlarmScreen: View {
     }
 
     private var alarmSwitch: some View { SmartAlarmSwitch(snapshot: snapshot, actions: actions, now: moment.now) }
+
+    private var testHasNews: Bool {
+        switch snapshot.rehearsal {
+        case .asking, .failed: return true
+        case .idle, .preparing, .waiting: return false
+        }
+    }
 
     // MARK: Where it leads
 
