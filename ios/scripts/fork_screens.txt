@@ -4,28 +4,66 @@ base-sono       | light | large | pt-BR | -OCDemoTab sleep
 base-sono-dark  | dark  | large | pt-BR | -OCDemoTab sleep
 base-perfil     | light | large | pt-BR | -OCDemoTab profile
 base-esforco    | light | large | pt-BR | -OCDemoScreen strain
-# The smart wake alarm: its page in every state, the sheets, the card on two tabs.
-alarme-noite          | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
-alarme-noite-escuro   | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
-alarme-falta-testar   | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState untested
-alarme-carregando     | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
-alarme-nada-salvo     | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState nothing
-alarme-janela         | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState searching
-alarme-vibrou         | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrated
-alarme-vibrou-escuro  | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrated
-alarme-levantei       | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState up
-alarme-manha          | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState morning
-alarme-esperou        | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState waited
-alarme-sem-noite      | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState lost
-alarme-desativado     | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState off
-alarme-primeira-vez   | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState first
-alarme-editar         | light | large               | pt-BR | -OCDemoScreen smart-alarm-edit
-alarme-testar         | light | large               | pt-BR | -OCDemoScreen smart-alarm-test
-alarme-como-funciona  | light | large               | pt-BR | -OCDemoScreen smart-alarm-how
-alarme-manhas         | light | large               | pt-BR | -OCDemoScreen smart-alarm-mornings
-alarme-letra-grande   | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
-alarme-alemao         | light | large               | de    | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
-alarme-aba-sono       | light | large               | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
-alarme-aba-hoje       | light | large               | pt-BR | -OCDemoTab today -OCDemoSmartAlarmState evening
-# Around the wake-up time the page opens by itself, whichever tab was showing.
-alarme-abre-sozinho   | light | large               | pt-BR | -OCDemoSmartAlarmState vibrated -smartAlarm.opened.v1 0
+# The smart wake alarm's page, one per state.
+alarme-noite                 | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
+alarme-falta-testar          | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState untested
+alarme-carregando            | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+alarme-nada-salvo            | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState nothing
+alarme-pulada                | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState skipped
+alarme-vibrando              | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrating
+alarme-vibrou                | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrated
+alarme-levantei              | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState up
+alarme-sem-iphone            | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState silent
+alarme-na-hora               | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState due
+alarme-manha                 | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState morning
+alarme-esperou               | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState waited
+alarme-sem-noite             | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState lost
+alarme-desativado            | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState off
+alarme-primeira-vez          | light | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState first
+alarme-janela                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState searching
+alarme-noite-escuro          | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
+alarme-vibrou-escuro         | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrated
+alarme-manha-escuro          | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState morning
+alarme-primeira-vez-escuro   | dark  | large               | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState first
+# Its card on two tabs, and the page that opens by itself around the wake-up time.
+alarme-aba-sono              | light | large               | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
+alarme-aba-sono-escuro       | dark  | large               | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
+alarme-aba-hoje              | light | large               | pt-BR | -OCDemoTab today -OCDemoSmartAlarmState evening
+alarme-cartoes               | light | large               | pt-BR | -OCDemoScreen smart-alarm-cards
+alarme-abre-sozinho          | light | large               | pt-BR | -OCDemoSmartAlarmState vibrated -smartAlarm.opened.v1 0
+# Its sheets.
+editar                       | light | large               | pt-BR | -OCDemoScreen smart-alarm-edit
+editar-escuro                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-edit -OCDemoSmartAlarmState first
+testar                       | light | large               | pt-BR | -OCDemoScreen smart-alarm-test
+testar-salvando              | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-preparing
+testar-espera                | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-waiting
+testar-pergunta              | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-asking
+testar-certo                 | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-result
+testar-iphone-mudo           | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-no-phone
+testar-pulseira-fraca        | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-no-strap
+testar-escuro                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-test
+testar-falhou                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-test-failed
+como-funciona                | light | large               | pt-BR | -OCDemoScreen smart-alarm-how
+como-funciona-fim            | light | large               | pt-BR | -OCDemoScreen smart-alarm-how -OCDemoScrollY 900
+manhas                       | light | large               | pt-BR | -OCDemoScreen smart-alarm-mornings
+manhas-escuro                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-mornings
+manha                        | light | large               | pt-BR | -OCDemoScreen smart-alarm-morning -OCDemoSmartAlarmState morning
+manha-perdida                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-morning -OCDemoSmartAlarmState lost
+# Large text.
+alarme-noite-letra-grande    | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState evening
+alarme-vibrou-letra-grande   | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState vibrated
+alarme-primeira-vez-letra-grande | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState first
+editar-letra-grande          | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-edit
+testar-letra-grande          | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-test
+alarme-aba-sono-letra-grande | light | accessibility-large | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
+# The other languages.
+alarme-carregando-en         | light | large               | en-US | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+editar-en                    | light | large               | en-US | -OCDemoScreen smart-alarm-edit
+alarme-carregando-es         | light | large               | es-ES | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+editar-es                    | light | large               | es-ES | -OCDemoScreen smart-alarm-edit
+alarme-carregando-de         | light | large               | de-DE | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+editar-de                    | light | large               | de-DE | -OCDemoScreen smart-alarm-edit
+alarme-carregando-fr         | light | large               | fr-FR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+editar-fr                    | light | large               | fr-FR | -OCDemoScreen smart-alarm-edit
+alarme-carregando-it         | light | large               | it-IT | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging
+editar-it                    | light | large               | it-IT | -OCDemoScreen smart-alarm-edit
