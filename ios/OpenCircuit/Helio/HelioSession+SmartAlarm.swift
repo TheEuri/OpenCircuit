@@ -202,6 +202,12 @@ extension HelioSession: SmartAlarmStrap {
         stopSyncForTeardown()
     }
 
+    /// Plaintext, so it needs no live login. Not during a sync, which asks at its own end.
+    func readBattery() {
+        guard isLinkConnected, phase == .ready, services?.contains(ZeppEndpoint.battery) == true else { return }
+        send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
+    }
+
     // MARK: Sharing the stream
 
     /// A Measure while the night's stream runs shows its readings for the usual time. The stream isn't touched.
@@ -314,16 +320,22 @@ extension HelioSession: SmartAlarmStrap {
                 helioLog.notice("helio: the night's heart rate went silent; starting it again")
                 sendHeartRateStart()
             case .askBattery:
-                if services?.contains(ZeppEndpoint.battery) == true {
-                    send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
-                }
+                readBattery()
             case .holdAwake:
-                let isHeld = extraTime.hold(.silence) { [weak self] in self?.smartWake.night.extraTimeEnded() }
-                if !isHeld { smartWake.night.extraTimeEnded() }
+                if !extraTime.hold(.silence, expired: { [weak self] in self?.silenceOutlastsExtraTime() }) {
+                    silenceOutlastsExtraTime()
+                }
             case .letGo:
                 extraTime.letGo(.silence)
             }
         }
+    }
+
+    /// iOS took the time back, or had none to give. This silence asks for no more, and it stops standing in the way of
+    /// the next one, which has a claim to its own.
+    private func silenceOutlastsExtraTime() {
+        extraTime.letGo(.silence)
+        smartWake.night.extraTimeEnded()
     }
 
     /// Published only when it changes: the stream has a frame every second.

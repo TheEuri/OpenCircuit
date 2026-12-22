@@ -383,6 +383,19 @@ final class HelioConnectionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(listener.heard, ["ready", "gone"])
     }
 
+    /// iOS's Bluetooth service starts over in the middle of a night. Nobody reports that the link is dead.
+    func testABluetoothResetEndsTheLinkAndTheNextPowerOnConnectsAgain() {
+        HelioConnection.smartAlarmListener = listener
+        rig.connect()
+        connection.installSessionForTesting(session)
+        session.startNightHeartRate()
+        connection.centralStateChanged(.resetting)
+        XCTAssertNil(connection.session)
+        XCTAssertFalse(session.isLinkConnected)
+        XCTAssertEqual(listener.heard, ["ready", "gone"])
+        XCTAssertTrue(connection.reconnectArmedForPowerOn)
+    }
+
     func testAStrapThatWasNeverReadyLeavesWithoutAWord() {
         HelioConnection.smartAlarmListener = listener
         rig.connect(settle: false)

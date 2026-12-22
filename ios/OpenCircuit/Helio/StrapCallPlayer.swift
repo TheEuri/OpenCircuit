@@ -83,8 +83,8 @@ struct StrapCallPlayer {
     private var lastLoginRun: Int?
     private var closingLoginUsed = false
 
-    /// Our last stop, while no `07` has followed it, and how many in a row went without one.
-    private var unechoedStopAt: Date?
+    /// Our stops that a `07` may still answer, and how many in a row went without one.
+    private var openStops: [Date] = []
     private var unechoedStops = 0
 
     /// - Parameters:
@@ -222,13 +222,14 @@ struct StrapCallPlayer {
 
     /// `07`: the strap stopped by itself.
     // SPEC-GAP: §11.3 doesn't say whether the strap also answers our own `06` with a `07`. One that comes within
-    // 2 s of our stop is taken for that, until two stops in a row went without: then it isn't something this
-    // strap does, and any `07` is its own.
+    // 2 s of a stop of ours is taken for that, until two stops in a row went without: then it isn't something this
+    // strap does, and any `07` is its own. Every login starts that count over (`loggedIn`).
     mutating func strapStopped(now: Date) -> Output {
         var out = Output()
         guard case .playing = stage else { return out }
-        if let stop = unechoedStopAt, unechoedStops < 2, now.timeIntervalSince(stop) <= Self.stopEchoWindow {
-            unechoedStopAt = nil
+        openStops.removeAll { now.timeIntervalSince($0) > Self.stopEchoWindow }
+        if unechoedStops < 2, !openStops.isEmpty {
+            openStops.removeFirst()
             unechoedStops = 0
             return out
         }
@@ -253,6 +254,9 @@ struct StrapCallPlayer {
         guard isLoggingIn else { return out }
         isLoggingIn = false
         needsLogin = !proved
+        // The strap couldn't read the stops that went out before. That it left them unanswered says nothing about it.
+        openStops = []
+        unechoedStops = 0
         switch stage {
         case .idle, .over:
             break
@@ -347,8 +351,9 @@ struct StrapCallPlayer {
     /// `pulse`: the pulse that is on ends with it.
     private mutating func stopMotor(_ now: Date, _ out: inout Output, pulse: Bool = true) {
         if pulse { playing = nil }
-        if unechoedStopAt != nil { unechoedStops += 1 }
-        unechoedStopAt = now
+        if !openStops.isEmpty { unechoedStops += 1 }
+        openStops.removeAll { now.timeIntervalSince($0) > Self.stopEchoWindow }
+        openStops.append(now)
         out.commands.append(.stopMotor)
     }
 

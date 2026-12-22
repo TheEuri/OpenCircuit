@@ -122,6 +122,37 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(rig.readings.last, 61)
     }
 
+    /// Somebody charged the strap. It doesn't say so by itself, and without the stream nothing else asks.
+    func testTheBatteryIsReadWhenTheAlarmAsks() {
+        rig.strap.batteryReply[2] = 18
+        rig.strap.batteryReply[3] = 0x00
+        rig.connect(settle: false)
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, 0, "a setup reads it anyway")
+        rig.transport.drain()
+        XCTAssertEqual(rig.batteryRequests, 1)
+        XCTAssertEqual(session.batteryPercent, 18)
+
+        rig.strap.batteryReply[2] = 70
+        rig.strap.batteryReply[3] = 0x01
+        rig.pass(600)
+        XCTAssertEqual(session.batteryPercent, 18)
+        rig.link.zeppLogsIn()
+        session.readBattery()
+        rig.transport.drain()
+        XCTAssertEqual(session.batteryPercent, 70, "also after a login of Zepp's")
+        XCTAssertTrue(session.charging)
+
+        rig.transport.holdsHistoryBack = true
+        session.syncHistory(manual: true)
+        let asked = rig.batteryRequests
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked, "a sync asks at its end")
+        rig.drop()
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked)
+    }
+
     // MARK: Leaving the app, and the process ending
 
     func testLeavingTheAppLeavesTheStreamRunning() {
@@ -487,6 +518,28 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertTrue(rig.strap.fetchStarts.isEmpty)
         XCTAssertGreaterThan(rig.batteryRequests, 15, "read again through the night")
         XCTAssertEqual(rig.strap.failures, [])
+    }
+
+    /// iOS takes the extra time back after half a minute. The next silence of the night gets it all the same.
+    func testASilenceThatOutlastsTheExtraTimeLeavesTheNextOneItsOwn() {
+        rig.connect(inBackground: true)
+        session.startNightHeartRate()
+        rig.sleep(5)
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(60)
+        XCTAssertEqual(rig.extraTime.begun, 1, "one silence, one allowance")
+        XCTAssertFalse(rig.extraTime.isHeld, "and iOS has it back")
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(60)
+        XCTAssertEqual(session.nightStream, .reading)
+
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(5)
+        XCTAssertEqual(rig.extraTime.begun, 2)
+        XCTAssertTrue(rig.extraTime.isHeld)
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(5)
+        XCTAssertFalse(rig.extraTime.isHeld, "given back with the first reading")
     }
 
     /// Nothing can wake the app while a strap answers nothing at all. Whatever arrives next starts the stream first.
