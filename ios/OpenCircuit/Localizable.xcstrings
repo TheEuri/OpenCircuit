@@ -7302,6 +7302,41 @@
         }
       }
     },
+    "The strap isn't accepting alarms." : {
+      "comment" : "Smart wake alarm: the three rows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Armband nimmt gerade keine Wecker an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda no está aceptando alarmas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bracelet n’accepte pas d’alarmes pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia non accetta sveglie al momento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pulseira não está aceitando alarmes."
+          }
+        }
+      }
+    },
     "The strap isn't connected. The %@ alarm is still set." : {
       "comment" : "Smart wake alarm: shortcuts action",
       "localizations" : {
@@ -7963,41 +7998,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eles não estão conectados. O alarme das %@ continua valendo."
-          }
-        }
-      }
-    },
-    "This strap doesn't store alarms." : {
-      "comment" : "Smart wake alarm: the three rows",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Armband speichert keine Wecker."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta banda no guarda alarmas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce bracelet n’enregistre pas d’alarmes."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questa fascia non memorizza sveglie."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta pulseira não guarda alarmes."
           }
         }
       }
@@ -10215,7 +10215,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que ele olha"
+            "value" : "O que ele observa"
           }
         }
       }

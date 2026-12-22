@@ -446,7 +446,7 @@ private struct Teller {
             return attention(String(localized: "Delete an alarm from the strap"),
                              String(localized: "It's full (10 alarms). For now only the iPhone goes off, at \(phone)."), .showStrapAlarms)
         case .unavailable:
-            return attention(String(localized: "Only the iPhone goes off"), String(localized: "This strap doesn't store alarms."))
+            return attention(String(localized: "Only the iPhone goes off"), String(localized: "The strap isn't accepting alarms."))
         case .none, .waitingForStrap, .saved:
             if isSettling { return Verdict(line: Line(text: String(localized: "Connecting…"))) }
             let detail: String
@@ -579,7 +579,7 @@ private struct Teller {
         case .changedElsewhere: return Line(tone: .attention, text: String(localized: "Changed or deleted outside this screen."))
         case .notConfirmed: return Line(tone: .attention, text: String(localized: "The strap didn't confirm it."))
         case .noFreeSlot: return Line(tone: .attention, text: String(localized: "The strap is full (10 alarms)."))
-        case .unavailable: return Line(tone: .attention, text: String(localized: "This strap doesn't store alarms."))
+        case .unavailable: return Line(tone: .attention, text: String(localized: "The strap isn't accepting alarms."))
         case .none, .waitingForStrap, .saved:
             if isSettling { return Line(text: String(localized: "Connecting…")) }
             switch difference {

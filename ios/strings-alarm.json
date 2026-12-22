@@ -303,13 +303,13 @@
   "it": "La fascia non ha confermato.",
   "fr": "Le bracelet n’a pas confirmé."
  },
- "This strap doesn't store alarms.": {
+ "The strap isn't accepting alarms.": {
   "comment": "Smart wake alarm: the three rows",
-  "es": "Esta banda no guarda alarmas.",
-  "de": "Dieses Armband speichert keine Wecker.",
-  "pt-BR": "Esta pulseira não guarda alarmes.",
-  "it": "Questa fascia non memorizza sveglie.",
-  "fr": "Ce bracelet n’enregistre pas d’alarmes."
+  "es": "La banda no está aceptando alarmas.",
+  "de": "Das Armband nimmt gerade keine Wecker an.",
+  "pt-BR": "A pulseira não está aceitando alarmes.",
+  "it": "La fascia non accetta sveglie al momento.",
+  "fr": "Le bracelet n’accepte pas d’alarmes pour le moment."
  },
  "The iPhone goes off": {
   "comment": "Smart wake alarm: the three rows",
@@ -1571,7 +1571,7 @@
   "comment": "Smart wake alarm: how it works",
   "es": "En qué se fija",
   "de": "Was ausgewertet wird",
-  "pt-BR": "O que ele olha",
+  "pt-BR": "O que ele observa",
   "it": "Cosa osserva",
   "fr": "Ce qu’il observe"
  },
