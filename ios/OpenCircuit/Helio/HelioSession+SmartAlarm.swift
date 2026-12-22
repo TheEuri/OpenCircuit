@@ -636,7 +636,8 @@ extension HelioSession {
         stopFind()
         smartWake.callCount += 1
         smartWake.call = .init(id: smartWake.callCount, onFirstAnswer: onFirstAnswer, done: done)
-        smartWake.player = StrapCallPlayer(pulses, quietAt: quietMinute(after: now), owesStop: findState.callOwesStop)
+        smartWake.player = StrapCallPlayer(pulses, quietAt: smartWakeEnvironment.hold.quietMinute(after: now),
+                                           owesStop: findState.callOwesStop)
         helioLog.notice("helio: call START (\(pulses.count, privacy: .public) pulse(s))")
         extraTime.hold(.call)
         let loginIsDead = motorNeedsLogin
@@ -687,13 +688,6 @@ extension HelioSession {
             let now = self.clock()
             self.feedCall { $0.loggedIn(proved, now: now) }
         }
-    }
-
-    /// The next time nothing may go out on `0x001A`, unless it is over already.
-    private func quietMinute(after now: Date) -> Date? {
-        guard let times = smartWakeEnvironment.hold.times,
-              now < times.deadline.addingTimeInterval(SmartAlarmLinkHold.quietAfter) else { return nil }
-        return times.deadline.addingTimeInterval(-SmartAlarmLinkHold.quietBefore)
     }
 
     /// The `06` a call couldn't prove, on the same connection, now that the strap understands this app again.
