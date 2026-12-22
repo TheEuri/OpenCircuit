@@ -551,6 +551,7 @@ struct ContentView: View {
             // headache handler is the fall-through. Each parser is strict and returns nil/false for
             // anything that isn't its own link, so none can swallow another's.
             .onOpenURL { url in
+                SmartAlarmArrival.shared.linkOpened()   // fork
                 if WorkoutQuickLink.isActiveSession(url) {
                     handleActiveWorkoutLink()
                 } else if let route = ScoresQuickLink.parse(url) {

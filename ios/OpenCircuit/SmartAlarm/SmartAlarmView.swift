@@ -4,8 +4,19 @@ import UIKit
 
 /// The alarm's page, with the real alarm. It answers one question: is the next morning covered?
 struct SmartAlarmView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var mark = SmartAlarmArrival.Mark()
+
     var body: some View {
-        SmartAlarmFeed { SmartAlarmScreen(snapshot: $0, actions: $1, moment: $2) }
+        let arrival = SmartAlarmArrival.shared
+        if ActiveDeviceChoiceStore.shared.isHelio {
+            SmartAlarmFeed { SmartAlarmScreen(snapshot: $0, actions: $1, moment: $2) }
+                .onAppear { arrival.pageOnScreen = mark }
+                .onDisappear { if arrival.pageOnScreen === mark { arrival.pageOnScreen = nil } }
+        } else {
+            // The ring was chosen on another tab, and there is nothing left to show here.
+            Theme.pageBackground.onAppear { dismiss() }
+        }
     }
 }
 

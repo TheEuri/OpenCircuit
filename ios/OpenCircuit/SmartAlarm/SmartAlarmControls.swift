@@ -1,6 +1,5 @@
 import OpenCircuitKit
 import SwiftUI
-import ZeppKit
 
 // What the person can do with a saved alarm, below what it is going to do.
 
@@ -17,7 +16,7 @@ struct SmartAlarmSwitch: View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Alarm")
-                Text(SmartAlarmControls.days(snapshot.settings.weekdays))
+                Text(SmartAlarmDraft.daysText(snapshot.settings.weekdays))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -112,15 +111,6 @@ struct SmartAlarmLinkRow: View {
 }
 
 enum SmartAlarmControls {
-    /// "Weekdays", in the words of the strap's own list of alarms.
-    @MainActor
-    static func days(_ weekdays: Set<Int>) -> String {
-        var days: ZeppAlarmDays = .once
-        // The strap's week begins on Monday, `Calendar`'s on Sunday.
-        for weekday in weekdays { days.insert(ZeppAlarmDays(rawValue: UInt8(1) << UInt8((weekday + 5) % 7))) }
-        return HelioAlarmsView.daysText(days)
-    }
-
     static func tested(_ last: Date?, at now: Date, calendar: Calendar = .current) -> String {
         guard let last else { return String(localized: "Not tested yet") }
         switch days(from: last, to: now, calendar) {
