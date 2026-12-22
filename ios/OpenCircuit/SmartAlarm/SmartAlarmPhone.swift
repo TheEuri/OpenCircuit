@@ -279,12 +279,31 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
 
 // MARK: - Before iOS 26: a notification
 
-/// Silent mode and a Focus can mute it, and it sounds only once. The screens say so.
+/// Silent mode and a Focus can mute it, and it sounds only once, for half a minute. The screens say so.
 @MainActor
 final class SmartAlarmNotificationSounder: SmartAlarmSounder {
     let isRealAlarm = false
     static let prefix = "smartAlarm.phone."
     private var center: UNUserNotificationCenter { .current() }
+
+    /// Half a minute instead of iOS's second or two. iOS looks for it by name in this folder; when it couldn't be
+    /// written, the usual sound has to do.
+    private static let sound: UNNotificationSound = {
+        let name = "smart-alarm-1.wav", files = FileManager.default
+        guard let folder = files.urls(for: .libraryDirectory, in: .userDomainMask).first?.appendingPathComponent("Sounds") else { return .default }
+        let file = folder.appendingPathComponent(name)
+        if !files.fileExists(atPath: file.path) {
+            do {
+                try files.createDirectory(at: folder, withIntermediateDirectories: true)
+                // Readable while the iPhone is locked.
+                try SmartWakeTone.wav().write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            } catch {
+                smartAlarmLog.error("alarm sound not written: \(error.localizedDescription, privacy: .public)")
+                return .default
+            }
+        }
+        return UNNotificationSound(named: UNNotificationSoundName(name))
+    }()
 
     func permission() async -> SmartAlarmPhonePermission {
         switch await center.notificationSettings().authorizationStatus {
@@ -309,7 +328,7 @@ final class SmartAlarmNotificationSounder: SmartAlarmSounder {
     func add(_ alarm: SmartWakePhoneAlarm) async throws {
         let content = UNMutableNotificationContent()
         content.title = String(localized: SmartAlarmPhoneCopy.title)
-        content.sound = .default
+        content.sound = Self.sound
         let trigger: UNCalendarNotificationTrigger
         switch alarm.when {
         case .once(let date):
