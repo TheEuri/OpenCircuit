@@ -139,7 +139,7 @@ final class SmartAlarmSheetsTests: XCTestCase {
         XCTAssertEqual(SmartAlarmHowSheet.jump, "8 to 12 bpm", "Sources & methods says it in words")
         XCTAssertEqual(SmartWakeNight.quietAfterArming, 20 * 60, "Never in the 20 minutes after you save the alarm.")
         XCTAssertEqual(SmartWakeSettings.windowChoices, [0, 15, 30], "Up to 15 min, Up to 30 min")
-        XCTAssertEqual(SmartWakeSettings.defaultWindowMinutes, 15, "If your heart rate jumps in the last 15 minutes")
+        XCTAssertEqual(SmartWakeSettings.defaultWindowMinutes, 15, "If your heart rate jumps in the 15 minutes before")
         XCTAssertEqual(SmartWakeSettings.defaultPhoneDelayMinutes, 2, "2 min after the strap, Two minutes later")
         for pattern in SmartWakePattern.allCases {
             XCTAssertLessThan(pattern.call.last?.end ?? .infinity, 60, "Once a morning, for less than a minute.")
