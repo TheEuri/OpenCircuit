@@ -490,41 +490,6 @@
         }
       }
     },
-    "App not running." : {
-      "comment" : "Smart wake alarm: past mornings",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App lief nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App cerrada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App fermée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App chiusa."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App fechado."
-          }
-        }
-      }
-    },
     "As a notification. Silent mode or a Focus can mute it." : {
       "comment" : "Smart wake alarm: the three rows",
       "localizations" : {

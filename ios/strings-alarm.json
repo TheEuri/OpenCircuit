@@ -1791,14 +1791,6 @@
   "it": "Batteria della fascia troppo scarica.",
   "fr": "Batterie du bracelet trop faible."
  },
- "App not running.": {
-  "comment": "Smart wake alarm: past mornings",
-  "es": "App cerrada.",
-  "de": "App lief nicht.",
-  "pt-BR": "App fechado.",
-  "it": "App chiusa.",
-  "fr": "App fermée."
- },
  "Strap battery": {
   "comment": "Smart wake alarm: past mornings",
   "es": "Batería de la banda",

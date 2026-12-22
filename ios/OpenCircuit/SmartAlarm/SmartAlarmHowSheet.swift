@@ -42,7 +42,7 @@ struct SmartAlarmHowSheet: View {
             SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: window,
                            note: String(localized: "Once a morning, for less than a minute. Never in the 20 minutes after you save the alarm."))
         } else {
-            SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: SmartAlarmDraft.choice(0),
+            SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: String(localized: "Never"),
                            note: String(localized: "As you chose."))
         }
         SmartAlarmFact(title: String(localized: "Set time"), value: SmartAlarmNotice.clock(occurrence.deadline),
