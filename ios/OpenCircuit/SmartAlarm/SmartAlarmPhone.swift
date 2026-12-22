@@ -15,6 +15,16 @@ enum SmartAlarmPhonePermission: Equatable, Sendable {
     case notAsked
     case allowed
     case denied
+
+    init(_ status: UNAuthorizationStatus, isEnough: Bool) {
+        switch status {
+        // Provisional: iOS delivers them quietly, without a sound and only in the list, and still asks when told to.
+        case .notDetermined, .provisional: self = .notAsked
+        case .authorized, .ephemeral: self = isEnough ? .allowed : .denied
+        case .denied: self = .denied
+        @unknown default: self = .denied
+        }
+    }
 }
 
 /// What can sound an alarm on this iPhone at a set time with no app running: iOS's own alarms from iOS 26
@@ -71,6 +81,7 @@ final class SmartAlarmPhone {
     @ObservationIgnored private let sounder: any SmartAlarmSounder
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let clock: () -> Date
+    @ObservationIgnored private let calendar: () -> Calendar
     @ObservationIgnored private var wanted: [Purpose: Set<SmartWakePhoneAlarm.When>] = [:]
     /// Purposes whose old alarms the person wants gone at once, also one that is going off.
     @ObservationIgnored private var silencing: Set<Purpose> = []
@@ -83,10 +94,12 @@ final class SmartAlarmPhone {
         let alarm: SmartWakePhoneAlarm
     }
 
-    init(sounder: any SmartAlarmSounder, defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init) {
+    init(sounder: any SmartAlarmSounder, defaults: UserDefaults = .standard, clock: @escaping () -> Date = Date.init,
+         calendar: @escaping () -> Calendar = { .current }) {
         self.sounder = sounder
         self.defaults = defaults
         self.clock = clock
+        self.calendar = calendar
     }
 
     func state(of purpose: Purpose) -> State { states[purpose] ?? .off }
@@ -103,7 +116,13 @@ final class SmartAlarmPhone {
     /// - Parameter silencing: the person asked for it, so an alarm no longer wanted goes even while it sounds.
     func want(_ alarms: Set<SmartWakePhoneAlarm.When>, for purpose: Purpose, silencing: Bool = false) {
         if silencing { self.silencing.insert(purpose) }
-        guard silencing || wanted[purpose] != alarms || state(of: purpose) == .failed else { return }
+        // After a no, asking again may work: the person may have allowed it in Settings without coming back here.
+        let wasRefused: Bool
+        switch state(of: purpose) {
+        case .failed, .notAllowed: wasRefused = true
+        case .off, .saving, .ready: wasRefused = false
+        }
+        guard silencing || wanted[purpose] != alarms || wasRefused else { return }
         wanted[purpose] = alarms
         settle()
     }
@@ -149,8 +168,12 @@ final class SmartAlarmPhone {
         }
 
         for purpose in Purpose.allCases {
-            guard let alarms = wanted[purpose] else { continue }
             let mine = saved.filter { $0.purpose == purpose }.map(\.alarm)
+            guard let alarms = wanted[purpose] else {
+                // Started around the wake-up time, when nobody touches the alarms: what iOS holds still goes off.
+                if !mine.isEmpty { set(permission == .allowed ? .ready : .notAllowed(permission), for: purpose) }
+                continue
+            }
             let changes = SmartWakePhonePlan.changes(from: mine, to: alarms, at: clock())
             let byPerson = silencing.contains(purpose)
             var next = State.ready
@@ -172,13 +195,17 @@ final class SmartAlarmPhone {
             } else if !alarms.isEmpty {
                 next = .notAllowed(permission)
             }
-            // The old ones stay when a new one was refused: one alarm too many is the safe side.
-            if next != .failed || byPerson {
-                for alarm in changes.remove where byPerson || held[alarm.id] == false {
-                    await sounder.remove(alarm.id)
-                    saved.removeAll { $0.alarm.id == alarm.id }
-                    store(saved)
-                }
+            for alarm in changes.remove {
+                let isSounding = held[alarm.id] != false
+                // The old ones stay when a new one was refused: one alarm too many is the safe side. Only what the
+                // person wants quiet goes all the same: the one that is sounding, and a skipped morning's.
+                let goes = next == .failed
+                    ? byPerson && (isSounding || SmartWakePhonePlan.isSkipped(alarm.when, in: alarms, at: clock(), calendar: calendar()))
+                    : byPerson || !isSounding
+                guard goes else { continue }
+                await sounder.remove(alarm.id)
+                saved.removeAll { $0.alarm.id == alarm.id }
+                store(saved)
             }
             silencing.remove(purpose)
             set(alarms.isEmpty ? .off : next, for: purpose)
@@ -218,6 +245,10 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
     let isRealAlarm = true
     private var manager: AlarmManager { .shared }
 
+    init() {
+        if manager.authorizationState == .authorized { SmartAlarmNotificationSounder.removeAll() }
+    }
+
     func permission() async -> SmartAlarmPhonePermission {
         switch manager.authorizationState {
         case .notDetermined: return .notAsked
@@ -229,7 +260,9 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
 
     func askPermission() async -> SmartAlarmPhonePermission {
         if manager.authorizationState == .notDetermined { _ = try? await manager.requestAuthorization() }
-        return await permission()
+        let answer = await permission()
+        if answer == .allowed { SmartAlarmNotificationSounder.removeAll() }
+        return answer
     }
 
     func stored() async -> [UUID: Bool]? {
@@ -248,10 +281,14 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
         try? manager.cancel(id: id)
     }
 
-    private static func schedule(_ when: SmartWakePhoneAlarm.When) -> Alarm.Schedule {
+    static func schedule(_ when: SmartWakePhoneAlarm.When, at now: Date = Date()) -> Alarm.Schedule {
         switch when {
         case .once(let date):
-            return .fixed(date)
+            // Tomorrow morning's follows the iPhone into another time zone, as the weekly ones do. A date further off
+            // can't be said like that, and one only minutes away was reported to land on the next day.
+            let ahead = date.timeIntervalSince(now), at = Calendar.current.dateComponents([.hour, .minute, .second], from: date)
+            guard ahead > 600, ahead < 86_400, at.second == 0, let hour = at.hour, let minute = at.minute else { return .fixed(date) }
+            return .relative(.init(time: .init(hour: hour, minute: minute), repeats: .never))
         case .weekly(let weekday, let minuteOfDay):
             return .relative(.init(time: .init(hour: minuteOfDay / 60, minute: minuteOfDay % 60),
                                    repeats: .weekly([day(weekday)])))
@@ -284,8 +321,17 @@ final class SmartAlarmKitSounder: SmartAlarmSounder {
 @MainActor
 final class SmartAlarmNotificationSounder: SmartAlarmSounder {
     let isRealAlarm = false
-    static let prefix = "smartAlarm.phone."
+    nonisolated static let prefix = "smartAlarm.phone."
     private var center: UNUserNotificationCenter { .current() }
+
+    /// What was left by an iPhone updated to iOS 26: it repeats every week, and nothing else knows it any more.
+    nonisolated static func removeAll() {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let ours = requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
+            if !ours.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ours) }
+        }
+    }
 
     /// Half a minute instead of iOS's second or two. iOS looks for it by name in this folder; when it couldn't be
     /// written, the usual sound has to do.
@@ -306,12 +352,10 @@ final class SmartAlarmNotificationSounder: SmartAlarmSounder {
         return UNNotificationSound(named: UNNotificationSoundName(name))
     }()
 
+    /// Without its sound a notification wakes nobody.
     func permission() async -> SmartAlarmPhonePermission {
-        switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined: return .notAsked
-        case .denied: return .denied
-        default: return .allowed
-        }
+        let settings = await center.notificationSettings()
+        return .init(settings.authorizationStatus, isEnough: settings.soundSetting == .enabled)
     }
 
     func askPermission() async -> SmartAlarmPhonePermission {
@@ -330,19 +374,21 @@ final class SmartAlarmNotificationSounder: SmartAlarmSounder {
         let content = UNMutableNotificationContent()
         content.title = String(localized: SmartAlarmPhoneCopy.title)
         content.sound = Self.sound
-        let trigger: UNCalendarNotificationTrigger
-        switch alarm.when {
+        try await center.add(UNNotificationRequest(identifier: Self.prefix + alarm.id.uuidString, content: content,
+                                                   trigger: Self.trigger(alarm.when)))
+    }
+
+    static func trigger(_ when: SmartWakePhoneAlarm.When) -> UNCalendarNotificationTrigger {
+        switch when {
         case .once(let date):
-            trigger = UNCalendarNotificationTrigger(
+            return UNCalendarNotificationTrigger(
                 dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date),
                 repeats: false)
         case .weekly(let weekday, let minuteOfDay):
-            trigger = UNCalendarNotificationTrigger(
+            return UNCalendarNotificationTrigger(
                 dateMatching: DateComponents(hour: minuteOfDay / 60, minute: minuteOfDay % 60, weekday: weekday),
                 repeats: true)
         }
-        try await center.add(UNNotificationRequest(identifier: Self.prefix + alarm.id.uuidString, content: content,
-                                                   trigger: trigger))
     }
 
     func remove(_ id: UUID) async {

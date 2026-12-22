@@ -1,8 +1,8 @@
 # Smart wake alarm for the Amazfit Helio Strap (this fork only)
 
 You set a time and, if you want, up to 15 or 30 minutes before it. At that time the strap vibrates by itself, and two
-minutes later the iPhone goes off. Before it, the strap may vibrate earlier if your heart rate shows that you are already
-stirring. Everything happens on the iPhone and the strap: no server, no account, no subscription. The Zepp app can stay open.
+minutes later the iPhone goes off. Before it, the strap may vibrate earlier if your heart rate jumps. Everything happens on the
+iPhone and the strap: no server, no account, no subscription. The Zepp app can stay open.
 
 This file is the plan of record: what the alarm promises, the rule it follows, what the studies support and what they don't, and
 what still has to be tried on a real strap. Numbers shown in the app come from here.
@@ -29,7 +29,7 @@ One heart-rate reading a second comes in. For each one (`WakeMomentDetector.Para
 | What counts | 6 times the sleeper's own wobble (1.4826 × median of the last 90 minutes' jumps, sign ignored), never less than 8 bpm nor more than 12 |
 
 The first jump that counts, inside the window, makes the strap vibrate at once: 6 s on, 1 s off, eight times. Not earlier than 20 minutes
-after the alarm was made, not later than 90 s before the set time, once a morning.
+after the alarm was made or its window made longer, not later than 90 s before the set time, once a morning.
 
 It doesn't know sleep stages and doesn't try to: the strap's stages arrive after the night, and guessing them live from a wrist is
 wrong too often (section 4). It doesn't use movement: this strap reports it by the minute, and late.
@@ -77,13 +77,17 @@ What helps mornings more than any alarm is enough sleep. The alarm says what an 
 
 1. **Saving** writes one alarm to the strap, in a slot of its own, on the chosen weekdays (or once), and reads it back. The iPhone's is given to iOS for two minutes later. If the
    strap doesn't hold it yet, the iPhone goes off at the set time itself.
-2. **From ten hours before the set time** the night starts by itself the next time the app and the strap are both there: the app opened, the strap back in reach, a sync or a
-   workout over, Sleep Focus, a Shortcuts action. If it hasn't begun, a reminder comes half an hour before the usual bedtime.
-3. **During the night** the strap sends one heart-rate reading a second, and the app stays awake by playing silence (the `audio` background mode). That is the one thing that keeps iOS from
-   suspending an app without a paid account's privileges for hours. It stops when the iPhone's alarm has gone off. History syncs wait until then.
-4. **In the window** the rule may make the strap vibrate, once. Opening the app stops that vibration. "I'm up" ends listening and quiets the iPhone.
-5. **At the set time** the strap vibrates on its own clock for up to a minute; a tap on it stops it. Two minutes later the iPhone goes off.
-6. **Afterwards** the night is closed: a record of what happened, the held-back sync, the strap's weekday put back if one morning was skipped.
+2. **Skipping a morning** takes that weekday off the strap. iOS can't leave out one day of a weekly alarm, so the iPhone gets single ones for the four weeks after it. The next time the app
+   runs after that morning, both are as before. Until the strap has its day back the iPhone doesn't wait for it, and a reminder in the evening asks to open the app.
+3. **From ten hours before the set time** the night starts by itself the next time the app and the strap are both there: the app opened, the strap back in reach, a sync or a
+   workout over, Sleep Focus, a Shortcuts action. An app that runs in that time keeps running, with the strap or without it (section 6). If the night hasn't begun, a reminder comes half an
+   hour before the usual bedtime.
+4. **During the night** the strap sends one heart-rate reading a second, and the app stays awake by playing silence (the `audio` background mode). That is the one thing that keeps iOS from
+   suspending an app without a paid account's privileges for hours. It stops about three minutes after the iPhone's alarm, later when a skipped day has to go back to the strap. History syncs
+   wait: in the background all night, and inside the window also the ones the person asks for.
+5. **In the window** the rule may make the strap vibrate, once. Opening the app stops that vibration. "I'm up" ends listening and quiets the iPhone.
+6. **At the set time** the strap vibrates on its own clock for up to a minute; a few taps on it stop it. Two minutes later the iPhone goes off.
+7. **Afterwards** the night is closed: a record of what happened, the held-back sync, the strap's weekday put back if one morning was skipped.
 
 ## 6. If something fails, who wakes you
 
@@ -96,8 +100,17 @@ What helps mornings more than any alarm is enough sleep. The alarm says what an 
 | iPhone empty or off | no | strap |
 | Key refused, another phone holds the strap | no | strap and iPhone |
 | OpenCircuit's install expired (free Apple account, 7 days) | no | strap, and iOS's alarm as long as iOS keeps it: not tested |
+| The app not running, and the iPhone idle for hours | no | strap on time; iOS's own alarm perhaps late (below) |
 | Alarms not allowed in iOS | as usual | strap only, and the app says so |
+| iOS refuses a new alarm | as usual | strap, and the iPhone's earlier alarm: it goes only when the new one is in place |
+| The clocks change, or another time zone, and the strap wasn't connected since | as usual | iPhone at the set time; the strap by its old clock |
 | Alarm changed or deleted in Zepp | as usual | iPhone at the set time; the app offers to save it again |
+
+**iOS's alarms (AlarmKit) can be late.** A developer reproduced it with Apple's own sample, from iOS 26.0 to 27.0 RC: on idle test iPhones about one alarm in 3 to 5 was late, one of them 13 minutes, another
+until the screen was touched 53 minutes later. Apple's answer: no known workaround ([thread 846063](https://developer.apple.com/forums/thread/846063), September 2026). Others see one go off at midnight now and then
+([820388](https://developer.apple.com/forums/thread/820388)). So an app that runs in the ten hours before the set time stays awake until the iPhone has gone off, except with "Only on time" once the strap has the alarm. Alarms
+keep their identifiers and only what changed is touched, which ended the midnight ones for one developer ([815714](https://developer.apple.com/forums/thread/815714)). And the app tells you to set the Clock app too on a morning
+you can't miss.
 
 ## 7. Where it is
 
@@ -116,10 +129,12 @@ What helps mornings more than any alarm is enough sleep. The alarm says what an 
 
 Rules for changing it:
 
-- The strap and iPhone alarms are written only because the person changed something. The code of the night has no way to touch them.
+- Only the person silences an alarm. By itself the app moves the iPhone's when the strap gets or loses its own, puts a skipped day back, and tries again what the strap hasn't confirmed. From a
+  minute before the set time until the iPhone has gone off it does none of that.
 - Everything works without HealthKit: AltStore installs the app without that entitlement.
 - `ZeppKit` stays as it is (clean room, `docs/ZEPP_PROTOCOL.md`). Vibration patterns (`0x0018`) are never written to the strap.
-- A night's file has times and heart rates. It stays on the iPhone for 7 nights, out of backups, and leaves only when shared.
+- A night's file has the heart rates, the strap's battery and what the app and the strap did, with times. It stays on the iPhone for 7 days, out of backups, and leaves only when shared. The
+  records of the last 60 mornings, each with the mean heart rate of every minute of the last hour, are among the app's settings, so the iPhone's backups have them.
 - `audio` in `UIBackgroundModes` belongs to this fork. The App Store would refuse it for this use.
 
 ## 8. To check on a real strap
@@ -131,8 +146,9 @@ Nothing in this list has been tried yet.
 3. How late does the heart rate arrive? Sit still for 3 minutes, stand up at once, count the seconds until the number rises; five times. 20 s more than the watch of the replay costs a
    quarter of the good calls.
 4. Does a jump mean the same here? After seven nights, count how many jumps come with movement in the strap's own minute log, in that minute or the one before: 74% in the replay, 19% by chance.
-5. Steady or pulsed: which one do you feel sooner?
-6. Does the app survive the night on this iPhone? The night's record lists every gap, restart and login.
+5. Steady or pulsed: which one do you feel sooner? The app plays only the steady one; `SmartWakePattern.pulsed` takes a build that chooses it.
+6. Does the app survive the night on this iPhone? The night's file lists every gap, and for each connection the restarts and logins.
+7. Is the iPhone's own alarm on time after a night with "Only on time", when nothing keeps it awake?
 
 ## Sources
 

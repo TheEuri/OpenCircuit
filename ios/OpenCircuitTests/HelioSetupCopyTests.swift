@@ -42,14 +42,48 @@ final class HelioSetupCopyTests: XCTestCase {
         }
     }
 
-    /// A key the strap has accepted before is tried on and on: the screen says so once that isn't working.
-    func testAKeyThatKeepsBeingRefusedIsExplained() {
-        func status(_ refused: Bool) -> HelioStatus {
+    /// A key the strap has accepted before is tried on and on. When that goes on failing, the screens say so: Today
+    /// keeps the card, with the way to a new key or to another try on it.
+    func testLoginsThatGoOnFailingAreSaid() {
+        func status(_ trouble: HelioSession.LoginTrouble?) -> HelioStatus {
             HelioStatus.from(connection: .connected, phase: .authenticating, hasKey: true, keyRejected: false,
-                             hasSavedStrap: true, keyKeepsBeingRefused: refused)
+                             hasSavedStrap: true, loginTrouble: trouble)
         }
-        XCTAssertNil(status(false).detail)
-        XCTAssertEqual(status(true).kind, .authenticating, "it goes on trying")
-        XCTAssertEqual(status(true).detail, HelioStatus.keepsRefusingCopy)
+        XCTAssertEqual(status(nil).kind, .authenticating)
+        XCTAssertNil(status(nil).detail)
+        XCTAssertFalse(TodayDeviceCard.strapInline(status(nil).kind, hasRecordingWarnings: false))
+
+        XCTAssertEqual(status(.refused).kind, .keyRejected)
+        XCTAssertEqual(status(.refused).title, HelioStatus.rejected.title)
+        XCTAssertEqual(status(.refused).detail, HelioStatus.keepsRefusingCopy, "and that it goes on trying")
+        XCTAssertEqual(status(.unanswered), HelioStatus.busy)
+        for trouble in [HelioSession.LoginTrouble.refused, .unanswered] {
+            XCTAssertTrue(TodayDeviceCard.strapInline(status(trouble).kind, hasRecordingWarnings: false), "\(trouble)")
+        }
+    }
+
+    /// The phase alone says "Checking the key…" for as long as that goes on, so whoever shows the strap's state has to
+    /// pass the trouble too: Today, the strap's own screens, the alarm's page.
+    func testEveryScreenHearsOfLoginsThatGoOnFailing() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("OpenCircuit")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        var screens = Set<String>()
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            for call in source.components(separatedBy: "HelioStatus.from(").dropFirst() {
+                var depth = 1
+                let arguments = call.prefix { character in
+                    if character == "(" { depth += 1 }
+                    if character == ")" { depth -= 1 }
+                    return depth > 0
+                }
+                XCTAssertTrue(arguments.contains("loginTrouble:"), file.lastPathComponent)
+                screens.insert(file.lastPathComponent)
+            }
+        }
+        for screen in ["ContentView.swift", "HelioConnectionCard.swift", "HelioSetupView.swift", "SmartAlarmApp.swift"] {
+            XCTAssertTrue(screens.contains(screen), screen)
+        }
     }
 }

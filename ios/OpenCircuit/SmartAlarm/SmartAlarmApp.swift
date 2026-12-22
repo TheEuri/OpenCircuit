@@ -23,7 +23,7 @@ extension SmartAlarmController.Environment {
                  let connection = HelioConnection.shared
                  return HelioStatus.from(connection: connection.state, phase: connection.session?.phase, hasKey: true,
                                          keyRejected: HelioKeyStore.shared.isRejected, hasSavedStrap: true,
-                                         endedBusy: connection.endedBusy).kind
+                                         endedBusy: connection.endedBusy, loginTrouble: connection.session?.loginTrouble).kind
              },
              phoneBattery: {
                  let device = UIDevice.current
@@ -65,6 +65,28 @@ extension SmartAlarmController {
         return env.strapInUse() && settings.phoneQuiet == nil
             && current(at: now).map { $0.windowMinutes > 0 && $0.isNight(at: now) } == true
     }
+
+    /// What the Shortcuts action answers after `getReady`. It may be all the person looks at in the evening, so what
+    /// keeps the alarm from going off comes before what is ready.
+    var readiness: String {
+        guard let next = current(at: env.clock()) else { return String(localized: "The smart wake alarm is off.") }
+        let time = SmartAlarmNotice.clock(next.deadline)
+        guard strapCovers || (isSetSomewhere && next.windowMinutes > 0) else {
+            let copy = SmartAlarmNotice.evening(deadline: next.deadline, isOnStrap: false, isOnPhone: isSetSomewhere).copy
+            return "\(copy.title). \(copy.body)"
+        }
+        guard next.windowMinutes > 0 else { return String(localized: "The strap vibrates at \(time), never before.") }
+        guard night != nil else {
+            return wantsNightNow ? String(localized: "The strap isn't connected. The \(time) alarm is still set.")
+                : String(localized: "Too early for the \(time) alarm. Run this in the 10 hours before it.")
+        }
+        if isStrapCharging { return String(localized: "Put the strap on") + ". " + String(localized: "It's charging.") }
+        if let battery = strapBattery, battery < Self.lowestBattery {
+            return String(localized: "Charge the strap") + ". "
+                + String(localized: "It's at \(String(battery))%. Below 20% the app stops following, to leave battery for the \(time) alarm.")
+        }
+        return String(localized: "Ready. The \(time) alarm can also vibrate a little earlier.")
+    }
 }
 
 /// The alarm's own Shortcuts action, for an automation every evening ("Time of Day", or when Sleep Focus turns
@@ -83,18 +105,10 @@ struct FollowTonightIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: await answer())
-    }
-
-    @MainActor
-    private func answer() async -> IntentDialog {
-        guard let alarm = SmartAlarmController.inUse, let next = alarm.current(at: Date()) else {
-            return IntentDialog("The smart wake alarm is off.")
+        guard let alarm = SmartAlarmController.inUse else {
+            return .result(dialog: IntentDialog(stringLiteral: String(localized: "The smart wake alarm is off.")))
         }
         await alarm.getReady("shortcut")
-        let time = SmartAlarmNotice.clock(next.deadline)
-        if alarm.night != nil { return IntentDialog("Ready. The \(time) alarm can also vibrate a little earlier.") }
-        if alarm.wantsNightNow { return IntentDialog("The strap isn't connected. The \(time) alarm is still set.") }
-        return IntentDialog("Too early for the \(time) alarm. Run this in the 10 hours before it.")
+        return .result(dialog: IntentDialog(stringLiteral: alarm.readiness))
     }
 }

@@ -116,7 +116,7 @@ final class SmartWakeSettingsTests: XCTestCase {
             let old = alarm.skipped(deadline)
             var edited = old
             edited.pattern = .pulsed
-            edited.windowMinutes = 30
+            edited.windowMinutes = 0
             let saved = edited.saved(over: old, at: now, calendar: calendar)
             XCTAssertEqual(saved.skipping, deadline)
             XCTAssertEqual(saved.onceDeadline, old.onceDeadline)
@@ -124,6 +124,21 @@ final class SmartWakeSettingsTests: XCTestCase {
             XCTAssertEqual(saved.pattern, .pulsed)
             XCTAssertNotEqual(saved.nextOccurrence(after: now, calendar: calendar)?.deadline, deadline)
         }
+    }
+
+    /// Changed at 6:31 to half an hour before seven: whoever does that is awake, and nobody calls them at 6:32.
+    func testALongerWindowCountsAsMakingTheAlarmAnew() throws {
+        let calendar = try calendar()
+        let now = try date("2026-12-22 06:31", calendar), evening = try date("2026-12-21 22:00", calendar)
+        let deadline = try date("2026-12-22 07:00", calendar)
+        var old = SmartWakeSettings(isOn: true, onceDeadline: deadline, armedAt: evening)
+        old.windowMinutes = 15
+        var longer = old
+        longer.windowMinutes = 30
+        let saved = longer.saved(over: old, at: now, calendar: calendar)
+        XCTAssertEqual(saved.armedAt, now)
+        XCTAssertEqual(saved.onceDeadline, deadline)
+        XCTAssertEqual(old.saved(over: longer, at: now, calendar: calendar).armedAt, evening, "a shorter one can only wait longer")
     }
 
     func testASkippedMorningIsPassedOverOnce() throws {

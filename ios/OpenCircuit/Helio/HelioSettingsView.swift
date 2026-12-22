@@ -335,7 +335,7 @@ private struct HelioSettingsList: View {
         HelioStatus.from(connection: connection.state, phase: connection.session?.phase,
                          hasKey: hasKey, keyRejected: keyRejected,
                          hasSavedStrap: HelioConnection.hasSavedStrap, endedBusy: connection.endedBusy,
-                         keyKeepsBeingRefused: connection.session?.keyKeepsBeingRefused == true)
+                         loginTrouble: connection.session?.loginTrouble)
     }
 
     var body: some View {

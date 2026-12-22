@@ -1,6 +1,10 @@
 import AVFoundation
 import OpenCircuitKit
+import UserNotifications
 import XCTest
+#if canImport(AlarmKit)
+import AlarmKit
+#endif
 @testable import OpenCircuit
 
 /// The iPhone's alarms: what iOS is given, in which order, and what is never taken away.
@@ -146,6 +150,56 @@ final class SmartAlarmPhoneTests: XCTestCase {
         XCTAssertEqual(sounder.whens, [wednesday])
     }
 
+    /// Also when the person made the change. Only what they want quiet goes.
+    func testARefusedAlarmLeavesTheOldOneAfterAChangeByThePersonToo() async {
+        let phone = makePhone()
+        phone.want([tuesday, wednesday], for: .alarm)
+        await phone.settled()
+        sounder.refuses = true
+        phone.want([.weekly(weekday: 3, minuteOfDay: 392), .weekly(weekday: 4, minuteOfDay: 392)], for: .alarm, silencing: true)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .failed)
+        XCTAssertEqual(sounder.whens, [tuesday, wednesday])
+
+        // `now` is a Monday: Tuesday is skipped, so its next one is eight days away.
+        let calendar = Calendar.current, next = now.addingTimeInterval(8 * 86_400)
+        let day = SmartWakePhoneAlarm.When.weekly(weekday: calendar.component(.weekday, from: next), minuteOfDay: 422)
+        sounder.refuses = false
+        phone.want([day], for: .alarm)
+        await phone.settled()
+        sounder.refuses = true
+        phone.want([.once(next)], for: .alarm, silencing: true)
+        await phone.settled()
+        XCTAssertTrue(sounder.whens.isEmpty, "a skipped morning is quiet even when the ones after it were refused")
+    }
+
+    /// The person allows it in Settings and puts the iPhone down.
+    func testAPermissionGivenInSettingsIsNoticedAtTheNextLook() async {
+        sounder.answer = .denied
+        let phone = makePhone()
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .notAllowed(.denied))
+        sounder.answer = .allowed
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        XCTAssertEqual(phone.state(of: .alarm), .ready)
+        XCTAssertEqual(sounder.whens, [tuesday])
+    }
+
+    /// Around the wake-up time nobody asks for anything, and the alarm goes off all the same.
+    func testALaunchThatMayNotTouchTheAlarmsStillKnowsThem() async {
+        let phone = makePhone()
+        phone.want([tuesday], for: .alarm)
+        await phone.settled()
+        let next = makePhone()
+        next.check()
+        await next.settled()
+        XCTAssertEqual(next.state(of: .alarm), .ready)
+        XCTAssertEqual(next.state(of: .rehearsal), .off)
+        XCTAssertEqual(sounder.whens, [tuesday])
+    }
+
     func testIOSThatDoesNotSayIsAFailure() async {
         sounder.isMute = true
         let phone = makePhone()
@@ -166,7 +220,81 @@ final class SmartAlarmPhoneTests: XCTestCase {
         XCTAssertEqual(sounder.whens, [tuesday])
     }
 
+    // MARK: What iOS is told
+
+    /// A weekday off by one, or the hour in the minute's place, would leave everything green and the iPhone silent.
+    func testTheNotificationComesOnItsWeekdayAtItsMinute() throws {
+        let calendar = Calendar.current
+        for weekday in 1...7 {
+            let trigger = SmartAlarmNotificationSounder.trigger(.weekly(weekday: weekday, minuteOfDay: 422))
+            XCTAssertTrue(trigger.repeats)
+            let next = try XCTUnwrap(trigger.nextTriggerDate())
+            let parts = calendar.dateComponents([.weekday, .hour, .minute], from: next)
+            XCTAssertEqual([parts.weekday, parts.hour, parts.minute], [weekday, 7, 2])
+        }
+        let soon = Date(timeIntervalSinceReferenceDate: ((Date().timeIntervalSinceReferenceDate + 7200) / 60).rounded() * 60)
+        let once = SmartAlarmNotificationSounder.trigger(.once(soon))
+        XCTAssertFalse(once.repeats)
+        XCTAssertEqual(try XCTUnwrap(once.nextTriggerDate()).timeIntervalSince(soon), 0, accuracy: 1)
+    }
+
+    #if canImport(AlarmKit)
+    func testTheSystemsAlarmGoesOffOnItsWeekdayAtItsMinute() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("notifications until then") }
+        let days: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
+        for (index, day) in days.enumerated() {
+            guard case .relative(let schedule) = SmartAlarmKitSounder.schedule(.weekly(weekday: index + 1, minuteOfDay: 422)),
+                  case .weekly(let repeats) = schedule.repeats else { return XCTFail("weekday \(index + 1)") }
+            XCTAssertEqual(schedule.time.hour, 7)
+            XCTAssertEqual(schedule.time.minute, 2)
+            XCTAssertEqual(repeats, [day])
+        }
+        // Tomorrow's follows the iPhone into another time zone. One in ten seconds, or next week's, is a moment.
+        let calendar = Calendar.current
+        let morning = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 7, minute: 2)))
+        guard case .relative(let once) = SmartAlarmKitSounder.schedule(.once(morning), at: morning.addingTimeInterval(-9 * 3600)),
+              case .never = once.repeats else { return XCTFail("tomorrow's") }
+        XCTAssertEqual(once.time.hour, 7)
+        XCTAssertEqual(once.time.minute, 2)
+        for ahead in [10, 60, 7 * 86_400] as [TimeInterval] {
+            guard case .fixed(let date) = SmartAlarmKitSounder.schedule(.once(morning), at: morning.addingTimeInterval(-ahead)) else {
+                return XCTFail("\(ahead) s ahead")
+            }
+            XCTAssertEqual(date, morning)
+        }
+    }
+    #endif
+
+    /// Allowed quietly, or without its sound, a notification wakes nobody.
+    func testAPermissionWithoutWhatItTakesIsNone() {
+        typealias Permission = SmartAlarmPhonePermission
+        XCTAssertEqual(Permission(.authorized, isEnough: true), .allowed)
+        XCTAssertEqual(Permission(.authorized, isEnough: false), .denied)
+        XCTAssertEqual(Permission(.provisional, isEnough: true), .notAsked, "iOS still asks")
+        XCTAssertEqual(Permission(.notDetermined, isEnough: false), .notAsked)
+        XCTAssertEqual(Permission(.denied, isEnough: true), .denied)
+    }
+
+    /// Neither is in the original app. Lost in a merge, the app would be suspended at night and iOS would refuse every alarm.
+    func testTheAppMayPlayInTheBackgroundAndAskForAlarms() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        XCTAssertEqual((info["UIBackgroundModes"] as? [String])?.contains("audio"), true)
+        XCTAssertFalse((info["NSAlarmKitUsageDescription"] as? String ?? "").isEmpty)
+    }
+
     // MARK: The silence
+
+    /// Through the silent switch, and next to whatever else is playing.
+    func testTheSilenceIsPlayedBesideOtherSound() {
+        let silence = SmartAlarmSilence(), session = AVAudioSession.sharedInstance()
+        silence.start()
+        defer { silence.stop() }
+        XCTAssertTrue(silence.isOn)
+        XCTAssertEqual(session.category, .playback)
+        XCTAssertTrue(session.categoryOptions.contains(.mixWithOthers))
+        silence.stop()
+        XCTAssertFalse(silence.isOn)
+    }
 
     func testTheSilenceIsASoundIOSCanPlay() throws {
         let player = try AVAudioPlayer(data: SmartAlarmSilence.silence)
@@ -212,5 +340,11 @@ final class SmartAlarmPhoneTests: XCTestCase {
         let last = now.addingTimeInterval(8 * 86_400)
         XCTAssertEqual(nights.readings(of: last, since: last.addingTimeInterval(30)).count, 10)
         XCTAssertTrue(nights.readings(of: now, since: .distantPast).isEmpty, "the oldest are gone")
+        XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+        // And without another night they go one by one.
+        nights.removeOld(at: last.addingTimeInterval(5 * 86_400))
+        XCTAssertEqual(nights.files.count, 3)
+        nights.removeOld(at: last.addingTimeInterval(8 * 86_400))
+        XCTAssertTrue(nights.files.isEmpty)
     }
 }

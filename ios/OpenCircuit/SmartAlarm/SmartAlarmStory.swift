@@ -140,6 +140,12 @@ struct SmartAlarmStory: Equatable {
     }
 
     static func weekday(_ date: Date) -> String { date.formatted(.dateTime.weekday(.wide)) }
+
+    /// "Monday". From a week on with its date: the weekday alone would be taken for this week's.
+    static func day(_ date: Date, from now: Date, calendar: Calendar) -> String {
+        SmartAlarmControls.days(from: now, to: date, calendar) < 7
+            ? weekday(date) : date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+    }
 }
 
 // MARK: - The teller
@@ -153,11 +159,17 @@ private struct Teller {
     private typealias Line = SmartAlarmStory.Line
 
     private func clock(_ date: Date) -> String { SmartAlarmNotice.clock(date) }
-    private func days(to date: Date) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
-    }
+    private func days(to date: Date) -> Int { SmartAlarmControls.days(from: now, to: date, calendar) }
+    private func day(_ date: Date) -> String { SmartAlarmStory.day(date, from: now, calendar: calendar) }
 
     private var strapIsSet: Bool { s.strapCovers }
+    /// The strap's own list showed that it has just what was asked for. Only then may anything be called silent.
+    private var strapHasConfirmed: Bool {
+        switch s.strapState {
+        case .none, .saved: return true
+        case .waitingForStrap, .saving, .changedElsewhere, .notConfirmed, .noFreeSlot, .unavailable: return false
+        }
+    }
     private var phoneIsSet: Bool { s.settings.phoneRings && s.phoneState == .ready }
     private var isSaving: Bool {
         s.strapState == .saving || (s.settings.phoneRings && [.off, .saving].contains(s.phoneState))
@@ -184,12 +196,17 @@ private struct Teller {
     }
 
     /// The morning that is still the news: today's, until noon or for three hours, unless an alarm is still to come
-    /// today. A morning that was only told to wait for its time is no news.
+    /// today or the next one was skipped just now. A morning that could only wait for its time is no news.
     private var thisMorning: SmartWakeMorning? {
         guard let last = s.mornings.first, now >= last.deadline, calendar.isDate(last.deadline, inSameDayAs: now),
               calendar.component(.hour, from: now) < 12 || now < last.deadline.addingTimeInterval(3 * 3600),
-              s.next.map({ days(to: $0.deadline) > 0 }) ?? true, last.outcome != .deadlineOnly else { return nil }
-        return last
+              s.next.map({ days(to: $0.deadline) > 0 }) ?? true, s.skipped == nil else { return nil }
+        switch last.outcome {
+        case .calledEarly, .wasUp: return last
+        case .deadlineOnly: return nil
+        case .waited, .couldNotFollow:
+            return madeTooLate(for: .init(deadline: last.deadline, windowMinutes: last.windowMinutes)) ? nil : last
+        }
     }
 
     var story: SmartAlarmStory {
@@ -206,7 +223,7 @@ private struct Teller {
     private func withoutAlarm(_ face: SmartAlarmStory.Face) -> SmartAlarmStory {
         let time = calendar.date(bySettingHour: s.settings.hour, minute: s.settings.minute, second: 0, of: now) ?? now
         let card = SmartAlarmStory.Card(detail: String(
-            localized: "Vibrates the strap at the time you set, or a little earlier if you're already stirring."))
+            localized: "Vibrates the strap at the time you set, or a little earlier if your heart rate jumps."))
         if face == .firstTime {
             // The picture of an alarm that is all set, for the explanation under it.
             let example = SmartAlarmDialModel(deadline: time, windowMinutes: s.settings.windowMinutes,
@@ -215,19 +232,25 @@ private struct Teller {
             return SmartAlarmStory(face: face, centre: .init(eyebrow: String(localized: "Wake up by"), time: time),
                                    dial: example, card: card)
         }
-        var story = SmartAlarmStory(face: face, centre: .init(eyebrow: String(localized: "Off"), time: time, isDim: true),
+        var story = SmartAlarmStory(face: face, centre: .init(eyebrow: SmartAlarmStory.off, time: time, isDim: true),
                                     headline: Line(text: String(localized: "The alarm is off")),
                                     detail: String(localized: "Nothing will vibrate or go off."),
                                     showsControls: true, canEdit: true, canTest: true, dial: .off, card: card)
-        // Turned off here, and the strap hasn't heard of it.
-        if let held = s.strapHolds, held.isEnabled {
-            let news = stillVibrates(clock(self.time(held)))
+        if let time = s.strapStillGoesOff {
+            // Turned off here, and the strap hasn't heard of it.
+            let news = stillVibrates(at: time)
             story.headline = news.line
             story.detail = news.detail
             story.action = news.action
             if news.line.tone == .attention {
-                story.card = .init(time: self.time(held), line: news.line, detail: news.detail ?? "")
+                story.card = .init(time: time, word: dayWord(time), line: news.line, detail: news.detail ?? "")
             }
+        } else if s.strapState == .notConfirmed {
+            story.headline?.tone = .attention
+            story.detail = String(localized: "The strap didn't confirm it.")
+            story.action = .storeOnStrapAgain
+        } else if !strapHasConfirmed {
+            story.detail = String(localized: "Waiting for the strap to confirm.")
         }
         return story
     }
@@ -251,14 +274,14 @@ private struct Teller {
         var story = SmartAlarmStory(
             face: face,
             centre: .init(eyebrow: eyebrow, time: next.deadline,
-                          tail: isMorning ? String(localized: "today") : SmartAlarmStory.weekday(next.deadline), isDim: face == .noneSoon),
+                          tail: isMorning ? String(localized: "today") : day(next.deadline), isDim: face == .noneSoon),
             headline: verdict.line, detail: verdict.detail, action: verdict.action,
             dial: face == .noneSoon ? .off : dial(next),
             card: .init(time: next.deadline, word: dayWord(next.deadline), line: verdict.cardLine ?? verdict.line,
                         detail: verdict.cardDetail ?? verdict.detail ?? ""))
         story.showsControls = face == .noneSoon || face == .evening
         story.canEdit = story.showsControls
-        story.canTest = next.windowStart.timeIntervalSince(now) > SmartAlarmStory.noTestBeforeWindow
+        story.canTest = canTest(next)
         if isMorning || next.deadline.timeIntervalSince(now) <= SmartAlarmStory.upFrom { story.upCancels = upCancels(next) }
         switch face {
         case .noneSoon: break
@@ -277,7 +300,7 @@ private struct Teller {
         switch days(to: date) {
         case 0: return String(localized: "today")
         case 1: return String(localized: "tomorrow")
-        default: return SmartAlarmStory.weekday(date)
+        default: return day(date)
         }
     }
 
@@ -321,7 +344,7 @@ private struct Teller {
 
     /// Nobody is called right after making the alarm (`SmartWakeNight.quietAfterArming`), and the window ends first.
     private func madeTooLate(for next: SmartWakeOccurrence) -> Bool {
-        s.settings.armedAt.map { $0.addingTimeInterval(SmartWakeNight.quietAfterArming) > next.lastCall } ?? false
+        s.settings.armedAt.map { $0 < next.deadline && $0.addingTimeInterval(SmartWakeNight.quietAfterArming) > next.lastCall } ?? false
     }
 
     private struct Verdict {
@@ -346,28 +369,31 @@ private struct Teller {
                                       ?? String(localized: "\(at), time to wake up")))
         }
         if face == .vibrating { return Verdict(line: Line(text: String(localized: "Vibrating…"))) }
-        if s.strapIgnoresSkip, let skipped = s.skipped { return stillVibrates(clock(skipped)) }
+        if let time = s.strapStillGoesOff { return stillVibrates(at: time) }
         if let trouble = settingTrouble(next, at: at) { return trouble }
-        if now >= next.nightStart, let trouble = nightTrouble(at: at) { return trouble }
+        if now >= next.nightStart, let trouble = nightTrouble(next, at: at) { return trouble }
+        let onTimeOnly = String(localized: "The strap vibrates at \(at), never before.")
+        let canBeEarly = next.windowMinutes > 0 && !madeTooLate(for: next)
         if face == .searching {
-            return Verdict(line: Line(text: String(localized: "Looking for a good moment")), detail: String(localized: "Until \(at)."))
+            return canBeEarly ? Verdict(line: Line(text: String(localized: "Looking for a sign")), detail: String(localized: "Until \(at)."))
+                : Verdict(line: Line(text: String(localized: "Only at the set time")), detail: onTimeOnly)
         }
         if let none = noAlarm(next, at: at, face) { return none }
-        if let test = testTrouble { return test }
+        if let test = testTrouble(next) { return test }
 
         let line: String
         switch days(to: next.deadline) {
         case 0: line = String(localized: "All set for today")
         case 1: line = String(localized: "All set for tomorrow")
-        default: line = String(localized: "All set for \(SmartAlarmStory.weekday(next.deadline))")
+        default: line = String(localized: "All set for \(day(next.deadline))")
         }
         let detail: String
-        if next.windowMinutes > 0 {
+        if canBeEarly {
             detail = String(localized: "Can vibrate from \(clock(next.windowStart)).")
         } else if let phone = s.phoneAt {
             detail = String(localized: "The iPhone goes off at \(clock(phone))")
         } else {
-            detail = String(localized: "The strap vibrates at \(at), never before.")
+            detail = onTimeOnly
         }
         return Verdict(line: Line(tone: .good, text: line), cardLine: Line(tone: .good, text: String(localized: "All set")), cardDetail: detail)
     }
@@ -379,28 +405,48 @@ private struct Teller {
         switch s.skipped.map(days(to:)) ?? 1 {
         case 0: line = String(localized: "No alarm today")
         case 1: line = String(localized: "No alarm tomorrow")
-        default: line = String(localized: "Skipping \(s.skipped.map(SmartAlarmStory.weekday) ?? "")")
+        default: line = String(localized: "Skipping \(s.skipped.map(day) ?? "")")
         }
         return Verdict(line: Line(text: line),
-                       detail: String(localized: "The next one is \(SmartAlarmStory.weekday(next.deadline)), at \(at)."),
+                       detail: String(localized: "The next one is \(day(next.deadline)), at \(at)."),
                        action: s.skipped == nil ? nil : .undo, cardDetail: "")
     }
 
-    /// Skipped or turned off, but the strap hasn't confirmed it, so it goes off all the same.
-    private func stillVibrates(_ at: String) -> Verdict {
-        let line = String(localized: "The strap still vibrates at \(at)")
+    /// Skipped, taken out or turned off, but the strap hasn't confirmed it, so it goes off all the same.
+    private func stillVibrates(at time: Date) -> Verdict {
+        // "At 7:00" would be taken for tomorrow. Of an alarm that is off there is no other.
+        let isClear = days(to: time) <= 1 || !s.settings.isOn
+        let line = String(localized: "The strap still vibrates at \(clock(time))")
         switch s.strapState {
         case .saving: return Verdict(line: Line(text: String(localized: "Saving to the strap…")))
-        case .notConfirmed: return attention(line, String(localized: "The strap didn't confirm it."), .storeOnStrapAgain)
-        default:
+        case .notConfirmed:
+            return attention(isClear ? line : String(localized: "Save the alarm on the strap again"),
+                             String(localized: "The strap didn't confirm it."), .storeOnStrapAgain)
+        case .changedElsewhere:
+            return attention(isClear ? line : String(localized: "Save the alarm on the strap again"),
+                             String(localized: "Changed or deleted outside this screen."), .storeOnStrapAgain)
+        case .unavailable:
+            return attention(isClear ? line : String(localized: "Keep the strap near the iPhone"),
+                             String(localized: "The strap isn't accepting alarms."), s.skipped == nil ? nil : .undo)
+        case .none, .waitingForStrap, .saved, .noFreeSlot:
             if isSettling { return Verdict(line: Line(text: String(localized: "Connecting…"))) }
-            return attention(line, String(localized: "It isn't connected. The change applies as soon as it connects."))
+            let undo = s.skipped == nil ? nil : SmartAlarmStory.Action.undo
+            return isClear ? attention(line, String(localized: "It isn't connected. The change applies as soon as it connects."), undo)
+                : attention(String(localized: "Keep the strap near the iPhone"),
+                            String(localized: "The strap still has the previous days. The change applies as soon as it connects."), undo)
         }
     }
 
     /// The alarm isn't, or isn't yet, where it has to be.
     private func settingTrouble(_ next: SmartWakeOccurrence, at: String) -> Verdict? {
+        // Its only day is skipped, so the strap keeps it switched off until then: just what was asked for.
+        if s.skipped != nil, !strapIsSet, case .saved = s.strapState { return nil }
         let saving = Verdict(line: Line(text: String(localized: "Saving to the strap…")))
+        if !strapIsSet, s.strapClockIsOff {
+            let iPhone = phoneIsSet ? s.phoneAt.map { " " + String(localized: "The iPhone goes off at \(clock($0))") + "." } : nil
+            return attention(String(localized: "Keep the strap near the iPhone"),
+                             String(localized: "Its clock has to change before the \(at) alarm. The app sets it while they're connected.") + (iPhone ?? ""))
+        }
         if !strapIsSet, !phoneIsSet {
             if isSaving { return saving }
             if isSettling { return Verdict(line: Line(text: String(localized: "Connecting…"))) }
@@ -410,7 +456,9 @@ private struct Teller {
                                  strapAction)
             }
             if case .notAllowed(let permission) = s.phoneState {
-                return attention(title, String(localized: "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit use alarms."),
+                return attention(title, s.phoneIsRealAlarm
+                                 ? String(localized: "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit use alarms.")
+                                 : String(localized: "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit send notifications."),
                                  permission == .denied ? .openSettings : .allow)
             }
             return attention(title, String(localized: "iOS didn't accept the alarm."), .saveAgain)
@@ -446,7 +494,7 @@ private struct Teller {
             return attention(String(localized: "Delete an alarm from the strap"),
                              String(localized: "It's full (10 alarms). For now only the iPhone goes off, at \(phone)."), .showStrapAlarms)
         case .unavailable:
-            return attention(String(localized: "Only the iPhone goes off"), String(localized: "This strap doesn't store alarms."))
+            return attention(String(localized: "Only the iPhone goes off"), String(localized: "The strap isn't accepting alarms."))
         case .none, .waitingForStrap, .saved:
             if isSettling { return Verdict(line: Line(text: String(localized: "Connecting…"))) }
             let detail: String
@@ -471,7 +519,7 @@ private struct Teller {
     }
 
     /// Everything is set, and the night has begun. What could still go wrong?
-    private func nightTrouble(at: String) -> Verdict? {
+    private func nightTrouble(_ next: SmartWakeOccurrence, at: String) -> Verdict? {
         let stillSet = String(localized: "The \(at) alarm is still set.")
         if s.isCharging {
             return attention(String(localized: "Put the strap on"),
@@ -479,14 +527,15 @@ private struct Teller {
                                  : String(localized: "It's charging, and the iPhone is set to stay silent. Like this, nothing wakes you."),
                              card: String(localized: "It's charging."))
         }
-        if let (title, action) = linkTrouble {
+        if next.windowMinutes > 0, let (title, action) = linkTrouble {
             let isBluetooth = s.link == .bluetoothOff || s.link == .bluetoothDenied
             return attention(title, isBluetooth ? String(localized: "Without it the strap can't vibrate early. The \(at) alarm is still set.")
                                  : stillSet, action, card: stillSet)
         }
         if let battery = s.battery, battery < SmartAlarmController.lowestBattery || s.tonight == .lowBattery {
-            return attention(String(localized: "Charge the strap"),
-                             String(localized: "It's at \(String(battery))%. Below 20% the app stops following, to leave battery for the \(at) alarm."),
+            return attention(String(localized: "Charge the strap"), battery < SmartAlarmController.lowestBattery
+                             ? String(localized: "It's at \(String(battery))%. Below 20% the app stops following, to leave battery for the \(at) alarm.")
+                             : String(localized: "It's at \(String(battery))%. The app follows again from 25%, to leave battery for the \(at) alarm."),
                              card: stillSet)
         }
         switch s.tonight {
@@ -496,7 +545,8 @@ private struct Teller {
                              card: stillSet)
         case .strapAway(let since?), .noHeartRate(let since):
             return attention(String(localized: "Keep the strap near the iPhone"),
-                             String(localized: "No contact since \(clock(since)). The \(at) alarm is still set."),
+                             s.isConnected ? String(localized: "No heart rate since \(clock(since)). The \(at) alarm is still set.")
+                                 : String(localized: "No contact since \(clock(since)). The \(at) alarm is still set."),
                              s.isConnected ? nil : .reconnect, card: stillSet)
         case .strapAway(since: nil):
             if isSettling { break }
@@ -505,7 +555,7 @@ private struct Teller {
         case .off, .later, .starting, .following, .lowBattery, .calling, .called, .over:
             break
         }
-        guard now < (s.next?.windowStart ?? .distantPast) else { return nil }
+        guard now < next.windowStart else { return nil }
         if let battery = s.battery, battery < SmartAlarmStory.modestBattery {
             return attention(String(localized: "Charge the strap before bed"),
                              String(localized: "It's at \(String(battery))%. If it drops to 20% during the night, it vibrates by itself to warn you."), card: stillSet)
@@ -517,16 +567,25 @@ private struct Teller {
         return nil
     }
 
+    private func canTest(_ next: SmartWakeOccurrence) -> Bool {
+        next.windowStart.timeIntervalSince(now) > SmartAlarmStory.noTestBeforeWindow
+    }
+
     /// Not tried yet, or it didn't work when it was. The first morning counts as a test too.
-    private var testTrouble: Verdict? {
-        guard let last = s.lastRehearsal else {
-            guard s.mornings.isEmpty else { return nil }
+    private func testTrouble(_ next: SmartWakeOccurrence) -> Verdict? {
+        guard canTest(next) else { return nil }
+        guard let last = s.lastRehearsal, !last.isGood, now.timeIntervalSince(last.at) < SmartAlarmStory.testCounts else {
+            // A test of the strap alone says nothing about an iPhone that goes off since.
+            let isTested = s.lastRehearsal.map { $0.heardPhone != nil || !s.settings.phoneRings } ?? false
+            guard !isTested, s.mornings.isEmpty else { return nil }
             return Verdict(line: Line(text: String(localized: "Saved. Not tested yet")),
-                           detail: String(localized: "It takes three minutes and shows whether it wakes you."), action: .test)
+                           detail: s.settings.phoneRings
+                               ? String(localized: "It takes three minutes and shows whether you feel the strap and hear the iPhone.")
+                               : String(localized: "It takes three minutes and shows whether you feel the strap."),
+                           action: .test)
         }
-        guard !last.isGood, now.timeIntervalSince(last.at) < SmartAlarmStory.testCounts else { return nil }
         let detail: String
-        switch (last.feltStrap, last.heardPhone) {
+        switch (last.feltStrap, last.heardPhone != false) {
         case (false, false): detail = String(localized: "In the last test you didn't feel the strap or hear the iPhone.")
         case (false, true): detail = String(localized: "You didn't feel the strap in the last test. Make it snug first.")
         default: detail = String(localized: "You didn't hear the iPhone in the last test. Turn the volume up first.")
@@ -579,8 +638,9 @@ private struct Teller {
         case .changedElsewhere: return Line(tone: .attention, text: String(localized: "Changed or deleted outside this screen."))
         case .notConfirmed: return Line(tone: .attention, text: String(localized: "The strap didn't confirm it."))
         case .noFreeSlot: return Line(tone: .attention, text: String(localized: "The strap is full (10 alarms)."))
-        case .unavailable: return Line(tone: .attention, text: String(localized: "This strap doesn't store alarms."))
+        case .unavailable: return Line(tone: .attention, text: String(localized: "The strap isn't accepting alarms."))
         case .none, .waitingForStrap, .saved:
+            if s.strapClockIsOff { return Line(tone: .attention, text: String(localized: "Its clock has to change first.")) }
             if isSettling { return Line(text: String(localized: "Connecting…")) }
             switch difference {
             case .time(let old): return Line(tone: .attention, text: String(localized: "The strap still has the \(old) alarm."))
@@ -619,6 +679,9 @@ private struct Teller {
         if s.settings.phoneRings { parts.append(String(localized: "That doesn't cancel the iPhone alarm.")) }
         if next.windowMinutes > 0 {
             parts.append(String(localized: "Keep the iPhone nearby and don't swipe OpenCircuit closed. Zepp can stay open."))
+        }
+        if s.isMuted {
+            parts.append(String(localized: "Notifications are off, so there's no reminder in the evening and no “I'm up” button on the Lock Screen."))
         }
         return parts.joined(separator: " ")
     }
@@ -660,7 +723,7 @@ private struct Teller {
         let deadline = (face == .vibrated ? s.night?.deadline : nil) ?? s.mornings.first?.deadline ?? s.next?.deadline ?? now
         let morning = [s.night, s.mornings.first].compactMap { $0 }.first { $0.deadline == deadline }
             ?? SmartWakeMorning(deadline: deadline, windowMinutes: s.settings.windowMinutes)
-        let at = clock(deadline), staysQuiet = face == .up(strapToo: true) && !s.strapIgnoresSkip
+        let at = clock(deadline), staysQuiet = face == .up(strapToo: true) && s.strapStillGoesOff == nil && strapHasConfirmed
         var story = SmartAlarmStory(
             face: face, centre: .init(eyebrow: String(localized: "Alarm for"), time: deadline, tail: String(localized: "today")),
             dial: SmartAlarmDialModel(deadline: deadline, windowMinutes: morning.windowMinutes, strapIsSet: !staysQuiet,
@@ -683,7 +746,6 @@ private struct Teller {
         case .waited:
             story.headline = Line(text: String(localized: "No clear sign before"))
             story.detail = String(localized: "That's common. The \(at) alarm was still set.")
-            story.card.detail = String(localized: "The night was followed to the end.")
         case .deadlineOnly:
             story.headline = Line(text: String(localized: "Only at the set time"))
             story.detail = String(localized: "As you chose.")
@@ -725,7 +787,7 @@ private struct Teller {
         story.action = (phoneAt(after: deadline) ?? deadline) > now ? .undo : nil
         story.card.detail = ""
         let at = clock(deadline)
-        if strapToo, !s.strapIgnoresSkip {
+        if strapToo, s.strapStillGoesOff == nil, strapHasConfirmed {
             story.headline = Line(tone: .good, text: String(localized: "Nothing else goes off today"))
             story.detail = nil
             return
@@ -735,8 +797,8 @@ private struct Teller {
             story.detail = nil
         }
         if strapToo {
-            let news = stillVibrates(at)
-            if news.line.tone == .attention {
+            let news = s.strapStillGoesOff.map(stillVibrates(at:))
+            if let news, news.line.tone == .attention {
                 story.headline = news.line
                 story.detail = news.detail
                 story.action = news.action ?? story.action
@@ -744,7 +806,7 @@ private struct Teller {
                 story.detail = String(localized: "Waiting for the strap to confirm.")
             }
         }
-        guard deadline > now, strapToo || strapIsSet else { return }
+        guard deadline > now, strapToo ? s.strapStillGoesOff != nil : strapIsSet else { return }
         story.rowsTitle = String(localized: "Still to come")
         story.rows = [.init(mark: .strap, title: String(localized: "The strap vibrates"), value: at)]
         if !strapToo { story.quietStrap = String(localized: "Don't vibrate at \(at)") }
@@ -755,7 +817,7 @@ private struct Teller {
         story.canEdit = true
         story.canTest = true
         guard let next = s.next else { return }
-        let day = SmartAlarmStory.weekday(next.deadline)
+        let day = self.day(next.deadline)
         var line = strapLine
         if strapIsSet, s.settings.phoneRings, let phone = phoneRow?.line {
             if phoneIsSet, let at = s.phoneAt {
@@ -771,6 +833,9 @@ private struct Teller {
 }
 
 extension SmartAlarmStory {
+    /// Of the alarm: other languages give the word a gender.
+    static var off: String { String(localized: "smartAlarm.off", defaultValue: "Off") }
+
     /// Why a night wasn't followed.
     static func reason(_ problem: SmartWakeProblem, since: Date?) -> String {
         switch problem {

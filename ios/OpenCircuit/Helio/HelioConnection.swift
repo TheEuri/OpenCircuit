@@ -885,7 +885,8 @@ extension HelioConnection: CBCentralManagerDelegate {
             case .resumeRestored?: resumeRestored()
             case nil: break
             }
-        case .poweredOff:
+        // Smart wake alarm: after a reset of iOS's Bluetooth service every peripheral is void, and nothing says so.
+        case .poweredOff, .resetting:
             // Decision 33: the link is gone (CoreBluetooth may not report the disconnect). Keep the
             // wish to be connected: power-on reconnects (`pendingAction`), and that can wake the app.
             if session != nil || wantConnection {

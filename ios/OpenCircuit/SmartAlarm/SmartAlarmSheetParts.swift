@@ -119,8 +119,8 @@ struct SmartAlarmFact: View {
     }
 }
 
-/// The dial, what it means in one line, and a detail: a past morning, or the test. At the largest text sizes the words
-/// leave the dial and come first.
+/// The dial, what it means in one line, and a detail, as at the top of the alarm's page, for the test. At the largest
+/// text sizes the words leave the dial and come first.
 struct SmartAlarmPicture: View {
     enum Middle {
         case words(SmartAlarmStory.Centre)
@@ -138,19 +138,19 @@ struct SmartAlarmPicture: View {
     private static let size: CGFloat = 264
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    private var isLarge: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(spacing: 4) {
-            if typeSize.isAccessibilitySize {
+        VStack(spacing: isLarge ? 12 : 4) {
+            if isLarge {
                 centre(nil)
                 words
-                SmartAlarmDial(model: dial, size: Self.size)
+                SmartAlarmDial(model: dial, size: 230)
             } else {
                 SmartAlarmDial(model: dial, size: Self.size) { centre(Self.size) }
                 words
             }
         }
-        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -169,13 +169,12 @@ struct SmartAlarmPicture: View {
         if let headline {
             HStack(spacing: 8) {
                 if isWorking { ProgressView() }
-                SmartAlarmLineLabel(line: headline, sign: 21, relativeTo: .title3).font(.title3.weight(.semibold))
+                SmartAlarmCentredLine(line: headline, sign: 21, relativeTo: .title3).font(.title3.weight(.semibold))
             }
         }
         if let detail {
-            Text(detail).font(.subheadline).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 330)
+            SmartAlarmCentredLine(line: .init(text: detail)).font(.subheadline).foregroundStyle(.secondary)
+                .frame(maxWidth: isLarge ? nil : 330)
         }
     }
 }

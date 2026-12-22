@@ -34,7 +34,7 @@ struct HelioDeviceInfoView: View {
                          hasKey: hasKey, keyRejected: keyRejected,
                          hasSavedStrap: HelioConnection.hasSavedStrap,
                          endedBusy: connection.endedBusy,
-                         keyKeepsBeingRefused: session?.keyKeepsBeingRefused == true)
+                         loginTrouble: session?.loginTrouble)
     }
 
     var body: some View {
@@ -70,7 +70,8 @@ struct HelioDeviceInfoView: View {
                             buzzError = session.buzz()
                         }
                         .disabled(session.isFinding)
-                        if let buzzError { Text(buzzError).font(.caption).foregroundStyle(.secondary) }
+                        // Smart wake alarm: `motorNotice` comes later than the button's own answer.
+                        if let notice = buzzError ?? session.motorNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }
                     }
                     if session.capabilities.contains(.alarm) {
                         NavigationLink("Alarms") { HelioAlarmsView(connection: connection) }
@@ -198,7 +199,7 @@ struct HelioDeviceInfoView: View {
     }
 
     private var keyText: String {
-        if keyRejected { return String(localized: "Rejected by the strap") }
+        if keyRejected || status.kind == .keyRejected { return String(localized: "Rejected by the strap") }
         return hasKey ? String(localized: "Saved") : String(localized: "Needed")
     }
 
@@ -247,7 +248,7 @@ struct FindMyStrapView: View {
             .buttonStyle(.borderedProminent)
             .tint(finding ? .orange : Theme.accent)
             .disabled(session?.ready != true)
-            if let error { Text(error).font(.caption).foregroundStyle(.secondary) }
+            if let notice = error ?? session?.motorNotice { Text(notice).font(.caption).foregroundStyle(.secondary) }   // smart wake alarm
             Text("Distance is a rough Bluetooth estimate: walls, your body and how the strap is turned all affect it. The strap stops vibrating after a minute, or when you leave this screen.")
                 .font(.caption2).foregroundStyle(.tertiary).multilineTextAlignment(.center).padding(.horizontal)
         }

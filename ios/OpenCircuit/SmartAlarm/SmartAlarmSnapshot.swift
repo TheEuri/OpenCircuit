@@ -9,10 +9,11 @@ struct SmartAlarmSnapshot: Equatable {
     var settings = SmartWakeSettings()
     /// The deadline that is under way or comes next; nil when nothing is set.
     var next: SmartWakeOccurrence?
-    /// A skipped morning that is still to come…
+    /// A skipped morning that is still to come.
     var skipped: Date?
-    /// …and the strap goes off on it all the same, because it hasn't confirmed the change yet.
-    var strapIgnoresSkip = false
+    /// The strap goes off then all the same: it hasn't heard yet that the morning is skipped, that its day was taken
+    /// out or that the alarm is off.
+    var strapStillGoesOff: Date?
 
     /// The strap's own alarm.
     var strapState: SmartAlarmStrapSlot.State = .none
@@ -20,9 +21,13 @@ struct SmartAlarmSnapshot: Equatable {
     var strapHolds: SmartWakeStrapAlarm?
     /// It goes off at `next`, so the iPhone comes `phoneDelayMinutes` later. Otherwise the iPhone doesn't wait.
     var strapCovers = false
+    /// It has the alarm for `next`, but its clock will be wrong by then.
+    var strapClockIsOff = false
     var phoneState: SmartAlarmPhone.State = .off
     /// False before iOS 26: Silent mode or a Focus can mute it.
     var phoneIsRealAlarm = true
+    /// iOS doesn't show the app's notifications.
+    var isMuted = false
 
     /// The early call, which needs the app.
     var tonight: SmartAlarmTonight = .off
@@ -71,8 +76,8 @@ struct SmartAlarmActions {
     var tryOnPhone: () -> Date = { Date().addingTimeInterval(SmartAlarmController.phoneTestDelay) }
     var startRehearsal: () -> Void = {}
     var cancelRehearsal: () -> Void = {}
-    /// Felt the strap, heard the iPhone.
-    var answerRehearsal: (Bool, Bool) -> Void = { _, _ in }
+    /// Felt the strap, heard the iPhone; nil when it wasn't part of the test.
+    var answerRehearsal: (Bool, Bool?) -> Void = { _, _ in }
     /// iOS's question for alarms, then for notifications. Each shows once; later it returns the answer.
     var askForAlarms: () async -> SmartAlarmPhonePermission = { .allowed }
     var askForNotices: () async -> SmartAlarmPhonePermission = { .allowed }
@@ -83,12 +88,12 @@ struct SmartAlarmActions {
 extension SmartAlarmController {
     var snapshot: SmartAlarmSnapshot {
         let now = env.clock(), calendar = env.calendar()
-        let skipped = settings.skippedDeadline(after: now, calendar: calendar)
         return SmartAlarmSnapshot(
-            wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now), skipped: skipped,
-            strapIgnoresSkip: skipped.map { slot.held?.goesOff(at: $0, calendar: calendar) ?? false } ?? false,
-            strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers,
-            phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
+            wasEverSaved: env.defaults.data(forKey: Key.settings) != nil, settings: settings, next: current(at: now),
+            skipped: settings.skippedDeadline(after: now, calendar: calendar),
+            strapStillGoesOff: slot.held.flatMap { SmartWakeStrapPlan.unwanted(from: $0, for: settings, at: now, calendar: calendar) },
+            strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers, strapClockIsOff: strapClockIsOff,
+            phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm, isMuted: isMuted,
             tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,
             isConnected: isStrapConnected, link: link, phoneBattery: phoneBattery, mornings: mornings,
             rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
@@ -108,7 +113,7 @@ extension SmartAlarmController {
             cancelRehearsal: { self.cancelRehearsal() },
             answerRehearsal: { self.rehearsal.answer(feltStrap: $0, heardPhone: $1) },
             askForAlarms: { await self.phone.askPermission() },
-            askForNotices: { await self.notices.askPermission() },
+            askForNotices: { await self.askForNotices() },
             nightFiles: { self.env.nights.files })
     }
 }

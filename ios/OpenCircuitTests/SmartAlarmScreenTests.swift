@@ -1,6 +1,7 @@
 import OpenCircuitKit
 import SwiftUI
 import UIKit
+import UserNotifications
 import XCTest
 @testable import OpenCircuit
 
@@ -110,22 +111,30 @@ final class SmartAlarmScreenTests: XCTestCase {
 
     // MARK: The page itself
 
-    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil) -> (UIWindow, UIView) {
-        AccessibilityTestSupport.enableAutomation()
+    private func open(_ state: SmartAlarmDemo.State, _ actions: SmartAlarmActions? = nil,
+                      with change: (inout SmartAlarmSnapshot) -> Void = { _ in }) -> (UIWindow, UIView) {
         let demo = SmartAlarmDemo.snapshot(state)
-        let page = NavigationStack {
-            SmartAlarmScreen(snapshot: demo.snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
-        }
-        let controller = UIHostingController(rootView: page)
+        var snapshot = demo.snapshot
+        change(&snapshot)
+        return host(NavigationStack {
+            SmartAlarmScreen(snapshot: snapshot, actions: actions ?? SmartAlarmActions(), moment: demo.moment)
+        })
+    }
+
+    private func host(_ view: some View) -> (UIWindow, UIView) {
+        AccessibilityTestSupport.enableAutomation()
+        let controller = UIHostingController(rootView: view)
         // Tall enough for a lazy list to have all of its rows.
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 1_600))
         window.rootViewController = controller
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
         window.makeKeyAndVisible()
         controller.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(1))
+        pump()
         return (window, controller.view)
     }
+
+    private func pump(_ seconds: TimeInterval = 1) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
 
     func testEveryStateHasItsAnswerAndItsButtons() {
         for state in states where state != .first {
@@ -162,6 +171,22 @@ final class SmartAlarmScreenTests: XCTestCase {
             window.isHidden = true
         }
         XCTAssertEqual(done, ["up", "undo", "skip", "undo"])
+    }
+
+    /// The test may go on without its sheet. Only the person can end it.
+    func testATestThatWaitsForItsAnswerComesBackByItself() {
+        func opensASheet(_ phase: SmartAlarmRehearsal.Phase) -> Bool {
+            let (window, _) = open(.evening) { $0.rehearsal = phase }
+            let isOpen = window.rootViewController?.presentedViewController != nil
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            return isOpen
+        }
+        let plan = SmartAlarmRehearsal.plan(at: Date())
+        XCTAssertTrue(opensASheet(.asking(plan)))
+        XCTAssertTrue(opensASheet(.failed), "nothing will go off, and whoever waits for it has to know")
+        XCTAssertFalse(opensASheet(.waiting(plan)))
+        XCTAssertFalse(opensASheet(.idle))
     }
 
     // MARK: Turning it off
@@ -203,15 +228,115 @@ final class SmartAlarmScreenTests: XCTestCase {
         XCTAssertEqual(SmartAlarmControls.tested(older, at: now), "Tested on \(older.formatted(.dateTime.day().month()))")
     }
 
-    func testTheDaysAreNamedAsOnTheStrap() {
-        XCTAssertEqual(SmartAlarmControls.days([]), "Once")
-        XCTAssertEqual(SmartAlarmControls.days(Set(1...7)), "Every day")
-        XCTAssertEqual(SmartAlarmControls.days([2, 3, 4, 5, 6]), "Weekdays")
-        XCTAssertEqual(SmartAlarmControls.days([1, 7]), "Weekends")
-        XCTAssertEqual(SmartAlarmControls.days([1, 2]), "Mon Sun")
+    func testTheSwitchNamesTheDaysAsTheEditSheetDoes() {
+        let (window, view) = open(.evening) { $0.settings.weekdays = [2, 4, 6] }
+        defer { window.isHidden = true }
+        let days = SmartAlarmDraft.daysText([2, 4, 6]), labels = AccessibilityTestSupport.labels(in: view)
+        XCTAssertTrue(labels.contains { $0.contains(days) }, "\(days), in \(labels)")
     }
 
     // MARK: Where it shows up
+
+    /// The ring's app has no card. The strap's has it as soon as the strap is chosen, with nothing else redrawn.
+    func testTheCardComesAndGoesWithTheStrap() throws {
+        let suite = "SmartAlarmScreenTests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let folder = URL.temporaryDirectory.appending(path: "SmartAlarmScreenTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let alarm = SmartAlarmController(.init(
+            defaults: defaults, strapInUse: { false }, bedtime: { nil }, slot: { _ in FakeAlarmSlot { Date() } }, sounder: FakeSounder(),
+            awake: FakeAwake(), noticeCenter: FakeNoticeCenter(), nights: SmartAlarmNights(defaults: defaults, folder: folder),
+            syncAfterNight: {}, ticksByItself: false))
+        let choice = ActiveDeviceChoiceStore(defaults: defaults, neverHadRing: { true })
+        let (window, view) = host(SmartAlarmLive(choice: choice, alarm: { alarm }) { snapshot, _, moment in
+            SmartAlarmCard(story: .tell(snapshot, at: moment.now, isSettling: moment.isSettling))
+        })
+        defer { window.isHidden = true }
+        func isThere() -> Bool { AccessibilityTestSupport.labels(in: view).contains { $0.hasPrefix("Smart wake alarm") } }
+        XCTAssertFalse(isThere())
+        choice.set(.helioStrap)
+        pump()
+        XCTAssertTrue(isThere(), "\(AccessibilityTestSupport.labels(in: view))")
+        choice.set(.ringConn)
+        pump()
+        XCTAssertFalse(isThere())
+    }
+
+    // MARK: Coming to the app
+
+    func testOnlySomeoneWhoComesToTheAppIsSentToThePage() {
+        let arrival = SmartAlarmArrival()
+        func goesThrough(_ phases: ScenePhase...) -> Bool {
+            var isArrival = false
+            for phase in phases { isArrival = arrival.phaseChanged(to: phase) }
+            return isArrival
+        }
+        XCTAssertTrue(goesThrough(.inactive, .active), "the app was started")
+        XCTAssertFalse(goesThrough(.inactive, .active), "Control Center, or a system alert")
+        XCTAssertTrue(goesThrough(.inactive, .background, .inactive, .active))
+        XCTAssertFalse(goesThrough(.inactive, .background))
+        arrival.linkOpened()
+        XCTAssertFalse(goesThrough(.inactive, .active), "a tap on a widget has chosen another page")
+        arrival.linkOpened()
+        XCTAssertTrue(goesThrough(.inactive, .background, .inactive, .active), "a link followed while the app was in use is over")
+    }
+
+    /// The cards and the page read the same answer, so a card that warns never opens a page that still waits.
+    func testBluetoothGetsItsSecondsEachTimeTheAppComesToTheFront() async {
+        let arrival = SmartAlarmArrival(settlingTime: .milliseconds(100))
+        func settles() async -> Bool {
+            for _ in 0..<100 where arrival.isSettling { try? await Task.sleep(for: .milliseconds(50)) }
+            return !arrival.isSettling
+        }
+        XCTAssertTrue(arrival.isSettling)
+        _ = arrival.phaseChanged(to: .active)
+        XCTAssertTrue(arrival.isSettling)
+        var isOver = await settles()
+        XCTAssertTrue(isOver)
+
+        _ = arrival.phaseChanged(to: .inactive)
+        _ = arrival.phaseChanged(to: .active)
+        XCTAssertFalse(arrival.isSettling, "behind Control Center the app stayed in use")
+
+        _ = arrival.phaseChanged(to: .background)
+        XCTAssertTrue(arrival.isSettling, "the first look back finds it")
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertTrue(arrival.isSettling, "the seconds begin when someone is looking")
+        _ = arrival.phaseChanged(to: .active)
+        isOver = await settles()
+        XCTAssertTrue(isOver)
+    }
+
+    func testATapOnOneOfItsNoticesLeadsToThePage() {
+        let deadline = Date(timeIntervalSinceReferenceDate: 800_000_000), tap = UNNotificationDefaultActionIdentifier
+        let notice = SmartAlarmNotice.deadline(deadline: deadline, phoneAt: deadline.addingTimeInterval(120)).identifier
+        XCTAssertTrue(SmartAlarmPlaces.leadsToPage(notice, action: tap))
+        XCTAssertFalse(SmartAlarmPlaces.leadsToPage(notice, action: SmartAlarmNotice.awakeAction))
+        XCTAssertFalse(SmartAlarmPlaces.leadsToPage(notice, action: UNNotificationDismissActionIdentifier))
+        XCTAssertFalse(SmartAlarmPlaces.leadsToPage("headache.signs", action: tap), "another feature's notice")
+
+        // Whether the page had opened before plays no part.
+        let arrival = SmartAlarmArrival()
+        var opened = 0
+        arrival.noticeTapped()
+        let (window, _) = host(SmartAlarmWatch(today: .constant(nil), arrival: arrival) { opened += 1 })
+        defer { window.isHidden = true }
+        XCTAssertEqual(opened, 1, "tapped before the app had drawn anything")
+        arrival.noticeTapped()
+        pump()
+        XCTAssertEqual(opened, 2)
+
+        let mark = SmartAlarmArrival.Mark()
+        arrival.pageOnScreen = mark
+        arrival.noticeTapped()
+        pump()
+        XCTAssertEqual(opened, 2, "the page is on screen already")
+        withExtendedLifetime(mark) {}
+    }
+
+    // MARK: When
 
     func testTodayHasTheCardFromTheEveningUntilTheIPhoneHasGoneOff() throws {
         var snapshot = SmartAlarmDemo.snapshot(.evening).snapshot

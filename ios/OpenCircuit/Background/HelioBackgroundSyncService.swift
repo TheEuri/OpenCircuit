@@ -528,6 +528,8 @@ struct HelioBackgroundRun: Equatable {
     var flush: HealthKitWriter.FlushResult?
     /// This run acked an open round `03 09` and dropped the link (out of time, or expired).
     var disconnected = false
+    /// The strap accepted this key before, so the session goes on logging in after the run (smart wake alarm).
+    var goesOnTrying = false
     /// When the next app-refresh should come for a night this run's flush held back (#233 item 5).
     var refreshAt: Date?
 
@@ -558,8 +560,9 @@ struct HelioBackgroundRun: Equatable {
         case .synced: head = result?.interrupted == true ? "sync interrupted" : "synced"
         case .noSavedStrap: head = "no strap saved; nothing to sync"
         case .keyNeeded: head = "key needed; not connecting"
-        case .keyRejected: head = "key rejected; not retrying"
-        case .strapBusy: head = "strap busy (another phone or app holds it); not retrying"
+        case .keyRejected: head = goesOnTrying ? "the strap keeps refusing its key; still trying" : "key rejected; not retrying"
+        case .strapBusy: head = goesOnTrying ? "the strap answers no login; still trying"
+            : "strap busy (another phone or app holds it); not retrying"
         case .unsupported: head = "strap doesn't offer history over Bluetooth"
         case .outOfTime: head = "out of time" + teardown
         case .expired: head = "iOS ended the task" + teardown
@@ -790,6 +793,7 @@ struct HelioBackgroundSyncService {
                     }
                     link.handOver = nil
                     session.backgroundRunOwnsSyncs = true
+                    session.retryLoginNow()   // smart wake alarm: this run's own try, if logging in goes on failing
                     requested = session.syncing || baseline < session.syncsFinished
                     if session.syncing, syncStartedAt == nil { syncStartedAt = now() }
                 }
@@ -816,7 +820,14 @@ struct HelioBackgroundSyncService {
                 case .syncing:
                     if run.connectMS == nil { run.connectMS = Self.ms(from: start, to: now()) }
                     if syncStartedAt == nil { syncStartedAt = now() }
-                case .starting, .authenticating, .settingUp:
+                case .authenticating:
+                    // Smart wake alarm: that try has failed as well. Nothing to sit out the rest of the window for.
+                    if let trouble = session.loginTroubleForNow {
+                        run.ending = trouble == .refused ? .keyRejected : .strapBusy
+                        run.goesOnTrying = true
+                        break loop
+                    }
+                case .starting, .settingUp:
                     break
                 }
             }
@@ -900,6 +911,10 @@ struct HelioBackgroundSyncService {
             link.session?.backgroundRunOwnsSyncs = false
             breadcrumbs?.wakeNote(wake, "background run ended: the smart wake alarm holds the strap")
             return record(run, kind: kind)
+        case .keyRejected where run.goesOnTrying, .strapBusy where run.goesOnTrying:
+            // Smart wake alarm: the session goes on with its link, and what it still syncs is its own.
+            watched?.backgroundRunOwnsSyncs = false
+            return record(run, kind: kind)
         case .keyNeeded, .keyRejected, .strapBusy, .unsupported, .noSavedStrap:
             // Decision 7: end here, drop the link and leave it down; the next explicit connect retries.
             link.disconnectForBackground()
@@ -960,7 +975,11 @@ struct HelioBackgroundSyncService {
 
     @discardableResult
     private func record(_ run: HelioBackgroundRun, kind: TaskRecord.Kind) -> HelioBackgroundRun {
-        observability.recordSyncOutcome(kind: kind, success: run.success, detail: run.detail)
+        // Smart wake alarm: a run its night turned away synced nothing. Booked as this morning's sync, it would make
+        // the Sleep card report the night as missing while the strap still has it.
+        if run.ending != .smartAlarmHoldsStrap {
+            observability.recordSyncOutcome(kind: kind, success: run.success, detail: run.detail)
+        }
         observability.recordMetricEvent(source: "bgphase", detail: run.breadcrumb(kind: kind))
         helioLog.notice("\(run.detail, privacy: .public)")
         return run

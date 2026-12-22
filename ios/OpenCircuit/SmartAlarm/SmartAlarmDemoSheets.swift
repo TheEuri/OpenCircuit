@@ -7,7 +7,8 @@ import SwiftUI
 
 extension SmartAlarmDemo {
     /// - Parameter id: `smart-alarm-edit`, `-first-time`, `-how`, `-mornings`, `-morning`, `-test` and its steps
-    ///   (`-preparing`, `-waiting`, `-failed`, `-asking`, `-result`, `-no-strap`, `-no-phone`). nil for any other.
+    ///   (`-preparing`, `-waiting`, `-failed`, `-full`, `-asking`, `-result`, `-no-strap`, `-no-phone`), each also with
+    ///   `-alone` at the end: the iPhone is switched off in the alarm. nil for any other.
     @MainActor
     static func sheet(_ id: String) -> AnyView? {
         guard id.hasPrefix("smart-alarm-") else { return nil }
@@ -15,18 +16,21 @@ extension SmartAlarmDemo {
         var s = made.snapshot
         let now = made.moment.now, actions = SmartAlarmActions()
 
-        let step = id.replacingOccurrences(of: "smart-alarm-test", with: "")
-        if step != id {
-            let plan = SmartAlarmRehearsal.plan(at: now)
+        let isAlone = id.hasSuffix("-alone")
+        let step = id.replacingOccurrences(of: "smart-alarm-test", with: "").replacingOccurrences(of: "-alone", with: "")
+        if id.hasPrefix("smart-alarm-test") {
+            if isAlone { s.settings.phoneRings = false }
+            let plan = SmartAlarmRehearsal.plan(at: now, withPhone: !isAlone)
             var result: SmartAlarmTestResult?
             switch step {
             case "": break
             case "-preparing": s.rehearsal = .preparing(plan)
             case "-waiting": s.rehearsal = .waiting(plan)
             case "-failed": s.rehearsal = .failed
+            case "-full": s.rehearsal = .strapFull
             case "-asking": s.rehearsal = .asking(plan)
-            case "-result": result = .init(plan: plan, feltStrap: true, heardPhone: true)
-            case "-no-strap": result = .init(plan: plan, feltStrap: false, heardPhone: true)
+            case "-result": result = .init(plan: plan, feltStrap: true, heardPhone: isAlone ? nil : true)
+            case "-no-strap": result = .init(plan: plan, feltStrap: false, heardPhone: isAlone ? nil : true)
             case "-no-phone": result = .init(plan: plan, feltStrap: true, heardPhone: false)
             default: return nil
             }

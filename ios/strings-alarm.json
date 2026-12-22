@@ -17,7 +17,7 @@
  },
  "Wake up by": {
   "comment": "Smart wake alarm: around the time, in the dial",
-  "es": "Despertar a más tardar",
+  "es": "A más tardar a las",
   "de": "Spätestens um",
   "pt-BR": "Acordar até as",
   "it": "Sveglia entro le",
@@ -87,21 +87,21 @@
   "it": "Salvata. Ancora da provare",
   "fr": "C’est enregistré. Reste à tester"
  },
- "It takes three minutes and shows whether it wakes you.": {
+ "It takes three minutes and shows whether you feel the strap and hear the iPhone.": {
   "comment": "Smart wake alarm: the line under the dial, before the morning",
-  "es": "En tres minutos sabrás si te despierta.",
-  "de": "In drei Minuten weißt du, ob er dich weckt.",
-  "pt-BR": "Leva três minutos e mostra se ele acorda você.",
-  "it": "Bastano tre minuti per sapere se ti sveglia.",
-  "fr": "En trois minutes, vous saurez si cela vous réveille."
+  "es": "En tres minutos sabrás si sientes la banda y escuchas el iPhone.",
+  "de": "In drei Minuten weißt du, ob du das Armband spürst und das iPhone hörst.",
+  "pt-BR": "Leva três minutos e mostra se você sente a pulseira e ouve o iPhone.",
+  "it": "Bastano tre minuti per sapere se senti la fascia e l’iPhone.",
+  "fr": "En trois minutes, vous saurez si vous sentez le bracelet et entendez l’iPhone."
  },
- "Looking for a good moment": {
+ "Looking for a sign": {
   "comment": "Smart wake alarm: the line under the dial, before the morning",
-  "es": "Buscando un buen momento",
-  "de": "Guter Moment wird gesucht",
-  "pt-BR": "Procurando um bom momento",
-  "it": "In cerca di un buon momento",
-  "fr": "Recherche d’un bon moment"
+  "es": "Buscando una señal",
+  "de": "Suche nach Anzeichen",
+  "pt-BR": "Procurando um sinal",
+  "it": "In cerca di un segnale",
+  "fr": "Recherche d’un signe"
  },
  "Until %@.": {
   "comment": "Smart wake alarm: the line under the dial, before the morning",
@@ -257,7 +257,7 @@
  },
  "Saved on the strap. Checked on %@.": {
   "comment": "Smart wake alarm: the three rows",
-  "es": "Guardada en la banda. Revisada el %@",
+  "es": "Guardada en la banda. Revisada el %@.",
   "de": "Auf dem Armband gespeichert. Am %@ geprüft.",
   "pt-BR": "Salvo na pulseira. Conferido em %@.",
   "it": "Salvata sulla fascia. Verificata il %@.",
@@ -303,13 +303,13 @@
   "it": "La fascia non ha confermato.",
   "fr": "Le bracelet n’a pas confirmé."
  },
- "This strap doesn't store alarms.": {
+ "The strap isn't accepting alarms.": {
   "comment": "Smart wake alarm: the three rows",
-  "es": "Esta banda no guarda alarmas.",
-  "de": "Dieses Armband speichert keine Wecker.",
-  "pt-BR": "Esta pulseira não guarda alarmes.",
-  "it": "Questa fascia non memorizza sveglie.",
-  "fr": "Ce bracelet n’enregistre pas d’alarmes."
+  "es": "La banda no está aceptando alarmas.",
+  "de": "Das Armband nimmt gerade keine Wecker an.",
+  "pt-BR": "A pulseira não está aceitando alarmes.",
+  "it": "La fascia non accetta sveglie al momento.",
+  "fr": "Le bracelet n’accepte pas d’alarmes pour le moment."
  },
  "The iPhone goes off": {
   "comment": "Smart wake alarm: the three rows",
@@ -331,7 +331,7 @@
   "comment": "Smart wake alarm: the three rows",
   "es": "Como notificación. El modo Silencio o uno de concentración pueden silenciarla.",
   "de": "Als Mitteilung. Der Stummmodus oder ein Fokus kann sie stummschalten.",
-  "pt-BR": "Com uma notificação. O silencioso ou um Foco podem abafar.",
+  "pt-BR": "Com uma notificação. O silencioso ou um Foco podem deixá-la sem som.",
   "it": "Con una notifica. La modalità silenziosa o una full immersion possono silenziarla.",
   "fr": "Par une notification. Le mode Silence ou Concentration peut en couper le son."
  },
@@ -835,7 +835,7 @@
   "comment": "Smart wake alarm: editing",
   "es": "Con una notificación, que el modo Silencio o uno de concentración pueden silenciar. A partir de iOS 26 suena como una alarma de verdad. Deja también una alarma en la app Reloj.",
   "de": "Mit einer Mitteilung, die der Stummmodus oder ein Fokus stummschalten kann. Ab iOS 26 klingelt es wie ein echter Wecker. Stell dir auch einen Wecker in der Uhr-App.",
-  "pt-BR": "Com uma notificação, que o silencioso ou um Foco podem abafar. A partir do iOS 26, toca como um alarme de verdade. Deixe também um alarme no app Relógio.",
+  "pt-BR": "Com uma notificação, que o silencioso ou um Foco podem deixar sem som. A partir do iOS 26, toca como um alarme de verdade. Deixe também um alarme no app Relógio.",
   "it": "Con una notifica, che la modalità silenziosa o una full immersion possono silenziare. Da iOS 26 in poi suona come una vera sveglia. Tieni attiva una sveglia anche nell’app Orologio.",
   "fr": "Par une notification, dont le mode Silence ou Concentration peut couper le son. À partir d’iOS 26, il sonne comme une vraie alarme. Gardez aussi une alarme dans l’app Horloge."
  },
@@ -927,13 +927,13 @@
   "it": "Tre minuti adesso",
   "fr": "Prenez trois minutes"
  },
- "To find out today, and not at %@, whether it wakes you.": {
+ "To find out today, and not at %@, whether you feel the strap and hear the iPhone.": {
   "comment": "Smart wake alarm: the test",
-  "es": "Para saber hoy, y no a las %@, si te despierta.",
-  "de": "So weißt du schon heute, ob dich der Wecker weckt, und nicht erst um %@.",
-  "pt-BR": "Para saber hoje, e não às %@, se ele acorda você.",
-  "it": "Per scoprire oggi, e non alle %@, se ti sveglia.",
-  "fr": "Pour savoir dès aujourd’hui, et pas à %@, si cela vous réveille."
+  "es": "Para saber hoy, y no a las %@, si sientes la banda y escuchas el iPhone.",
+  "de": "So weißt du schon heute, ob du das Armband spürst und das iPhone hörst, und nicht erst um %@.",
+  "pt-BR": "Para saber hoje, e não às %@, se você sente a pulseira e ouve o iPhone.",
+  "it": "Per scoprire oggi, e non alle %@, se senti la fascia e l’iPhone.",
+  "fr": "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet et entendez l’iPhone."
  },
  "Put the strap on": {
   "comment": "Smart wake alarm: the test",
@@ -1479,13 +1479,13 @@
   "it": "Nell’ultima prova non hai sentito né la fascia né l’iPhone.",
   "fr": "Au dernier test, vous n’avez ni senti le bracelet ni entendu l’iPhone."
  },
- "Vibrates the strap at the time you set, or a little earlier if you're already stirring.": {
+ "Vibrates the strap at the time you set, or a little earlier if your heart rate jumps.": {
   "comment": "Smart wake alarm: the card",
-  "es": "Hace vibrar la banda a la hora que elijas, o un poco antes si ya te estás despertando.",
-  "de": "Lässt das Armband zur Weckzeit vibrieren – oder etwas früher, wenn du schon langsam wach wirst.",
-  "pt-BR": "Vibra na pulseira na hora marcada, ou um pouco antes, se você já estiver despertando.",
-  "it": "Fa vibrare la fascia all’ora che imposti, o un po’ prima se ti stai già svegliando.",
-  "fr": "Fait vibrer le bracelet à l’heure choisie, ou un peu plus tôt si vous commencez déjà à vous réveiller."
+  "es": "Hace vibrar la banda a la hora que elijas, o un poco antes si tu frecuencia cardiaca sube de golpe.",
+  "de": "Lässt das Armband zur Weckzeit vibrieren – oder etwas früher, wenn deine Herzfrequenz plötzlich steigt.",
+  "pt-BR": "Vibra na pulseira na hora marcada, ou um pouco antes, se sua frequência cardíaca subir de repente.",
+  "it": "Fa vibrare la fascia all’ora che imposti, o un po’ prima se la tua frequenza cardiaca sale di colpo.",
+  "fr": "Fait vibrer le bracelet à l’heure choisie, ou un peu plus tôt si votre fréquence cardiaque augmente d’un coup."
  },
  "tomorrow": {
   "comment": "Smart wake alarm: the card",
@@ -1571,7 +1571,7 @@
   "comment": "Smart wake alarm: how it works",
   "es": "En qué se fija",
   "de": "Was ausgewertet wird",
-  "pt-BR": "O que ele olha",
+  "pt-BR": "O que ele observa",
   "it": "Cosa osserva",
   "fr": "Ce qu’il observe"
  },
@@ -1639,13 +1639,13 @@
   "it": "Ora impostata",
   "fr": "Heure prévue"
  },
- "Always, whatever happened before. The strap vibrates for up to a minute.": {
+ "Also after an early vibration. The strap vibrates for up to a minute.": {
   "comment": "Smart wake alarm: how it works",
-  "es": "Siempre, pase lo que pase antes. La banda vibra un minuto como máximo.",
-  "de": "Immer, egal was vorher war. Das Armband vibriert bis zu einer Minute.",
-  "pt-BR": "Sempre, aconteça o que acontecer antes. A pulseira vibra por até um minuto.",
-  "it": "Sempre, qualunque cosa sia successa prima. La fascia vibra per un minuto al massimo.",
-  "fr": "Toujours, quoi qu’il se soit passé avant. Le bracelet vibre jusqu’à une minute."
+  "es": "También después de una vibración anticipada. La banda vibra un minuto como máximo.",
+  "de": "Auch nach einer frühen Vibration. Das Armband vibriert bis zu einer Minute.",
+  "pt-BR": "Também depois de uma vibração antecipada. A pulseira vibra por até um minuto.",
+  "it": "Anche dopo una vibrazione anticipata. La fascia vibra per un minuto al massimo.",
+  "fr": "Même après une vibration anticipée. Le bracelet vibre jusqu’à une minute."
  },
  "What to expect": {
   "comment": "Smart wake alarm: how it works",
@@ -1654,14 +1654,6 @@
   "pt-BR": "O que esperar",
   "it": "Cosa aspettarti",
   "fr": "À quoi s’attendre"
- },
- "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better.": {
-  "comment": "Smart wake alarm: how it works",
-  "es": "La mitad de esas veces habría encontrado a la persona despierta o casi. La otra mitad, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana.",
-  "de": "In der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in der anderen Hälfte hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht.",
-  "pt-BR": "Metade dessas vezes teria encontrado a pessoa acordada ou quase. A outra metade, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor.",
-  "it": "In metà di quei casi avrebbe trovato la persona sveglia o quasi. Nell’altra metà, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina.",
-  "fr": "Dans la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans l’autre moitié, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
  },
  "What helps": {
   "comment": "Smart wake alarm: how it works",
@@ -1791,14 +1783,6 @@
   "it": "Batteria della fascia troppo scarica.",
   "fr": "Batterie du bracelet trop faible."
  },
- "App not running.": {
-  "comment": "Smart wake alarm: past mornings",
-  "es": "App cerrada.",
-  "de": "App lief nicht.",
-  "pt-BR": "App fechado.",
-  "it": "App chiusa.",
-  "fr": "App fermée."
- },
  "Strap battery": {
   "comment": "Smart wake alarm: past mornings",
   "es": "Batería de la banda",
@@ -1806,14 +1790,6 @@
   "pt-BR": "Bateria da pulseira",
   "it": "Batteria della fascia",
   "fr": "Batterie du bracelet"
- },
- "Average use per night followed.": {
-  "comment": "Smart wake alarm: past mornings",
-  "es": "Consumo promedio por noche con seguimiento.",
-  "de": "Durchschnittlicher Verbrauch pro überwachter Nacht.",
-  "pt-BR": "Gasto médio por noite acompanhada.",
-  "it": "Consumo medio per notte monitorata.",
-  "fr": "Consommation moyenne par nuit suivie."
  },
  "Only you can tell whether it's worth it. To keep just the set time, tap Edit on the alarm screen.": {
   "comment": "Smart wake alarm: past mornings",
@@ -1879,13 +1855,13 @@
   "it": "Condividi i dati di quella notte",
   "fr": "Partager le relevé de la nuit"
  },
- "A text file with the time of each reading and your heart rate. It only leaves the iPhone if you send it.": {
+ "A text file with the time of each reading, your heart rate and what the app and the strap did. It only leaves the iPhone if you send it.": {
   "comment": "Smart wake alarm: past mornings",
-  "es": "Un archivo de texto con la hora de cada lectura y tu frecuencia cardiaca. Solo sale del iPhone si tú lo envías.",
-  "de": "Eine Textdatei mit der Uhrzeit jedes Messwerts und deiner Herzfrequenz. Die Datei verlässt das iPhone nur, wenn du sie teilst.",
-  "pt-BR": "Um arquivo de texto com a hora de cada leitura e sua frequência cardíaca. Só sai do iPhone se você enviar.",
-  "it": "Un file di testo con l’ora di ogni lettura e la tua frequenza cardiaca. Esce dall’iPhone solo se lo invii tu.",
-  "fr": "Un fichier texte avec l’heure de chaque mesure et votre fréquence cardiaque. Il ne quitte l’iPhone que si vous l’envoyez."
+  "es": "Un archivo de texto con la hora de cada lectura, tu frecuencia cardiaca y lo que hicieron la app y la banda. Solo sale del iPhone si tú lo envías.",
+  "de": "Eine Textdatei mit der Uhrzeit jedes Messwerts, deiner Herzfrequenz und dem, was App und Armband getan haben. Die Datei verlässt das iPhone nur, wenn du sie teilst.",
+  "pt-BR": "Um arquivo de texto com a hora de cada leitura, sua frequência cardíaca e o que o app e a pulseira fizeram. Só sai do iPhone se você enviar.",
+  "it": "Un file di testo con l’ora di ogni lettura, la tua frequenza cardiaca e ciò che hanno fatto l’app e la fascia. Esce dall’iPhone solo se lo invii tu.",
+  "fr": "Un fichier texte avec l’heure de chaque mesure, votre fréquence cardiaque et ce que l’app et le bracelet ont fait. Il ne quitte l’iPhone que si vous l’envoyez."
  },
  "The %@ alarm is saved": {
   "comment": "Smart wake alarm: notices",
@@ -1898,10 +1874,10 @@
  "Open OpenCircuit once so it can also vibrate a little earlier. If it doesn't open, refresh it in AltStore.": {
   "comment": "Smart wake alarm: notices",
   "es": "Abre OpenCircuit una vez para que la alarma también pueda vibrar un poco antes. Si la app no se abre, renuévala en AltStore.",
-  "de": "Öffne OpenCircuit einmal, damit er auch etwas früher vibrieren kann. Lässt sich die App nicht öffnen, aktualisiere sie in AltStore.",
-  "pt-BR": "Abra o OpenCircuit uma vez para ele também poder vibrar um pouco antes. Se ele não abrir, renove no AltStore.",
+  "de": "Öffne OpenCircuit einmal, damit der Wecker auch etwas früher vibrieren kann. Lässt sich die App nicht öffnen, aktualisiere sie in AltStore.",
+  "pt-BR": "Abra o OpenCircuit uma vez para o alarme também poder vibrar um pouco antes. Se o app não abrir, renove no AltStore.",
   "it": "Apri OpenCircuit una volta, così la sveglia può anche vibrare un po’ prima. Se l’app non si apre, rinnovala in AltStore.",
-  "fr": "Ouvrez OpenCircuit une fois pour qu’elle puisse aussi vibrer un peu plus tôt. Si l’app ne s’ouvre pas, actualisez-la dans AltStore."
+  "fr": "Ouvrez OpenCircuit une fois pour que l’alarme puisse aussi vibrer un peu plus tôt. Si l’app ne s’ouvre pas, actualisez-la dans AltStore."
  },
  "The %@ alarm is only on the iPhone": {
   "comment": "Smart wake alarm: notices",
@@ -1971,7 +1947,7 @@
   "comment": "Smart wake alarm: notices",
   "es": "Esta noche no habrá vibración anticipada. La alarma de las %@ sigue activa. Para retomar el seguimiento, abre la app.",
   "de": "Heute Nacht keine frühe Vibration. Der Wecker um %@ bleibt gestellt. Öffne die App, damit sie die Nacht wieder überwacht.",
-  "pt-BR": "Hoje ele não vibra antes. O alarme das %@ continua valendo. Para voltar a acompanhar, abra o app.",
+  "pt-BR": "Esta noite não haverá vibração antecipada. O alarme das %@ continua valendo. Para voltar a acompanhar, abra o app.",
   "it": "Stanotte niente vibrazione anticipata. La sveglia delle %@ resta attiva. Per riprendere il monitoraggio, apri l’app.",
   "fr": "Pas de vibration anticipée cette nuit. L’alarme de %@ reste active. Pour reprendre le suivi, ouvrez l’app."
  },
@@ -2031,13 +2007,13 @@
   "it": "È troppo presto per la sveglia delle %@. Esegui questa azione quando mancano meno di 10 ore.",
   "fr": "Trop tôt pour l’alarme de %@. Exécutez cette action dans les 10 heures qui la précèdent."
  },
- "The smart wake alarm belongs to the strap, so it turns off.": {
+ "The smart wake alarm turns off on the iPhone, but the strap keeps vibrating at the set time. To stop that too, turn the alarm off first.": {
   "comment": "Smart wake alarm: other places",
-  "es": "La alarma inteligente depende de la banda, así que se desactivará.",
-  "de": "Der smarte Weckalarm gehört zum Armband und wird deshalb ausgeschaltet.",
-  "pt-BR": "O alarme inteligente é da pulseira, então ele será desativado.",
-  "it": "La sveglia intelligente è legata alla fascia, quindi verrà disattivata.",
-  "fr": "Le réveil intelligent dépend du bracelet : il sera donc désactivé."
+  "es": "La alarma inteligente se desactivará en el iPhone, pero la banda seguirá vibrando a la hora fijada. Para evitarlo, desactiva antes la alarma.",
+  "de": "Der smarte Weckalarm wird auf dem iPhone ausgeschaltet, aber das Armband vibriert weiter zur Weckzeit. Damit auch das aufhört, schalte zuerst den Wecker aus.",
+  "pt-BR": "O alarme inteligente é desativado no iPhone, mas a pulseira continua vibrando na hora marcada. Para parar isso também, desative o alarme antes.",
+  "it": "La sveglia intelligente verrà disattivata sull’iPhone, ma la fascia continuerà a vibrare all’ora impostata. Per evitarlo, disattiva prima la sveglia.",
+  "fr": "Le réveil intelligent sera désactivé sur l’iPhone, mais le bracelet continuera de vibrer à l’heure prévue. Pour l’éviter, désactivez d’abord l’alarme."
  },
  "From your smart wake alarm.": {
   "comment": "Smart wake alarm: other places",
@@ -2046,5 +2022,110 @@
   "pt-BR": "Do seu alarme inteligente.",
   "it": "Dalla tua sveglia intelligente.",
   "fr": "D’après votre réveil intelligent."
+ },
+ "It's at %@%%. The app follows again from 25%%, to leave battery for the %@ alarm.": {
+  "comment": "Smart wake alarm: the strap was charged a little, but not enough yet for the app to follow the night. %1$@ is its battery, %2$@ the alarm's time",
+  "es": "Está al %1$@%%. La app retoma el seguimiento a partir del 25%%, para que la alarma de las %2$@ tenga batería.",
+  "de": "Akku bei %1$@ %%. Ab 25 %% überwacht die App wieder, damit er für den Wecker um %2$@ reicht.",
+  "pt-BR": "Ela está com %1$@%%. O app volta a acompanhar a partir de 25%%, para sobrar bateria para o alarme das %2$@.",
+  "it": "Batteria: %1$@%%. L’app riprende il monitoraggio dal 25%%, per lasciare batteria alla sveglia delle %2$@.",
+  "fr": "Il est à %1$@ %%. L’app reprend le suivi à partir de 25 %%, afin de garder de la batterie pour l’alarme de %2$@."
+ },
+ "The alarm isn't on the strap yet, and iOS doesn't let OpenCircuit send notifications.": {
+  "comment": "Smart wake alarm: nothing would go off, before iOS 26, where the iPhone's part is a notification",
+  "es": "La alarma aún no está en la banda e iOS no permite que OpenCircuit envíe notificaciones.",
+  "de": "Der Wecker ist noch nicht auf dem Armband, und iOS lässt OpenCircuit keine Mitteilungen senden.",
+  "pt-BR": "O alarme ainda não está na pulseira, e o iOS não deixa o OpenCircuit enviar notificações.",
+  "it": "La sveglia non è ancora sulla fascia e iOS non permette a OpenCircuit di inviare notifiche.",
+  "fr": "L’alarme n’est pas encore sur le bracelet, et iOS n’autorise pas OpenCircuit à envoyer des notifications."
+ },
+ "smartAlarm.off": {
+  "comment": "The smart wake alarm is off: about the alarm, so its gender in languages that have one",
+  "en": "Off",
+  "es": "Desactivada",
+  "de": "Aus",
+  "pt-BR": "Desativado",
+  "it": "Disattivata",
+  "fr": "Désactivé"
+ },
+ "smart": {
+  "comment": "A word people search for in Shortcuts: the smart wake alarm",
+  "es": "inteligente",
+  "de": "smart",
+  "pt-BR": "inteligente",
+  "it": "intelligente",
+  "fr": "intelligent"
+ },
+ "Smart wake alarm (Amazfit Helio Strap)": {
+  "comment": "Sources & methods: title. The alarm needs that strap",
+  "es": "Alarma inteligente (Amazfit Helio Strap)",
+  "de": "Smarter Weckalarm (Amazfit Helio Strap)",
+  "pt-BR": "Alarme inteligente (Amazfit Helio Strap)",
+  "it": "Sveglia intelligente (Amazfit Helio Strap)",
+  "fr": "Réveil intelligent (Amazfit Helio Strap)"
+ },
+ "Its clock has to change before the %@ alarm. The app sets it while they're connected.": {
+  "comment": "Smart wake alarm: the clocks change (daylight saving time, or another time zone) before the alarm, and the strap goes by the clock the app gave it. 'They' are the strap and the iPhone; the title says 'Keep the strap near the iPhone'",
+  "es": "Su reloj tiene que cambiar antes de la alarma de las %@. La app lo ajusta mientras estén conectados.",
+  "de": "Seine Uhr muss vor dem Wecker um %@ umgestellt werden. Das macht die App, solange beide verbunden sind.",
+  "pt-BR": "O relógio dela precisa mudar antes do alarme das %@. O app acerta quando os dois estão conectados.",
+  "it": "Il suo orologio deve cambiare prima della sveglia delle %@. L’app lo regola quando sono collegati.",
+  "fr": "Son horloge doit changer avant l’alarme de %@. L’app la règle tant qu’ils sont connectés."
+ },
+ "Its clock has to change first.": {
+  "comment": "Smart wake alarm, under 'The strap vibrates': the clocks change before the alarm and the strap doesn't know yet",
+  "es": "Antes tiene que cambiar su reloj.",
+  "de": "Vorher muss seine Uhr umgestellt werden.",
+  "pt-BR": "Antes, o relógio dela precisa mudar.",
+  "it": "Prima deve cambiare il suo orologio.",
+  "fr": "Son horloge doit d’abord changer."
+ },
+ "No heart rate since %@. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: the strap is connected but sends no heart rate. %1$@ is since when, %2$@ the alarm's time",
+  "es": "Desde las %1$@ no hay frecuencia cardiaca. La alarma de las %2$@ sigue activa.",
+  "de": "Keine Herzfrequenz seit %1$@. Der Wecker um %2$@ bleibt gestellt.",
+  "pt-BR": "Sem frequência cardíaca desde as %1$@. O alarme das %2$@ continua valendo.",
+  "it": "Nessuna frequenza cardiaca dalle %1$@. La sveglia delle %2$@ resta attiva.",
+  "fr": "Aucune fréquence cardiaque depuis %1$@. L’alarme de %2$@ reste active."
+ },
+ "Typical use per night followed.": {
+  "comment": "Smart wake alarm, past mornings, under 'Strap battery' with a percentage: the median of the nights that were followed",
+  "es": "Consumo típico por noche con seguimiento.",
+  "de": "Typischer Verbrauch pro überwachter Nacht.",
+  "pt-BR": "Gasto típico por noite acompanhada.",
+  "it": "Consumo tipico per notte monitorata.",
+  "fr": "Consommation typique par nuit suivie."
+ },
+ "Notifications are off, so there's no reminder in the evening and no “I'm up” button on the Lock Screen.": {
+  "comment": "Smart wake alarm, small print under tonight's rows when iOS doesn't show the app's notifications",
+  "es": "Las notificaciones están desactivadas: no hay recordatorio por la noche ni botón “Ya me levanté” en la pantalla bloqueada.",
+  "de": "Mitteilungen sind aus. Deshalb gibt es abends keine Erinnerung und auf dem Sperrbildschirm keine Taste „Ich bin schon auf“.",
+  "pt-BR": "As notificações estão desligadas: não há lembrete à noite nem botão “Já levantei” na tela bloqueada.",
+  "it": "Le notifiche sono disattivate: niente promemoria la sera e niente pulsante “Sono già in piedi” nella schermata di blocco.",
+  "fr": "Les notifications sont désactivées : pas de rappel le soir ni de bouton « Je suis debout » sur l’écran verrouillé."
+ },
+ "About half of those times it would have found the person awake or nearly so. The other times, asleep. No study has shown that waking up like this makes the morning better.": {
+  "comment": "Smart wake alarm: how it works",
+  "es": "En cerca de la mitad de esas veces habría encontrado a la persona despierta o casi. En las demás, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana.",
+  "de": "In etwa der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in den anderen hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht.",
+  "pt-BR": "Em cerca de metade dessas vezes teria encontrado a pessoa acordada ou quase. Nas outras, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor.",
+  "it": "In circa metà di quei casi avrebbe trovato la persona sveglia o quasi. Negli altri, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina.",
+  "fr": "Dans environ la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans les autres, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+ },
+ "It takes three minutes and shows whether you feel the strap.": {
+  "comment": "Smart wake alarm: the line under the dial before the first test, when the iPhone is set to stay silent",
+  "es": "En tres minutos sabrás si sientes la banda.",
+  "de": "In drei Minuten weißt du, ob du das Armband spürst.",
+  "pt-BR": "Leva três minutos e mostra se você sente a pulseira.",
+  "it": "Bastano tre minuti per sapere se senti la fascia.",
+  "fr": "En trois minutes, vous saurez si vous sentez le bracelet."
+ },
+ "On a morning you can't miss, set an alarm in the Clock app too. Alarms of other apps were reported to go off late on iPhones that nobody had touched for hours.": {
+  "comment": "Smart wake alarm: how it works, under 'What helps'",
+  "es": "Si una mañana no puedes llegar tarde, pon también una alarma en la app Reloj. Hay informes de alarmas de otras apps que sonaron tarde en iPhones que llevaban horas sin usarse.",
+  "de": "Wenn du morgens auf keinen Fall zu spät kommen darfst, stell auch in der App „Uhr“ einen Wecker. Es gibt Berichte, dass Wecker anderer Apps auf stundenlang unberührten iPhones zu spät klingelten.",
+  "pt-BR": "Se você não pode se atrasar, deixe também um alarme no app Relógio. Há relatos de alarmes de outros apps que tocaram atrasados em iPhones parados por horas.",
+  "it": "Se una mattina non puoi fare tardi, imposta anche una sveglia nell’app Orologio. Ci sono segnalazioni di sveglie di altre app suonate in ritardo su iPhone fermi da ore.",
+  "fr": "Les matins où vous ne pouvez pas être en retard, réglez aussi une alarme dans l’app Horloge. Des alarmes d’autres apps auraient sonné en retard sur des iPhone inutilisés pendant des heures."
  }
 }

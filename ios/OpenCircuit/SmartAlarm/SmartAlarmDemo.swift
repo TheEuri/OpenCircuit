@@ -10,6 +10,10 @@ import SwiftUI
 enum SmartAlarmDemo {
     static let stateKey = "OCDemoSmartAlarmState"
     static var state: State? { UserDefaults.standard.string(forKey: stateKey).flatMap(State.init) }
+    /// The state asked for on the command line, for the places in the app that show the alarm.
+    static var requested: (snapshot: SmartAlarmSnapshot, moment: SmartAlarmMoment)? {
+        DemoData.isRequested ? state.map { snapshot($0) } : nil
+    }
 
     /// What `-OCDemoScreen` shows for an id of the alarm's; nil for any other.
     @MainActor

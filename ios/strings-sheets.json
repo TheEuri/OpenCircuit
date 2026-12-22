@@ -5,6 +5,54 @@
     "de": "Der Durchschnitt der letzten 10 Sekunden deiner Herzfrequenz wird mit dem Median der 5 Minuten davor verglichen. Ein Sprung von 8 bis 12 bpm, je nachdem, wie stark deine Herzfrequenz in dieser Nacht schwankt, kann das Armband bis zu 30 Minuten früher vibrieren lassen. Die Regel und ihre Grenzen stammen von OpenCircuit und sind keine veröffentlichten Werte. Sie wurden an aufgezeichneten Nächten von 26 Personen in einem Schlaflabor mit einer Smartwatch gewählt und geprüft: Etwa die Hälfte der frühen Vibrationen hätte die Person wach oder fast wach angetroffen. Keine Studie hat gezeigt, dass der Morgen besser wird, wenn du so aufwachst.",
     "pt-BR": "A média dos últimos 10 segundos da frequência cardíaca é comparada com a mediana dos 5 minutos anteriores. Um salto de 8 a 12 bpm, conforme o quanto sua frequência cardíaca varia naquela noite, pode fazer a pulseira vibrar até 30 minutos antes. A regra e seus limites são do próprio OpenCircuit, não números publicados. Foram escolhidos e testados em noites gravadas de 26 pessoas em um laboratório do sono, com um relógio inteligente: cerca de metade das vibrações antecipadas teria encontrado a pessoa acordada ou quase. Nenhum estudo mostrou que acordar assim deixa a manhã melhor.",
     "it": "La media degli ultimi 10 secondi di frequenza cardiaca viene confrontata con la mediana dei 5 minuti precedenti. Un salto da 8 a 12 bpm, a seconda di quanto varia la tua frequenza cardiaca quella notte, può far vibrare la fascia fino a 30 minuti prima. La regola e i suoi limiti sono di OpenCircuit, non valori pubblicati. Sono stati scelti e provati su notti registrate di 26 persone in un laboratorio del sonno, con uno smartwatch: circa la metà delle vibrazioni anticipate avrebbe trovato la persona sveglia o quasi. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina.",
-    "fr": "La moyenne des 10 dernières secondes de fréquence cardiaque est comparée à la médiane des 5 minutes précédentes. Un saut de 8 à 12 bpm, selon la variation de votre fréquence cardiaque cette nuit-là, peut faire vibrer le bracelet jusqu’à 30 minutes plus tôt. La règle et ses limites sont celles d’OpenCircuit, pas des chiffres publiés. Elles ont été choisies et essayées sur des nuits enregistrées de 26 personnes dans un laboratoire du sommeil, avec une montre connectée : environ la moitié des vibrations anticipées auraient trouvé la personne éveillée ou presque. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+    "fr": "La moyenne des 10 dernières secondes de fréquence cardiaque est comparée à la médiane des 5 minutes précédentes. Un saut de 8 à 12 bpm, selon la variation de votre fréquence cardiaque cette nuit-là, peut faire vibrer le bracelet jusqu’à 30 minutes plus tôt. La règle et ses limites sont celles d’OpenCircuit, pas des chiffres publiés. Elles ont été choisies et essayées sur des nuits enregistrées de 26 personnes dans un laboratoire du sommeil, avec une montre connectée : environ la moitié des vibrations anticipées auraient trouvé la personne éveillée ou presque. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+  },
+  "The iPhone stays silent, as it would at %@.": {
+    "comment": "Smart wake alarm: the test, when the alarm leaves the iPhone out or iOS doesn't allow it. The time is the alarm's",
+    "es": "El iPhone no suena, igual que no sonaría a las %@.",
+    "de": "Das iPhone bleibt stumm, genau wie um %@.",
+    "pt-BR": "O iPhone não toca, como também não tocaria às %@.",
+    "it": "L’iPhone non suona, come non suonerebbe alle %@.",
+    "fr": "L’iPhone reste silencieux, comme il le resterait à %@."
+  },
+  "The strap vibrates at %@.": {
+    "comment": "Smart wake alarm: the test, without the iPhone",
+    "es": "La banda vibra a las %@.",
+    "de": "Das Armband vibriert um %@.",
+    "pt-BR": "A pulseira vibra às %@.",
+    "it": "La fascia vibra alle %@.",
+    "fr": "Le bracelet vibrera à %@."
+  },
+  "The strap works": {
+    "comment": "Smart wake alarm: the test, without the iPhone",
+    "es": "La banda funciona",
+    "de": "Das Armband funktioniert",
+    "pt-BR": "A pulseira funciona",
+    "it": "La fascia funziona",
+    "fr": "Le bracelet fonctionne"
+  },
+  "You felt it vibrate.": {
+    "comment": "Smart wake alarm: the test, without the iPhone",
+    "es": "Sentiste la vibración.",
+    "de": "Du hast die Vibration gespürt.",
+    "pt-BR": "Você sentiu a vibração.",
+    "it": "Hai sentito la vibrazione.",
+    "fr": "Vous avez senti la vibration."
+  },
+  "To find out today, and not at %@, whether you feel the strap.": {
+    "comment": "Smart wake alarm: the test, without the iPhone",
+    "es": "Para saber hoy, y no a las %@, si sientes la banda.",
+    "de": "So weißt du schon heute, ob du das Armband spürst, und nicht erst um %@.",
+    "pt-BR": "Para saber hoje, e não às %@, se você sente a pulseira.",
+    "it": "Per scoprire oggi, e non alle %@, se senti la fascia.",
+    "fr": "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet."
+  },
+  "The test needs room for one more, for a few minutes.": {
+    "comment": "Smart wake alarm: the test. After \"The strap is full (10 alarms).\"",
+    "es": "La prueba necesita espacio para una más, durante unos minutos.",
+    "de": "Der Test braucht für ein paar Minuten Platz für einen weiteren.",
+    "pt-BR": "O teste precisa de espaço para mais um, por alguns minutos.",
+    "it": "La prova ha bisogno di spazio per un’altra, per qualche minuto.",
+    "fr": "Le test a besoin de place pour une de plus, pendant quelques minutes."
   }
 }

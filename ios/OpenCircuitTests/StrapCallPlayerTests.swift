@@ -10,6 +10,8 @@ private struct Stand {
     private(set) var player: StrapCallPlayer
     var understands = true
     var loginsWork = true
+    /// False: a login works, but the answer that would prove it gets lost.
+    var loginsAreProved = true
     var loginTakes: TimeInterval = 0.5
     var answersAfter: TimeInterval = 0.1
     /// This strap answers our own `06` with a `07`.
@@ -83,7 +85,7 @@ private struct Stand {
         case .stopped: take(player.strapStopped(now: now))
         case .login(let works):
             if works { understands = true }
-            take(player.loggedIn(works, now: now))
+            take(player.loggedIn(works && loginsAreProved, now: now))
         }
     }
 
@@ -204,6 +206,23 @@ final class StrapCallPlayerTests: XCTestCase {
         XCTAssertEqual(strap.logins.count, 4, "one more, to get the last stop through")
         XCTAssertTrue(strap.player.isOver)
         XCTAssertTrue(strap.player.owesStop, "nobody knows whether the motor stopped")
+    }
+
+    /// Another app logs in once more after the last login of the call: nothing is left to do about it but to go on.
+    func testALoginOfAnotherAppAfterTheLastOfOursEndsTheCallARunLater() {
+        var strap = Stand(SmartWakePattern.pulsed.call)
+        strap.begin()
+        for second in [2.75, 9.75, 16.75, 23.75] {
+            strap.run(to: second)
+            strap.otherLogin()
+        }
+        strap.run(to: 120)
+        XCTAssertEqual(strap.logins.prefix(3), [3.75, 10.75, 17.75])
+        XCTAssertEqual(strap.results.map(\.end), [.noAnswer])
+        XCTAssertEqual(strap.endedAt, 33.5, "the run it cut short had answers, the one after it has none")
+        XCTAssertEqual(strap.results.first?.logins, 3)
+        XCTAssertFalse(strap.isVibrating, "the login for the last stop comes on top")
+        XCTAssertFalse(strap.player.owesStop)
     }
 
     /// The person feels the whole pattern: a login that is known to be dead is settled first.
@@ -336,6 +355,38 @@ final class StrapCallPlayerTests: XCTestCase {
         strap.begin()
         strap.run(to: 120)
         XCTAssertEqual(strap.results.first, StrapCallResult(sent: 48, answered: 48, logins: 0, end: .finished))
+    }
+
+    /// Another app's login had swallowed the stops before. A strap that said nothing to those can still be one that
+    /// answers every stop it reads, and the first answer after our login ends nothing.
+    func testStopsTheStrapCouldNotReadSayNothingAboutIt() {
+        for (pattern, works, isProved) in [(SmartWakePattern.pulsed, true, true), (.pulsed, true, false), (.steady, false, true)] {
+            var strap = Stand(pattern.call)
+            strap.echoesStops = true
+            strap.understands = false
+            strap.loginsWork = works
+            strap.loginsAreProved = isProved
+            strap.begin()
+            strap.run(to: 10)
+            strap.loginsWork = true
+            strap.loginsAreProved = true
+            strap.run(to: 120)
+            XCTAssertEqual(strap.results.map(\.end), [.finished], "\(pattern), first login works: \(works), proved: \(isProved)")
+        }
+    }
+
+    /// A login that ends during a pulse is followed by the owed stop, and a third of a second later by the pulse's own.
+    func testTwoStopsCloseTogetherMayBothBeAnswered() {
+        var strap = Stand(SmartWakePattern.pulsed.call)
+        strap.echoesStops = true
+        strap.answersAfter = 0.4
+        strap.loginTakes = 1.1875
+        strap.begin()
+        strap.run(to: 0.9375)
+        strap.otherLogin()
+        strap.run(to: 120)
+        XCTAssertTrue(strap.starts.contains(3.125), "the pulse that was due is taken up")
+        XCTAssertEqual(strap.results, [StrapCallResult(sent: 47, answered: 46, logins: 1, end: .finished)])
     }
 
     /// If it doesn't, a `07` between two short pulses is the strap's own.

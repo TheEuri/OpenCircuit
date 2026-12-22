@@ -13,6 +13,8 @@ final class FakeAlarmStrap: SmartAlarmStrap {
     var isLinkConnected = true
     var batteryPercent: Int? = 80
     var charging = false
+    var clockOffset: Int?
+    private(set) var batteryReads = 0
     let canStreamHeartRate = true
     var nightHeartRateObserver: (@MainActor (Int, Date) -> Void)?
     var nightStream: StrapNightStream = .off
@@ -38,6 +40,8 @@ final class FakeAlarmStrap: SmartAlarmStrap {
         isStreaming = false
         nightStream = .off
     }
+
+    func readBattery() { batteryReads += 1 }
 
     func checkCallWorks() async -> Bool {
         loginChecks += 1
@@ -92,6 +96,8 @@ final class FakeAlarmSlot: SmartAlarmSlot {
     private(set) var checks = 0
     /// False: the strap keeps what it has, and confirms nothing.
     var confirms = true
+    /// Its ten places hold other alarms.
+    var isFull = false
     private var isAttached = false
     private var quietUntil: Date?
     private let clock: () -> Date
@@ -136,6 +142,8 @@ final class FakeAlarmSlot: SmartAlarmSlot {
             state = wanted == nil ? .none : .saved(checkedAt: clock())
         } else if !isAttached || quietUntil.map({ clock() < $0 }) == true {
             state = .waitingForStrap
+        } else if isFull, held == nil {
+            state = .noFreeSlot
         } else if confirms {
             held = wanted
             state = wanted == nil ? .none : .saved(checkedAt: clock())
@@ -201,12 +209,19 @@ final class FakeNoticeCenter: SmartAlarmNoticeCenter {
     private(set) var dated: [String: (notice: SmartAlarmNotice, at: Date)] = [:]
     private(set) var posted: [SmartAlarmNotice] = []
     private(set) var onLockScreen: Set<String> = []
-    func permission() async -> SmartAlarmPhonePermission { .allowed }
-    func askPermission() async -> SmartAlarmPhonePermission { .allowed }
+    var answer: SmartAlarmPhonePermission = .allowed
+    func permission() async -> SmartAlarmPhonePermission { answer }
+    func askPermission() async -> SmartAlarmPhonePermission {
+        if answer == .notAsked { answer = .allowed }
+        return answer
+    }
     func add(_ notice: SmartAlarmNotice, at date: Date?) async {
+        // iOS throws away what it gets from an app that may not notify.
+        guard answer == .allowed else { return }
         if let date { dated[notice.identifier] = (notice, date) } else { addBeforeExit(notice) }
     }
     func addBeforeExit(_ notice: SmartAlarmNotice) {
+        guard answer == .allowed else { return }
         posted.append(notice)
         onLockScreen.insert(notice.identifier)
     }

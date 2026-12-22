@@ -79,6 +79,38 @@ final class HelioSmartAlarmHoldTests: XCTestCase {
         XCTAssertFalse(rig.strap.fetchStarts.isEmpty)
     }
 
+    /// The Sleep card takes the first sync after waking up for the one that should have brought the night.
+    func testARunThatTheNightTurnsAwayIsNotASync() async {
+        let log = ObservabilityStore(rig.defaults)
+        rig.connect(inBackground: true)
+        _ = await service(HeldLink(session), pause: { [unowned self] in self.rig.pass(1) }).run(kind: .appRefresh, timeout: 30)
+        let synced = log.lastSuccessfulSync, entries = log.records().count
+        XCTAssertNotNil(synced, "this one was")
+
+        rig.takeHold(window: 3600, deadline: 7200)
+        let run = await service(HeldLink(session)).run(kind: .sleepFocus, timeout: 30)
+        XCTAssertEqual(run.ending, .smartAlarmHoldsStrap)
+        XCTAssertEqual(log.lastSuccessfulSync, synced)
+        XCTAssertEqual(log.records().count, entries)
+        XCTAssertTrue(log.metricRecords().contains { $0.detail.contains("ending=smartAlarmHoldsStrap") }, "but it is written down")
+    }
+
+    /// Nothing has synced since bedtime, on purpose.
+    func testALateSyncIsNoNewsDuringTheNight() {
+        let log = ObservabilityStore(rig.defaults)
+        rig.defaults.set(ActiveDeviceChoice.helioStrap.rawValue, forKey: ActiveDeviceChoiceStore.key)
+        log.recordSyncOutcome(kind: .foreground, success: true, detail: nil, at: rig.now)
+        rig.takeHold(window: 7 * 3600, deadline: 8 * 3600)
+        func due(after hours: Double) -> [SyncAlert] {
+            LocalAlertCenter(store: log).alertsToFire(now: rig.now.addingTimeInterval(hours * 3600), batteryPercent: 10,
+                                                      healthAuthorized: true)
+        }
+        XCTAssertEqual(due(after: 7.8), [.lowBattery], "the rest is still said")
+        XCTAssertEqual(due(after: 8.5), [.notSynced, .lowBattery], "after the night it is news again")
+        rig.defaults.set(ActiveDeviceChoice.ringConn.rawValue, forKey: ActiveDeviceChoiceStore.key)
+        XCTAssertEqual(due(after: 7.8), [.notSynced, .lowBattery], "and always with a ring")
+    }
+
     /// The run waits for the strap's setup when the night takes the strap.
     func testARunInFlightEndsWithoutATeardownWhenTheNightBegins() async {
         rig.connect(inBackground: true, settle: false)
@@ -220,6 +252,56 @@ final class HelioSmartAlarmHoldTests: XCTestCase {
         XCTAssertTrue(rig.pass(atMost: 30) { self.session.nightStream == .reading })
     }
 
+    // MARK: A strap that takes no login
+
+    /// By now the tries are minutes apart. The run has one of its own, and then nothing to wait for.
+    func testARunEndsWhenTheStrapGoesOnRefusingTheKey() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        let link = HeldLink(session)
+        let left = rig.strap.loginsToRefuse, start = rig.now
+
+        let run = await service(link, pause: { [unowned self] in self.rig.pass(0.25) }).run(kind: .appRefresh, timeout: 30)
+        XCTAssertEqual(run.ending, .keyRejected)
+        XCTAssertFalse(run.success)
+        XCTAssertTrue(run.detail.contains("still trying"), run.detail)
+        XCTAssertEqual(rig.strap.loginsToRefuse, left - 1)
+        XCTAssertLessThan(rig.now.timeIntervalSince(start), 1)
+        XCTAssertEqual(link.touches, [], "the session goes on trying, on this link")
+        XCTAssertFalse(session.backgroundRunOwnsSyncs, "and what it syncs then is its own")
+
+        rig.strap.loginsToRefuse = 0
+        XCTAssertTrue(rig.pass(atMost: HelioSession.longestLoginPause + 1) { self.session.phase == .ready })
+    }
+
+    func testARunEndsWhenTheStrapAnswersNoLogin() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
+        rig.connect(inBackground: true)
+        rig.pass(60)
+        let link = HeldLink(session)
+        let start = rig.now
+        let run = await service(link, pause: { [unowned self] in self.rig.pass(0.25) }).run(kind: .processing, timeout: 120)
+        XCTAssertEqual(run.ending, .strapBusy)
+        XCTAssertTrue(run.detail.contains("still trying"), run.detail)
+        XCTAssertLessThan(rig.now.timeIntervalSince(start), HelioSession.authTimeout + 3)
+        XCTAssertEqual(link.touches, [])
+        XCTAssertNil(link.endedBusyAt)
+    }
+
+    func testARunLogsInAtOnceAndSyncs() async {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        rig.strap.loginsToRefuse = 0
+        let run = await service(HeldLink(session), pause: { [unowned self] in self.rig.pass(0.25) })
+            .run(kind: .appRefresh, timeout: 30)
+        XCTAssertEqual(run.ending, .synced)
+    }
+
     // MARK: "Reset sync state"
 
     func testTheResetWaitsForTheMorning() {
@@ -299,6 +381,20 @@ final class HelioConnectionSmartAlarmTests: XCTestCase {
         connection.centralStateChanged(.poweredOff)
         XCTAssertNil(connection.session)
         XCTAssertEqual(listener.heard, ["ready", "gone"])
+    }
+
+    /// iOS's Bluetooth service starts over in the middle of a night. Nobody reports that the link is dead.
+    func testABluetoothResetEndsTheLinkAndTheNextPowerOnConnectsAgain() {
+        HelioConnection.smartAlarmListener = listener
+        rig.connect(settle: false)
+        connection.installSessionForTesting(session)
+        rig.transport.drain()
+        session.startNightHeartRate()
+        connection.centralStateChanged(.resetting)
+        XCTAssertNil(connection.session)
+        XCTAssertFalse(session.isLinkConnected)
+        XCTAssertEqual(listener.heard, ["ready", "gone"])
+        XCTAssertTrue(connection.reconnectArmedForPowerOn)
     }
 
     func testAStrapThatWasNeverReadyLeavesWithoutAWord() {

@@ -202,6 +202,12 @@ extension HelioSession: SmartAlarmStrap {
         stopSyncForTeardown()
     }
 
+    /// Plaintext, so it needs no live login. Not during a sync, which asks at its own end.
+    func readBattery() {
+        guard isLinkConnected, phase == .ready, services?.contains(ZeppEndpoint.battery) == true else { return }
+        send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
+    }
+
     // MARK: Sharing the stream
 
     /// A Measure while the night's stream runs shows its readings for the usual time. The stream isn't touched.
@@ -314,16 +320,22 @@ extension HelioSession: SmartAlarmStrap {
                 helioLog.notice("helio: the night's heart rate went silent; starting it again")
                 sendHeartRateStart()
             case .askBattery:
-                if services?.contains(ZeppEndpoint.battery) == true {
-                    send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
-                }
+                readBattery()
             case .holdAwake:
-                let isHeld = extraTime.hold(.silence) { [weak self] in self?.smartWake.night.extraTimeEnded() }
-                if !isHeld { smartWake.night.extraTimeEnded() }
+                if !extraTime.hold(.silence, expired: { [weak self] in self?.silenceOutlastsExtraTime() }) {
+                    silenceOutlastsExtraTime()
+                }
             case .letGo:
                 extraTime.letGo(.silence)
             }
         }
+    }
+
+    /// iOS took the time back, or had none to give. This silence asks for no more, and it stops standing in the way of
+    /// the next one, which has a claim to its own.
+    private func silenceOutlastsExtraTime() {
+        extraTime.letGo(.silence)
+        smartWake.night.extraTimeEnded()
     }
 
     /// Published only when it changes: the stream has a frame every second.
@@ -519,11 +531,20 @@ extension HelioSession {
             smartWake.keyIsProved = true
             keyStore?.noteAccepted(by: identityID)
         }
-        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
+        // First: right behind the find or the buzz that waited for this login, it would cut that off.
         sendOwedCallStop()
+        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
     }
 
     // MARK: The first login of a connection
+
+    /// How the logins with a key this strap accepted before go on failing.
+    enum LoginTrouble: Equatable {
+        /// The strap says no: it may have a new key by now (paired again in Zepp, or reset).
+        case refused
+        /// It says nothing: another phone may hold it.
+        case unanswered
+    }
 
     /// This connection's login failed. A key this strap has accepted before isn't a bad key now: two apps that
     /// log in together spoil each other's login, and the strap's answer to that is the same as to a wrong key.
@@ -535,8 +556,10 @@ extension HelioSession {
         authDeadline = nil
         smartWake.failedLogins += 1
         if refused { smartWake.refusedLogins += 1 }
-        // Still refused after that many tries: the strap may really have a new key by now (paired again).
-        if smartWake.refusedLogins >= Self.quickLoginTries, !keyKeepsBeingRefused { keyKeepsBeingRefused = true }
+        // Said from here on, until a login works.
+        let trouble: LoginTrouble? = smartWake.refusedLogins >= Self.quickLoginTries ? .refused
+            : smartWake.failedLogins >= Self.quickLoginTries ? .unanswered : nil
+        if loginTrouble != trouble { loginTrouble = trouble }
         let growing = smartWake.failedLogins - Self.quickLoginTries
         let pause = growing <= 0 ? smartWakeEnvironment.loginPause()
             : min(Self.longestLoginPause, 5 * pow(2, Double(min(growing, 10))))
@@ -562,12 +585,26 @@ extension HelioSession {
         }
     }
 
+    /// Somebody needs the strap now (the app was opened, a background run, a Shortcut), so the next try doesn't wait
+    /// out a pause that has grown to minutes. The first tries come soon enough by themselves.
+    func retryLoginNow() {
+        guard loginTrouble != nil, smartWake.retryLoginAt != nil else { return }
+        retryLogin()
+        scheduleSmartWake()
+    }
+
+    /// The same trouble for whoever can't wait: nil while a try is under way, because that one may work.
+    var loginTroubleForNow: LoginTrouble? { smartWake.retryLoginAt == nil ? nil : loginTrouble }
+
+    /// The strap is here, but hasn't taken a login on this connection yet.
+    var isStillTryingToLogIn: Bool { phase == .authenticating && smartWake.failedLogins > 0 }
+
     /// The strap said yes to this connection's login.
     func firstLoginAccepted() {
         smartWake.retryLoginAt = nil
         smartWake.failedLogins = 0
         smartWake.refusedLogins = 0
-        if keyKeepsBeingRefused { keyKeepsBeingRefused = false }
+        if loginTrouble != nil { loginTrouble = nil }
         extraTime.letGo(.login)
     }
 }
@@ -612,7 +649,8 @@ extension HelioSession {
         stopFind()
         smartWake.callCount += 1
         smartWake.call = .init(id: smartWake.callCount, onFirstAnswer: onFirstAnswer, done: done)
-        smartWake.player = StrapCallPlayer(pulses, quietAt: quietMinute(after: now), owesStop: findState.callOwesStop)
+        smartWake.player = StrapCallPlayer(pulses, quietAt: smartWakeEnvironment.hold.quietMinute(after: now),
+                                           owesStop: findState.callOwesStop)
         helioLog.notice("helio: call START (\(pulses.count, privacy: .public) pulse(s))")
         extraTime.hold(.call)
         let loginIsDead = motorNeedsLogin
@@ -663,13 +701,6 @@ extension HelioSession {
             let now = self.clock()
             self.feedCall { $0.loggedIn(proved, now: now) }
         }
-    }
-
-    /// The next time nothing may go out on `0x001A`, unless it is over already.
-    private func quietMinute(after now: Date) -> Date? {
-        guard let times = smartWakeEnvironment.hold.times,
-              now < times.deadline.addingTimeInterval(SmartAlarmLinkHold.quietAfter) else { return nil }
-        return times.deadline.addingTimeInterval(-SmartAlarmLinkHold.quietBefore)
     }
 
     /// The `06` a call couldn't prove, on the same connection, now that the strap understands this app again.
@@ -728,8 +759,10 @@ extension HelioSession {
         return String(localized: "The strap's own alarm is about to go off, so nothing else vibrates it now. Try again in two minutes.")
     }
 
-    /// The strap understands another app's login by now: log in first, and `start` then. false: no need.
-    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> Void) -> Bool {
+    /// The strap understands another app's login by now: log in first, and `start` then. false: no need. The screen
+    /// shows it as running meanwhile, so `motorNotice` says it when nothing starts after all.
+    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> String?) -> Bool {
+        motorNotice = nil
         guard ready, canVibrate, motorNeedsLogin else { return false }
         guard !motorWaitsForLogin else { return true }
         motorWaitsForLogin = true
@@ -737,9 +770,14 @@ extension HelioSession {
             // Stopped (or the screen left) meanwhile: then nothing starts late.
             guard let self, self.motorWaitsForLogin else { return }
             self.motorWaitsForLogin = false
-            if proved { start(self) }
+            self.motorNotice = proved ? start(self) : Self.didNotVibrate
         }
         return true
+    }
+
+    /// What Shortcuts says about it.
+    private static var didNotVibrate: String {
+        WearableShortcuts.sentence(.busy, ActiveDeviceChoice.helioStrap.inlineName) + String(localized: " It didn't vibrate.")
     }
 
     /// A find's or a buzz's stop that went out while the strap understood another app's login: nobody heard it, so
@@ -791,6 +829,9 @@ extension HelioSession {
         let zone = smartWakeEnvironment.timeZone()
         smartWake.clockSent = (zone.identifier, zone.secondsFromGMT(for: clock()))
     }
+
+    /// The strap goes by the clock it was given until it gets another one, also through a night the clocks change.
+    var clockOffset: Int? { clockSet ? smartWake.clockSent?.offset : nil }
 
     /// The system reported a new time zone or a significant time change. The strap's own alarms go by the clock
     /// it was last given, and a link held all night brings no new setup to set it.

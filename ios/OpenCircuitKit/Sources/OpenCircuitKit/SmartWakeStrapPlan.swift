@@ -23,6 +23,12 @@ public struct SmartWakeStrapAlarm: Codable, Equatable, Hashable, Sendable {
         return isEnabled && at.hour == hour && at.minute == minute
             && (weekdays.isEmpty || at.weekday.map(weekdays.contains) == true)
     }
+
+    /// It does the strap's part of `settings` at `deadline`, so the iPhone may come after it. One for a single morning
+    /// is no part of a repeating alarm, nor the other way round, even when they meet on one of its mornings.
+    public func covers(_ deadline: Date, of settings: SmartWakeSettings, calendar: Calendar) -> Bool {
+        weekdays.isEmpty == settings.weekdays.isEmpty && goesOff(at: deadline, calendar: calendar)
+    }
 }
 
 /// Which alarm the strap should hold now, and when that next changes by itself.
@@ -52,6 +58,23 @@ public enum SmartWakeStrapPlan {
         return others.isEmpty
             ? SmartWakeStrapAlarm(minuteOfDay: settings.minuteOfDay, weekdays: settings.weekdays, isEnabled: false)
             : SmartWakeStrapAlarm(minuteOfDay: settings.minuteOfDay, weekdays: others)
+    }
+
+    /// The first time `held` goes off on a day without a wanted alarm: a morning that was skipped, a day that was
+    /// taken out, or any day once the alarm is off. It happens while the strap hasn't heard of the change. nil when
+    /// there is none before the day of the next wanted one.
+    public static func unwanted(from held: SmartWakeStrapAlarm, for settings: SmartWakeSettings, at now: Date,
+                                calendar: Calendar) -> Date? {
+        let end = settings.nextOccurrence(after: now, calendar: calendar).map { calendar.startOfDay(for: $0.deadline) }
+        var last = now
+        for _ in 0..<7 {
+            guard let time = calendar.nextDate(after: last, matching: DateComponents(hour: held.hour, minute: held.minute, second: 0),
+                                               matchingPolicy: .nextTime, repeatedTimePolicy: .first),
+                  end.map({ time < $0 }) ?? true else { return nil }
+            if held.goesOff(at: time, calendar: calendar) { return time }
+            last = time
+        }
+        return nil
     }
 
     /// The moment until which the strap's alarm must be left alone, when now is too close to its time.

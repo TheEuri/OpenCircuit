@@ -122,6 +122,37 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(rig.readings.last, 61)
     }
 
+    /// Somebody charged the strap. It doesn't say so by itself, and without the stream nothing else asks.
+    func testTheBatteryIsReadWhenTheAlarmAsks() {
+        rig.strap.batteryReply[2] = 18
+        rig.strap.batteryReply[3] = 0x00
+        rig.connect(settle: false)
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, 0, "a setup reads it anyway")
+        rig.transport.drain()
+        XCTAssertEqual(rig.batteryRequests, 1)
+        XCTAssertEqual(session.batteryPercent, 18)
+
+        rig.strap.batteryReply[2] = 70
+        rig.strap.batteryReply[3] = 0x01
+        rig.pass(600)
+        XCTAssertEqual(session.batteryPercent, 18)
+        rig.link.zeppLogsIn()
+        session.readBattery()
+        rig.transport.drain()
+        XCTAssertEqual(session.batteryPercent, 70, "also after a login of Zepp's")
+        XCTAssertTrue(session.charging)
+
+        rig.transport.holdsHistoryBack = true
+        session.syncHistory(manual: true)
+        let asked = rig.batteryRequests
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked, "a sync asks at its end")
+        rig.drop()
+        session.readBattery()
+        XCTAssertEqual(rig.batteryRequests, asked)
+    }
+
     // MARK: Leaving the app, and the process ending
 
     func testLeavingTheAppLeavesTheStreamRunning() {
@@ -489,6 +520,28 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(rig.strap.failures, [])
     }
 
+    /// iOS takes the extra time back after half a minute. The next silence of the night gets it all the same.
+    func testASilenceThatOutlastsTheExtraTimeLeavesTheNextOneItsOwn() {
+        rig.connect(inBackground: true)
+        session.startNightHeartRate()
+        rig.sleep(5)
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(60)
+        XCTAssertEqual(rig.extraTime.begun, 1, "one silence, one allowance")
+        XCTAssertFalse(rig.extraTime.isHeld, "and iOS has it back")
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(60)
+        XCTAssertEqual(session.nightStream, .reading)
+
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(5)
+        XCTAssertEqual(rig.extraTime.begun, 2)
+        XCTAssertTrue(rig.extraTime.isHeld)
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(5)
+        XCTAssertFalse(rig.extraTime.isHeld, "given back with the first reading")
+    }
+
     /// Nothing can wake the app while a strap answers nothing at all. Whatever arrives next starts the stream first.
     func testAStrapThatAnswersNothingIsTakenUpAgainWithItsFirstWord() {
         rig.takeHold(window: 3600, deadline: 7200)
@@ -614,7 +667,7 @@ final class HelioSessionSmartAlarmLoginTests: XCTestCase {
         rig.pass(0.25)
         XCTAssertEqual(session.phase, .ready)
         XCTAssertFalse(rig.keys.isRejected)
-        XCTAssertFalse(session.keyKeepsBeingRefused)
+        XCTAssertNil(session.loginTrouble)
         XCTAssertTrue(rig.events.contains(.authenticated))
         XCTAssertFalse(rig.events.contains(.keyRefusedByStrap))
     }
@@ -650,24 +703,52 @@ final class HelioSessionSmartAlarmLoginTests: XCTestCase {
         rig.pass(600)
         XCTAssertEqual(session.phase, .authenticating)
         XCTAssertFalse(rig.keys.isRejected)
-        XCTAssertTrue(session.keyKeepsBeingRefused, "the screen can say so")
+        XCTAssertEqual(session.loginTrouble, .refused, "the screens say so")
         let tries = 1000 - rig.strap.loginsToRefuse
         XCTAssertGreaterThan(tries, 5)
         XCTAssertLessThan(tries, 15, "further and further apart")
 
         rig.strap.loginsToRefuse = 0
         XCTAssertTrue(rig.pass(atMost: HelioSession.longestLoginPause + 1) { self.session.phase == .ready })
-        XCTAssertFalse(session.keyKeepsBeingRefused)
+        XCTAssertNil(session.loginTrouble)
     }
 
-    func testAKnownKeyThatGetsNoAnswerIsNotBusy() {
+    /// The session never ends as busy over it. After a while the screens say that the strap is.
+    func testAKnownKeyThatGetsNoAnswerIsTriedOnAndOn() {
         rig.keys.acceptedBy = StrapNightRig.strapID
         rig.strap.losesReply = { endpoint, _ in endpoint == ZeppEndpoint.authentication }
         rig.connect()
-        rig.pass(60) { XCTAssertEqual(self.session.phase, .authenticating) }
+        rig.pass(45)
+        XCTAssertNil(session.loginTrouble, "Zepp may just be logging in too")
+        rig.pass(15)
+        XCTAssertEqual(session.phase, .authenticating)
+        XCTAssertEqual(session.loginTrouble, .unanswered)
         XCTAssertNil(session.busyReason)
         rig.strap.losesReply = nil
         XCTAssertTrue(rig.pass(atMost: 30) { self.session.phase == .ready })
+        XCTAssertNil(session.loginTrouble)
+    }
+
+    /// By now the tries are minutes apart.
+    func testOpeningTheAppTriesAtOnce() {
+        rig.keys.acceptedBy = StrapNightRig.strapID
+        rig.strap.loginsToRefuse = 1000
+        rig.connect(inBackground: true)
+        rig.pass(120)
+        XCTAssertEqual(session.loginTrouble, .refused)
+        let left = rig.strap.loginsToRefuse
+        session.appDidBecomeActive()
+        XCTAssertEqual(session.loginTrouble, .refused, "said until a login works")
+        rig.transport.drain()
+        XCTAssertEqual(rig.strap.loginsToRefuse, left - 1)
+        XCTAssertEqual(session.loginTrouble, .refused)
+
+        rig.strap.loginsToRefuse = 0
+        session.appDidEnterBackground()
+        session.appDidBecomeActive()
+        rig.transport.drain()
+        XCTAssertEqual(session.phase, .ready)
+        XCTAssertNil(session.loginTrouble)
     }
 
     func testARejectionStoredForAnotherStrapDoesNotStopAKnownOne() {

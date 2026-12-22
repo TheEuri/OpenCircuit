@@ -52,7 +52,7 @@ struct SmartAlarmMorningsView: View {
               tally.problems.map(SmartAlarmMornings.cause).joined(separator: " "))
         if let battery = tally.battery {
             SmartAlarmFact(title: String(localized: "Strap battery"), value: battery.formatted(.percent),
-                           note: String(localized: "Average use per night followed."), isIndented: true)
+                           note: String(localized: "Typical use per night followed."), isIndented: true)
         }
     }
 
@@ -107,7 +107,8 @@ private struct SmartAlarmStripView: View {
     }
 }
 
-/// One past morning: the page's own picture of it, the few facts that were kept, and the night's record while there is one.
+/// One past morning: the picture the alarm's page had of it, the few facts that were kept, and the night's record while
+/// there is one.
 struct SmartAlarmMorningPage: View {
     let morning: SmartWakeMorning
     let files: () -> [URL]
@@ -117,33 +118,30 @@ struct SmartAlarmMorningPage: View {
 
     var body: some View {
         let file = SmartAlarmMornings.file(of: morning, in: files())
-        List {
-            Section {
-                picture
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-            Section { facts }
-            if file != nil {
+        GeometryReader { space in
+            List {
                 Section {
-                    Button("Share this night's record") { isSharing = true }
-                } footer: {
-                    Text("A text file with the time of each reading and your heart rate. It only leaves the iPhone if you send it.")
+                    SmartAlarmHero(story: SmartAlarmMornings.story(morning), pageWidth: space.size.width, perform: { _ in }, iAmUp: {})
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Section { facts }
+                if file != nil {
+                    Section {
+                        Button("Share this night's record") { isSharing = true }
+                    } footer: {
+                        Text("A text file with the time of each reading, your heart rate and what the app and the strap did. It only leaves the iPhone if you send it.")
+                    }
                 }
             }
         }
+        .background(Theme.pageBackground)
         .sheet(isPresented: $isSharing) {
             if let file { ShareActivityView(url: file) }
         }
         .navigationTitle(SmartAlarmMornings.day(morning, now: now))
         .navigationBarTitleDisplayMode(.inline)
         .tint(Theme.accent)
-    }
-
-    private var picture: SmartAlarmPicture {
-        let story = SmartAlarmMornings.story(morning)
-        return SmartAlarmPicture(dial: story.dial, middle: .words(story.centre), headline: story.headline, detail: story.detail,
-                                 spoken: story.spoken)
     }
 
     @ViewBuilder

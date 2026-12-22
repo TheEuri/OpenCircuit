@@ -722,14 +722,53 @@ final class SmartAlarmStrapSlotTests: XCTestCase {
         XCTAssertEqual(slot.state, .saving)
         XCTAssertEqual(strap.commands.count, 2)
         pass(36)
-        XCTAssertEqual(slot.state, .unavailable)
+        XCTAssertEqual(slot.state, .notConfirmed, "it does have alarms")
         XCTAssertFalse(slot.isWorking)
         pass(300)
         XCTAssertEqual(strap.commands.count, 3)
+
+        slot.writeAgain()
+        XCTAssertEqual(slot.state, .saving)
+        XCTAssertEqual(strap.commands.count, 4, "asked at once")
+        pass(60)
+        XCTAssertEqual(slot.state, .notConfirmed)
+        XCTAssertEqual(strap.commands.count, 6, "and three times again")
         strap.answersReads = true
-        slot.check()
+        slot.writeAgain()
         settle()
         assertSaved(slot, wake(7, 0, workdays))
+    }
+
+    func testAChangeForAStrapThatFellSilent() {
+        let slot = saved(wake(7, 0, workdays))
+        let then = now
+        strap.answersReads = false
+        slot.want(wake(6, 0, workdays), quietUntil: nil, expires: nil)
+        pass(60)
+        XCTAssertEqual(slot.state, .notConfirmed)
+        XCTAssertEqual(slot.held, wake(7, 0, workdays), "it still goes off")
+        XCTAssertEqual(strap.writes.count, 1)
+        slot.want(wake(7, 0, workdays), quietUntil: nil, expires: nil)
+        pass(60)
+        XCTAssertEqual(slot.state, .saved(checkedAt: then), "changed back: the strap has had it all along")
+    }
+
+    func testSaveAgainTakesOneTapWhenOnlyTheListWasMissing() {
+        let slot = makeSlot()
+        connect()
+        slot.want(wake(7, 0, workdays), quietUntil: nil, expires: nil)
+        strap.storesWrites = false
+        strap.answersReads = false
+        settle()   // it said yes to the alarm, and then no more
+        pass(65)
+        XCTAssertEqual(slot.state, .notConfirmed)
+        XCTAssertEqual(strap.writes.count, 1)
+        strap.storesWrites = true
+        strap.answersReads = true
+        slot.writeAgain()
+        settle()
+        assertSaved(slot, wake(7, 0, workdays))
+        XCTAssertEqual(strap.writes.count, 2)
     }
 
     func testAReadThatFailsLaterTakesNothingBack() {
@@ -762,6 +801,13 @@ final class SmartAlarmStrapSlotTests: XCTestCase {
         strap.garbles = false
         connect()
         assertSaved(slot, wake(7, 0, workdays))
+
+        slot.want(wake(7, 30, workdays), quietUntil: nil, expires: nil)
+        deliver()   // its list, and the change goes out
+        strap.garbles = true
+        settle()
+        XCTAssertEqual(slot.state, .unavailable, "on this connection, saving again could do nothing")
+        XCTAssertFalse(slot.isWorking)
     }
 
     func testWithoutTheStrapsClockNothingIsWrittenOrPromised() {
@@ -1052,6 +1098,69 @@ final class SmartAlarmStrapSlotTests: XCTestCase {
         settle()
         XCTAssertEqual(slot.state, .none)
         XCTAssertEqual(strap.alarms, [0: wake(7, 0, workdays)])
+    }
+
+    // MARK: What the page makes of it
+
+    /// Through the alarm's own controller. The strap has the alarm, is connected, and doesn't answer any more. Whatever the
+    /// person changes then, the page may not take it for done, and offers to try again.
+    func testThePageOfAStrapThatFellSilent() async throws {
+        let folder = URL.temporaryDirectory.appending(path: "\(suite)-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        now = date(21, 15)
+        let alarm = SmartAlarmController(.init(
+            defaults: defaults, clock: { [unowned self] in self.now }, calendar: { home }, strapInUse: { true }, bedtime: { nil },
+            slot: { [unowned self] in self.makeSlot($0) }, sounder: FakeSounder(), awake: FakeAwake(), noticeCenter: FakeNoticeCenter(),
+            nights: SmartAlarmNights(defaults: defaults, folder: folder), syncAfterNight: {}, ticksByItself: false))
+        func page() -> SmartAlarmStory { .tell(alarm.snapshot, at: now, calendar: home) }
+        func assertOffersToTryAgain(_ headline: String, line: UInt = #line) {
+            XCTAssertEqual(page().headline, .init(tone: .attention, text: headline), line: line)
+            XCTAssertEqual(page().action, .storeOnStrapAgain, line: line)
+        }
+        let on = SmartWakeSettings(isOn: true, minuteOfDay: 7 * 60, weekdays: workdays)
+        var earlier = on, off = on
+        earlier.minuteOfDay = 6 * 60
+        off.isOn = false
+        let still = "The strap still vibrates at \(SmartAlarmNotice.clock(date(22, 7)))"
+        let changes: [(change: () -> Void, unanswered: String, confirmed: String)] = [
+            ({ alarm.save(earlier) }, "Save the alarm on the strap again", "Saved. Not tested yet"),
+            ({ alarm.skip() }, still, "No alarm tomorrow"),
+            ({ alarm.save(off) }, still, "The alarm is off")]
+
+        connect()
+        alarm.strapIsReady(try XCTUnwrap(link))
+        for each in changes {
+            alarm.save(on)
+            alarm.unskip()
+            settle()
+            XCTAssertEqual(alarm.slot.state, .saved(checkedAt: now))
+            strap.answersReads = false
+            each.change()
+            pass(60)
+            await alarm.phone.settled()
+            assertOffersToTryAgain(each.unanswered)
+            alarm.actions.writeAgain()
+            XCTAssertEqual(page().headline?.text, "Saving to the strap…")
+            strap.answersReads = true
+            pass(20)
+            XCTAssertEqual(page().headline?.text, each.confirmed)
+        }
+        XCTAssertEqual(page().detail, "Nothing will vibrate or go off.")
+
+        // This time the deletion went out before the strap fell silent. Nobody knows whether it got there.
+        alarm.save(on)
+        settle()
+        alarm.save(off)
+        strap.ack = nil
+        strap.storesWrites = false
+        strap.answersReads = false
+        settle()   // the list it had still sent, and the deletion goes out
+        pass(65)
+        XCTAssertEqual(strap.writes.last, [0x05, 0x01, 0])
+        assertOffersToTryAgain("The alarm is off")
+        XCTAssertEqual(page().detail, "The strap didn't confirm it.")
+        await alarm.phone.settled()
+        await alarm.notices.settled()
     }
 
     // MARK: Whatever happens

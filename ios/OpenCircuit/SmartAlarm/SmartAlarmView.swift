@@ -4,8 +4,19 @@ import UIKit
 
 /// The alarm's page, with the real alarm. It answers one question: is the next morning covered?
 struct SmartAlarmView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var mark = SmartAlarmArrival.Mark()
+
     var body: some View {
-        SmartAlarmFeed { SmartAlarmScreen(snapshot: $0, actions: $1, moment: $2) }
+        let arrival = SmartAlarmArrival.shared
+        if ActiveDeviceChoiceStore.shared.isHelio {
+            SmartAlarmFeed { SmartAlarmScreen(snapshot: $0, actions: $1, moment: $2) }
+                .onAppear { arrival.pageOnScreen = mark }
+                .onDisappear { if arrival.pageOnScreen === mark { arrival.pageOnScreen = nil } }
+        } else {
+            // The ring was chosen on another tab, and there is nothing left to show here.
+            Theme.pageBackground.onAppear { dismiss() }
+        }
     }
 }
 
@@ -48,6 +59,10 @@ struct SmartAlarmScreen: View {
             }
         }
         .sheet(item: $sheet) { sheetView($0) }
+        // Whoever closed the test to wait for the alarms is asked all the same, or told that nothing will go off.
+        .onChange(of: testHasNews, initial: true) { _, hasNews in
+            if hasNews, sheet == nil { sheet = .test }
+        }
         .navigationDestination(item: $page) { pageView($0) }
         .onChange(of: story.headline?.text ?? story.spoken) { _, news in
             UIAccessibility.post(notification: .announcement, argument: news)
@@ -67,6 +82,8 @@ struct SmartAlarmScreen: View {
             if story.showsControls { controls(story) }
         }
         .listStyle(.insetGrouped)
+        // Enough for the time above the dial, and the rows stay above the tab bar.
+        .contentMargins(.top, 22, for: .scrollContent)
         .animation(reduceMotion ? nil : .default, value: story)
     }
 
@@ -104,6 +121,13 @@ struct SmartAlarmScreen: View {
     }
 
     private var alarmSwitch: some View { SmartAlarmSwitch(snapshot: snapshot, actions: actions, now: moment.now) }
+
+    private var testHasNews: Bool {
+        switch snapshot.rehearsal {
+        case .asking, .failed, .strapFull: return true
+        case .idle, .preparing, .waiting: return false
+        }
+    }
 
     // MARK: Where it leads
 

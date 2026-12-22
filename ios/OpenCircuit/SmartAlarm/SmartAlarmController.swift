@@ -51,6 +51,7 @@ final class SmartAlarmController {
         static let settings = "smartAlarm.settings.v1"
         static let strapCovers = "smartAlarm.strapCovers.v1"
         static let timeZone = "smartAlarm.timeZone.v1"
+        static let strapOffset = "smartAlarm.strapOffset.v1"
     }
 
     /// Below this the strap isn't followed: what is left must still vibrate at the wake-up time.
@@ -59,8 +60,7 @@ final class SmartAlarmController {
     static let chargedEnough = 25
     /// The login is checked this long before the window, so the first vibration isn't the one that finds it dead.
     static let checkBeforeWindow: TimeInterval = 60
-    /// The night ends this long after the iPhone's alarm. Until then the app stays awake: iOS's own alarms were
-    /// reported late on an iPhone that had been idle for hours.
+    /// The night ends this long after the iPhone's alarm. Until then the app stays awake (`waitsForStrap`).
     static let afterPhoneRang: TimeInterval = 75
     /// The held-back sync gets this long before the app may be suspended.
     static let timeForSync: TimeInterval = 120
@@ -69,6 +69,10 @@ final class SmartAlarmController {
     static let worthWaiting: TimeInterval = 2 * 3600
     /// A silence this long is worth saying.
     static let silenceToMention: TimeInterval = 60
+    /// So is a stream that waits this long for its turn. A sync takes minutes; a workout nobody ended takes all night.
+    static let waitToMention: TimeInterval = 600
+    /// The night's stream asks for the strap's battery by itself. Without it, this often.
+    private static let batteryInterval: TimeInterval = 300
     /// The detector looks back this far (`WakeMomentDetector.Parameters.spreadSpan`).
     private static let recallSpan: TimeInterval = 5400
     private static let refreshInterval: TimeInterval = 30
@@ -91,6 +95,8 @@ final class SmartAlarmController {
     private(set) var strapCovers: Bool
     /// "Try it" is vibrating right now.
     private(set) var isTrying = false
+    /// iOS doesn't show this app's notifications: no reminder in the evening, no "I'm up" button.
+    private(set) var isMuted = false
 
     let slot: any SmartAlarmSlot
     let phone: SmartAlarmPhone
@@ -106,6 +112,9 @@ final class SmartAlarmController {
     @ObservationIgnored private var hasCheckedLogin = false
     @ObservationIgnored private var hasCheckedSlot = false
     @ObservationIgnored private var lastReadingAt: Date?
+    /// Since when this connection has been asked for heart rate.
+    @ObservationIgnored private var askedAt = Date.distantPast
+    @ObservationIgnored private var batteryAskedAt = Date.distantPast
     @ObservationIgnored private var savedMinute = 0
     @ObservationIgnored private var stayAwakeUntil = Date.distantPast
     @ObservationIgnored private var isInFront = false
@@ -120,7 +129,7 @@ final class SmartAlarmController {
         strapCovers = env.defaults.bool(forKey: Key.strapCovers)
         mornings = env.nights.mornings
         slot = env.slot("main")
-        phone = SmartAlarmPhone(sounder: env.sounder, defaults: env.defaults, clock: env.clock)
+        phone = SmartAlarmPhone(sounder: env.sounder, defaults: env.defaults, clock: env.clock, calendar: env.calendar)
         notices = SmartAlarmNotices(center: env.noticeCenter)
         rehearsal = SmartAlarmRehearsal(slot: env.slot("rehearsal"), phone: phone, defaults: env.defaults, clock: env.clock)
         slot.onChange = { [weak self] in self?.slotChanged() }
@@ -140,6 +149,7 @@ final class SmartAlarmController {
     func appLaunched() {
         HelioConnection.smartAlarmListener = self
         observeClock()
+        env.nights.removeOld(at: env.clock())
         refresh("launch")
     }
 
@@ -147,8 +157,28 @@ final class SmartAlarmController {
         isInFront = true
         // Someone who opens the app has noticed the vibration. The wake-up time stands.
         if night?.phase == .calling, night?.morning.calledAt != nil { strap?.stopCall() }
+        rehearsal.tick(at: env.clock())
         phone.check()
+        // The strap's list may have been changed in Zepp since, and it doesn't say so.
+        slot.check()
+        readBattery(at: env.clock())
         refresh("app opened")
+        Task { await checkNotices() }
+    }
+
+    /// The person may have changed it in Settings.
+    func checkNotices() async {
+        let hasChanged = await notices.check()
+        let muted = notices.permission.map { $0 != .allowed } ?? false
+        if muted != isMuted { isMuted = muted }
+        if hasChanged { planNotices(at: env.clock()) }
+    }
+
+    func askForNotices() async -> SmartAlarmPhonePermission {
+        let answer = await notices.askPermission()
+        await checkNotices()
+        planNotices(at: env.clock())
+        return answer
     }
 
     func leftFront() {
@@ -195,10 +225,13 @@ final class SmartAlarmController {
             let command = night?.personIsAwake(at: now)
             perform(command, at: now)
         } else {
-            var morning = mornings.first { $0.deadline == target }
+            // A night that iOS ended with the app: what it saw stays on the record.
+            let left = env.nights.tonight.flatMap { $0.deadline == target ? $0 : nil }
+            var morning = left ?? mornings.first { $0.deadline == target }
                 ?? SmartWakeMorning(deadline: target, windowMinutes: settings.windowMinutes, problem: .notRunning)
             if morning.confirmedAt == nil { morning.confirmedAt = now }
             keep(morning)
+            if left != nil { letGo() }
         }
         settings.phoneQuiet = target
         notices.clear(target)
@@ -231,12 +264,13 @@ final class SmartAlarmController {
         let now = env.clock()
         lastRefresh = now
         guard env.strapInUse() else { return stopEverything(at: now) }
+        // With the settings as they were: a skipped morning isn't one that nobody followed.
+        settlePast(at: now)
         let tidied = settings.tidied(at: now)
         if tidied != settings {
             settings = tidied
             store()
         }
-        settlePast(at: now)
         planAlarms(at: now, byPerson: false)
         runNight(at: now, reason: reason)
         planNotices(at: now)
@@ -249,6 +283,7 @@ final class SmartAlarmController {
         slot.tick(at: now)
         rehearsal.tick(at: now)
         if night != nil { followNight(at: now) }
+        if isInFront || !isFollowing, now.timeIntervalSince(batteryAskedAt) >= Self.batteryInterval { readBattery(at: now) }
         if now.timeIntervalSince(lastRefresh) >= Self.refreshInterval { refresh("clock") }
         showStrap()
         keepRunning(at: now)
@@ -265,23 +300,55 @@ final class SmartAlarmController {
         TimeInterval((settings.phoneRings ? settings.phoneDelayMinutes : 0) * 60) + Self.afterPhoneRang
     }
 
+    /// The strap is known to go off then, and by the right clock: one that was set before the clocks change, or in
+    /// another time zone, goes off an hour or more away from the wake-up time.
+    private func isOnStrap(_ deadline: Date) -> Bool {
+        hasOnStrap(deadline) && clockFits(deadline)
+    }
+
+    private func hasOnStrap(_ deadline: Date) -> Bool {
+        slot.held?.covers(deadline, of: settings, calendar: env.calendar()) ?? false
+    }
+
+    private func clockFits(_ deadline: Date) -> Bool {
+        guard let offset = env.defaults.object(forKey: Key.strapOffset) as? Int else { return true }
+        return offset == env.calendar().timeZone.secondsFromGMT(for: deadline)
+    }
+
+    /// The strap has the alarm for `current`, but its clock will be wrong by then.
+    var strapClockIsOff: Bool {
+        current(at: env.clock()).map { hasOnStrap($0.deadline) && !clockFits($0.deadline) } ?? false
+    }
+
     private func planAlarms(at now: Date, byPerson: Bool) {
         let calendar = env.calendar()
+        if let offset = strap?.clockOffset, offset != env.defaults.object(forKey: Key.strapOffset) as? Int {
+            env.defaults.set(offset, forKey: Key.strapOffset)
+        }
         slot.want(SmartWakeStrapPlan.wanted(for: settings, at: now, calendar: calendar),
                   quietUntil: SmartWakeStrapPlan.quietUntil(for: settings, at: now, calendar: calendar),
                   expires: settings.weekdays.isEmpty ? settings.onceDeadline : nil)
         // From a minute before the deadline until the iPhone went off, only the person may change its alarms.
         guard byPerson || !SmartWakePhonePlan.isUnderWay(for: settings, at: now, calendar: calendar) else { return }
-        if let next = settings.nextOccurrence(after: now, calendar: calendar) {
-            let covers = slot.held?.goesOff(at: next.deadline, calendar: calendar) ?? false
+        let coming = settings.occurrences(after: now, count: 7, calendar: calendar).map(\.deadline)
+        if let next = coming.first {
+            let covers = isOnStrap(next)
             if covers != strapCovers {
                 strapCovers = covers
                 env.defaults.set(covers, forKey: Key.strapCovers)
             }
         }
-        phone.want(SmartWakePhonePlan.wanted(for: settings, strapHasAlarm: strapCovers, at: now, calendar: calendar),
+        // Of each weekday the first one decides.
+        let days = Dictionary(coming.map { (calendar.component(.weekday, from: $0), isOnStrap($0)) }, uniquingKeysWith: { first, _ in first })
+        phone.want(SmartWakePhonePlan.wanted(for: settings, strapHasNext: strapCovers, strapDays: Set(days.filter { $0.value }.keys),
+                                             at: now, calendar: calendar),
                    for: .alarm, silencing: byPerson)
     }
+
+    /// The iPhone may sound, as far as iOS has said.
+    private var isOnPhone: Bool { settings.phoneRings && phone.isWilling }
+    /// Something goes off at the wake-up time, on the strap or on the iPhone.
+    var isSetSomewhere: Bool { strapCovers || isOnPhone }
 
     private func slotChanged() {
         let now = env.clock()
@@ -294,18 +361,19 @@ final class SmartAlarmController {
     private func planNotices(at now: Date) {
         let calendar = env.calendar()
         var wanted: [(notice: SmartAlarmNotice, at: Date)] = []
-        for reminder in SmartWakeReminderPlan.reminders(for: settings, bedtime: env.bedtime(), at: now, calendar: calendar)
+        for reminder in SmartWakeReminderPlan.reminders(for: settings, bedtime: env.bedtime(), isOnStrap: { isOnStrap($0) }, at: now,
+                                                        calendar: calendar)
         where reminder.deadline != night?.occurrence.deadline {
-            wanted.append((.evening(deadline: reminder.deadline,
-                                    isOnStrap: slot.held?.goesOff(at: reminder.deadline, calendar: calendar) ?? false,
-                                    isOnPhone: settings.phoneRings && phone.isWilling), reminder.at))
+            wanted.append((.evening(deadline: reminder.deadline, isOnStrap: isOnStrap(reminder.deadline), isOnPhone: isOnPhone),
+                           reminder.at))
         }
         // Between the strap's alarm and the iPhone's there is time to say "I'm up".
-        if settings.phoneRings, settings.phoneDelayMinutes > 0, strapCovers {
-            for next in settings.occurrences(after: now, count: 7, calendar: calendar)
-            where !settings.isPhoneQuiet(next.deadline, calendar: calendar) {
-                let phoneAt = next.deadline.addingTimeInterval(TimeInterval(settings.phoneDelayMinutes * 60))
-                wanted.append((.deadline(deadline: next.deadline, phoneAt: phoneAt), next.deadline))
+        if isOnPhone, settings.phoneDelayMinutes > 0 {
+            let coming = settings.occurrences(after: now, count: 7, calendar: calendar).map(\.deadline)
+            for deadline in coming where !settings.isPhoneQuiet(deadline, calendar: calendar)
+                && (deadline == coming.first ? strapCovers : isOnStrap(deadline)) {
+                let phoneAt = deadline.addingTimeInterval(TimeInterval(settings.phoneDelayMinutes * 60))
+                wanted.append((.deadline(deadline: deadline, phoneAt: phoneAt), deadline))
             }
         }
         notices.plan(wanted)
@@ -326,18 +394,29 @@ final class SmartAlarmController {
 
     // MARK: The night
 
-    /// What the past left open: a night whose app was ended, and a morning the app never ran for.
+    /// What the past left open: a night whose app was ended, and the mornings the app never ran for.
     private func settlePast(at now: Date) {
         guard night == nil else { return }
-        if let left = env.nights.tonight, now >= left.deadline.addingTimeInterval(restsAfterDeadline) {
-            env.nights.tonight = nil
-            keep(left)
+        let next = current(at: now)
+        if let left = env.nights.tonight, left.deadline != next?.deadline || next?.windowMinutes == 0 {
+            letGo()
+            // Skipped or moved before anything happened, it leaves no record.
+            if now >= left.deadline || left.calledAt != nil || left.confirmedAt != nil { keep(left) }
         }
-        if let expected = env.nights.expected, now >= expected.deadline.addingTimeInterval(restsAfterDeadline),
-           !mornings.contains(where: { $0.deadline == expected.deadline }) {
-            keep(SmartWakeMorning(deadline: expected.deadline, windowMinutes: expected.windowMinutes, problem: .notRunning))
+        if let expected = env.nights.expected, now >= expected.deadline.addingTimeInterval(restsAfterDeadline) {
+            let later = settings.occurrences(after: expected.deadline, count: SmartAlarmNights.morningsKept, calendar: env.calendar())
+            for missed in [expected] + later where now >= missed.deadline.addingTimeInterval(restsAfterDeadline)
+                && !mornings.contains(where: { $0.deadline == missed.deadline }) {
+                keep(SmartWakeMorning(deadline: missed.deadline, windowMinutes: missed.windowMinutes, problem: .notRunning))
+            }
         }
-        env.nights.expected = current(at: now).flatMap { $0.windowMinutes > 0 ? $0 : nil }
+        env.nights.expected = next.flatMap { $0.windowMinutes > 0 ? $0 : nil }
+    }
+
+    /// Nobody goes on with the night that iOS ended with the app.
+    private func letGo() {
+        env.nights.tonight = nil
+        hold.release()
     }
 
     private func runNight(at now: Date, reason: String) {
@@ -362,6 +441,8 @@ final class SmartAlarmController {
         hold.take(.init(until: occurrence.deadline.addingTimeInterval(restsAfterDeadline), windowStart: occurrence.windowStart,
                         deadline: occurrence.deadline))
         env.awake.start()
+        slot.check()
+        readBattery(at: now)
         hasCheckedLogin = false
         hasCheckedSlot = false
         lastReadingAt = nil
@@ -375,6 +456,7 @@ final class SmartAlarmController {
     /// Asks this connection for the night's heart rate.
     private func follow(_ strap: any SmartAlarmStrap) {
         guard night != nil, isFollowing else { return }
+        askedAt = env.clock()
         strap.nightHeartRateObserver = { [weak self] bpm, at in self?.heartRate(bpm, at: at) }
         strap.startNightHeartRate()
     }
@@ -435,7 +517,7 @@ final class SmartAlarmController {
 
     private func noteBattery(at now: Date) {
         guard let percent = strap?.batteryPercent else { return }
-        if percent != strapBattery { env.nights.add(event: "strap battery \(percent)", at: now) }
+        if percent != night?.morning.batteryAtEnd { env.nights.add(event: "strap battery \(percent)", at: now) }
         showStrap()
         night?.batteryRead(percent)
         guard night?.phase == .listening else { return }
@@ -458,7 +540,22 @@ final class SmartAlarmController {
         }
         if let silence = Self.silence(strap.nightStream), now.timeIntervalSince(silence.since) >= Self.silenceToMention {
             night?.lost(.noHeartRate, since: silence.since)
+        } else if let since = waitingSince(at: now) {
+            night?.lost(.noHeartRate, since: since)
         }
+    }
+
+    /// Since when nothing has been heard although the stream has nothing to say about it: a workout or a sync has it,
+    /// or this strap can't stream at all. nil while that is short.
+    private func waitingSince(at now: Date) -> Date? {
+        let since = max(lastReadingAt ?? .distantPast, askedAt)
+        return now.timeIntervalSince(since) >= Self.waitToMention ? since : nil
+    }
+
+    private func readBattery(at now: Date) {
+        guard let strap else { return }
+        batteryAskedAt = now
+        strap.readBattery()
     }
 
     /// Since when no heart rate arrives, and whether the strap sends anything at all.
@@ -495,7 +592,9 @@ final class SmartAlarmController {
         night?.callAnswered(at: time)
         noteRecord()
         env.nights.add(event: "the strap answered", at: time)
-        if let deadline = night?.occurrence.deadline { notices.post(.called(at: time, deadline: deadline)) }
+        if let deadline = night?.occurrence.deadline {
+            notices.post(.called(at: time, deadline: deadline, isStillSet: isSetSomewhere))
+        }
         showTonight(at: time)
     }
 
@@ -518,6 +617,12 @@ final class SmartAlarmController {
         keep(morning)
     }
 
+    /// What this connection brought. The next one counts from zero.
+    private func noteStream(at now: Date) {
+        guard night != nil, let report = strap?.nightStreamReport else { return }
+        env.nights.add(event: Self.streamLogLine(report), at: now)
+    }
+
     private static func streamLogLine(_ report: StrapNightStreamReport) -> String {
         let silence = Int(report.longestSilence)
         return "stream: \(report.readings) readings, \(report.restarts) restarts, longest silence \(silence) s, "
@@ -531,7 +636,7 @@ final class SmartAlarmController {
         // A night the person changed before anything happened leaves no record.
         let isOver = now >= deadline || morning.calledAt != nil || morning.confirmedAt != nil
         if isOver { keep(morning) }
-        if let report = strap?.nightStreamReport { env.nights.add(event: Self.streamLogLine(report), at: now) }
+        noteStream(at: now)
         env.nights.add(event: "night closed (\(reason)), silence restarted \(env.awake.restarts) times", at: now)
         stopFollowing()
         night = nil
@@ -563,10 +668,18 @@ final class SmartAlarmController {
 
     // MARK: Staying awake
 
+    /// From the evening on, an app that runs goes on running, also without the strap: the night begins, or the alarm is
+    /// stored, the moment the strap is there. The iPhone's alarm needs it too. iOS's alarms were reported many minutes
+    /// late on iPhones that had been idle for hours (Apple Developer Forums, thread 846063).
+    private func waitsForStrap(at now: Date) -> Bool {
+        guard night == nil, let next = current(at: now), now >= next.nightStart, env.strapInUse() else { return false }
+        // Never early, and safe on the strap: that alarm needs no app.
+        guard next.windowMinutes > 0 || !strapCovers else { return false }
+        return !isUp(for: next.deadline)
+    }
+
     private func keepRunning(at now: Date) {
-        // A night iOS ended with the app: the strap may be back any moment.
-        let resumes = night == nil && env.nights.tonight != nil && hold.holds(at: now)
-        let staysAwake = night != nil || resumes || rehearsal.isRunning || now < stayAwakeUntil
+        let staysAwake = night != nil || waitsForStrap(at: now) || rehearsal.isRunning || now < stayAwakeUntil
         if staysAwake { env.awake.start() } else { env.awake.stop() }
 
         let needsTicks = staysAwake || slot.isWorking || (isInFront && settings.isOn)
@@ -595,10 +708,17 @@ final class SmartAlarmController {
     }
 
     /// The app is being closed. iOS gives a moment for this, not a promise.
-    func appWillTerminate() {
-        guard let deadline = night?.occurrence.deadline, night?.phase != .over else { return }
+    /// - Returns: something for the strap was just sent and needs that moment.
+    @discardableResult func appWillTerminate() -> Bool {
+        guard let deadline = night?.occurrence.deadline, night?.phase != .over else { return false }
         env.nights.add(event: "the app is being closed", at: env.clock())
-        notices.postBeforeExit(.closed(deadline: deadline))
+        // Closed to make it stop, perhaps: left alone, the strap would go on by itself.
+        let isCalling = night?.phase == .calling
+        if isCalling { strap?.stopCall() }
+        // It did vibrate early, and the notice about that is there already.
+        guard night?.morning.calledAt == nil else { return isCalling }
+        notices.postBeforeExit(.closed(deadline: deadline, isStillSet: isSetSomewhere))
+        return isCalling
     }
 
     // MARK: Clock changes
@@ -617,8 +737,10 @@ final class SmartAlarmController {
     /// once its clock is set again, on the strap; the one deadline of a one-time alarm has to be worked out anew.
     func clockChanged() {
         guard let known = env.defaults.string(forKey: Key.timeZone), known != env.calendar().timeZone.identifier else { return }
-        if settings.isOn, settings.weekdays.isEmpty, settings.skipping == nil {
-            settings = settings.armed(at: env.clock(), calendar: env.calendar())
+        let now = env.clock()
+        // One that went off while the app wasn't running is over, not due again.
+        if settings.isOn, settings.weekdays.isEmpty, settings.skipping == nil, let once = settings.onceDeadline, once > now {
+            settings = settings.armed(at: now, calendar: env.calendar())
         }
         store()
         refresh("another time zone")
@@ -650,8 +772,9 @@ final class SmartAlarmController {
         env.reconnect()
     }
 
+    /// As the alarm itself: an iPhone that would stay silent in the morning has no part in it.
     func startRehearsal() {
-        rehearsal.start(calendar: env.calendar())
+        rehearsal.start(withPhone: settings.phoneRings && phone.permission == .allowed, calendar: env.calendar())
         refresh("rehearsal")
     }
 
@@ -664,7 +787,8 @@ final class SmartAlarmController {
 
     private func showStrap() {
         if let percent = strap?.batteryPercent, percent != strapBattery { strapBattery = percent }
-        let charging = strap?.charging ?? false, connected = strap?.isLinkConnected ?? false
+        // The strap says it only when asked. On the wrist and being read, it isn't on its charger any more.
+        let charging = strap?.charging == true && strap?.nightStream != .reading, connected = strap?.isLinkConnected ?? false
         if charging != isStrapCharging { isStrapCharging = charging }
         if connected != isStrapConnected { isStrapConnected = connected }
         let phone = env.phoneBattery(), link = env.link()
@@ -696,6 +820,7 @@ final class SmartAlarmController {
             if let silence = Self.silence(strap.nightStream), now.timeIntervalSince(silence.since) >= Self.silenceToMention {
                 return silence.isAnswering ? .notWorn(since: silence.since) : .noHeartRate(since: silence.since)
             }
+            if let since = waitingSince(at: now) { return .noHeartRate(since: since) }
             return lastReadingAt == nil ? .starting : .following
         }
     }
@@ -746,6 +871,7 @@ extension SmartAlarmController: SmartAlarmStrapListener {
     func strapIsGone() {
         slot.detach()
         rehearsal.slot.detach()
+        noteStream(at: env.clock())
         strap = nil
         if night != nil {
             night?.lost(.strapAway, since: lastReadingAt)

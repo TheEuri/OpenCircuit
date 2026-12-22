@@ -42,11 +42,11 @@ struct SmartAlarmHowSheet: View {
             SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: window,
                            note: String(localized: "Once a morning, for less than a minute. Never in the 20 minutes after you save the alarm."))
         } else {
-            SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: SmartAlarmDraft.choice(0),
+            SmartAlarmFact(title: String(localized: "When it can vibrate early"), value: String(localized: "Never"),
                            note: String(localized: "As you chose."))
         }
         SmartAlarmFact(title: String(localized: "Set time"), value: SmartAlarmNotice.clock(occurrence.deadline),
-                       note: String(localized: "Always, whatever happened before. The strap vibrates for up to a minute."))
+                       note: String(localized: "Also after an early vibration. The strap vibrates for up to a minute."))
     }
 
     static var jump: String {
@@ -63,14 +63,15 @@ struct SmartAlarmHowSheet: View {
     private var expectations: [String] {
         let cost = SmartAlarmDraft.cost(windowMinutes: settings.windowMinutes, at: SmartAlarmNotice.clock(occurrence.deadline))
         guard settings.windowMinutes > 0 else { return [cost] }
-        return [cost, String(localized: "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better.")]
+        return [cost, String(localized: "About half of those times it would have found the person awake or nearly so. The other times, asleep. No study has shown that waking up like this makes the morning better.")]
     }
 
     private var advice: [String] {
         [String(localized: "Keep the iPhone nearby with Bluetooth on, and don't swipe OpenCircuit closed."),
          String(localized: "In Sleep Focus, allow OpenCircuit's notifications. Otherwise the “I'm up” button doesn't show on the Lock Screen."),
          String(localized: "In AltStore, turn on Background Refresh. Without a refresh, OpenCircuit stops opening after 7 days."),
-         String(localized: "If iOS installs an update during the night, the app can't follow until you unlock the iPhone.")]
+         String(localized: "If iOS installs an update during the night, the app can't follow until you unlock the iPhone."),
+         String(localized: "On a morning you can't miss, set an alarm in the Clock app too. Alarms of other apps were reported to go off late on iPhones that nobody had touched for hours.")]
     }
 
     private var limits: [String] {

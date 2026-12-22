@@ -18,6 +18,10 @@ protocol SmartAlarmStrap: AnyObject {
     /// The strap's battery in percent, as last read, and whether it was charging then.
     var batteryPercent: Int? { get }
     var charging: Bool { get }
+    /// Asks for both again; the strap doesn't say by itself that they changed.
+    func readBattery()
+    /// The time difference its clock was last set to, in seconds from GMT; nil when it didn't confirm one.
+    var clockOffset: Int? { get }
 
     // MARK: The night's heart rate
 
@@ -67,6 +71,8 @@ protocol SmartAlarmStrap: AnyObject {
 
 extension SmartAlarmStrap {
     var charging: Bool { false }
+    var clockOffset: Int? { nil }
+    func readBattery() {}
 }
 
 /// What the night's heart-rate stream is doing on this connection.

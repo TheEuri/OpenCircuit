@@ -109,7 +109,7 @@ enum SmartAlarmMornings {
         case .strapAway: return String(localized: "Strap out of reach.")
         case .noHeartRate: return String(localized: "No heart rate from the strap.")
         case .lowBattery: return String(localized: "Strap battery too low.")
-        case .notRunning: return String(localized: "App not running.")
+        case .notRunning: return String(localized: "OpenCircuit didn't get to follow the night.")
         case .strapDidNotAnswer: return String(localized: "The strap didn't answer.")
         }
     }

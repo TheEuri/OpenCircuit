@@ -102,7 +102,8 @@ final class AllNotificationsFitTests: XCTestCase {
         let late = cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 22, minute: 58))!
         for notice in [SmartAlarmNotice.evening(deadline: late), .evening(deadline: late, isOnStrap: false),
                        .evening(deadline: late, isOnStrap: false, isOnPhone: false), .deadline(deadline: late, phoneAt: late),
-                       .called(at: late, deadline: late), .closed(deadline: late)] {
+                       .called(at: late, deadline: late), .closed(deadline: late),
+                       .called(at: late, deadline: late, isStillSet: false), .closed(deadline: late, isStillSet: false)] {
             assertFits(notice.copy.body, "smart wake alarm \(notice.identifier)")
         }
         // The iPhone's alarm before iOS 26 is a title alone.

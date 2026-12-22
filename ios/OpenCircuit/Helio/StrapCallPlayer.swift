@@ -9,7 +9,8 @@ import OpenCircuitKit
 ///   Nothing waits for an answer, so a late one never bends the rhythm.
 /// - `04` answers a start but carries no number, so answers are counted per run (`SmartWakePattern.runLength`)
 ///   and not matched to pulses. A whole run without one means the strap no longer understands this app: log in
-///   again, and go on with the next run.
+///   again, and go on with the next run, also when that login didn't work. The answers may be all that is
+///   missing. Once the call's logins are used up, the next run without an answer ends it.
 /// - One `03` vibrates until a `06`. A stop the strap may not have understood stays owed (`owesStop`) until it
 ///   answers the `01` sent right after it.
 struct StrapCallPlayer {
@@ -82,8 +83,8 @@ struct StrapCallPlayer {
     private var lastLoginRun: Int?
     private var closingLoginUsed = false
 
-    /// Our last stop, while no `07` has followed it, and how many in a row went without one.
-    private var unechoedStopAt: Date?
+    /// Our stops that a `07` may still answer, and how many in a row went without one.
+    private var openStops: [Date] = []
     private var unechoedStops = 0
 
     /// - Parameters:
@@ -132,7 +133,7 @@ struct StrapCallPlayer {
                 dates.append(start.addingTimeInterval(pulses[next].start))
             }
             if run < runEnds.count { dates.append(start.addingTimeInterval(runEnds[run])) }
-            if needsLogin, lastLoginRun != run { dates.append(loginAllowedAt) }
+            if mayLogIn { dates.append(loginAllowedAt) }
         case .playing:
             break
         case .closing(let until):
@@ -221,13 +222,14 @@ struct StrapCallPlayer {
 
     /// `07`: the strap stopped by itself.
     // SPEC-GAP: §11.3 doesn't say whether the strap also answers our own `06` with a `07`. One that comes within
-    // 2 s of our stop is taken for that, until two stops in a row went without: then it isn't something this
-    // strap does, and any `07` is its own.
+    // 2 s of a stop of ours is taken for that, until two stops in a row went without: then it isn't something this
+    // strap does, and any `07` is its own. Every login starts that count over (`loggedIn`).
     mutating func strapStopped(now: Date) -> Output {
         var out = Output()
         guard case .playing = stage else { return out }
-        if let stop = unechoedStopAt, unechoedStops < 2, now.timeIntervalSince(stop) <= Self.stopEchoWindow {
-            unechoedStopAt = nil
+        openStops.removeAll { now.timeIntervalSince($0) > Self.stopEchoWindow }
+        if unechoedStops < 2, !openStops.isEmpty {
+            openStops.removeFirst()
             unechoedStops = 0
             return out
         }
@@ -252,6 +254,9 @@ struct StrapCallPlayer {
         guard isLoggingIn else { return out }
         isLoggingIn = false
         needsLogin = !proved
+        // The strap couldn't read the stops that went out before. That it left them unanswered says nothing about it.
+        openStops = []
+        unechoedStops = 0
         switch stage {
         case .idle, .over:
             break
@@ -306,8 +311,12 @@ struct StrapCallPlayer {
     private mutating func play(_ now: Date, _ out: inout Output) {
         guard case .playing(let start) = stage, !isLoggingIn else { return }
         if let playing, now >= start.addingTimeInterval(pulses[playing].end) { stopMotor(now, &out) }
+        var isGivenUp = false
         while run < runEnds.count, now >= start.addingTimeInterval(runEnds[run]) {
-            if sentInRun, !answeredInRun { needsLogin = true }
+            if sentInRun, !answeredInRun {
+                needsLogin = true
+                isGivenUp = result.logins >= Self.loginsPerCall
+            }
             sentInRun = false
             answeredInRun = false
             run += 1
@@ -315,12 +324,10 @@ struct StrapCallPlayer {
         guard run < runEnds.count else {
             return end(result.answered > 0 ? .finished : .noAnswer, now: now, &out)
         }
-        if needsLogin {
-            guard result.logins < Self.loginsPerCall else { return end(.noAnswer, now: now, &out) }
-            if lastLoginRun != run, now >= loginAllowedAt {
-                lastLoginRun = run
-                return logIn(&out)
-            }
+        guard !isGivenUp else { return end(.noAnswer, now: now, &out) }
+        if mayLogIn, now >= loginAllowedAt {
+            lastLoginRun = run
+            return logIn(&out)
         }
         while next < pulses.count, now >= start.addingTimeInterval(Self.lastStart(of: pulses[next])) { next += 1 }
         if playing == nil, next < pulses.count, now >= start.addingTimeInterval(pulses[next].start) {
@@ -333,6 +340,9 @@ struct StrapCallPlayer {
         }
     }
 
+    /// One login per run, three per call.
+    private var mayLogIn: Bool { needsLogin && lastLoginRun != run && result.logins < Self.loginsPerCall }
+
     /// After this a late start of `pulse` isn't worth it.
     private static func lastStart(of pulse: SmartWakePulse) -> TimeInterval {
         pulse.end - min(shortestPulse, pulse.length / 2)
@@ -341,8 +351,9 @@ struct StrapCallPlayer {
     /// `pulse`: the pulse that is on ends with it.
     private mutating func stopMotor(_ now: Date, _ out: inout Output, pulse: Bool = true) {
         if pulse { playing = nil }
-        if unechoedStopAt != nil { unechoedStops += 1 }
-        unechoedStopAt = now
+        if !openStops.isEmpty { unechoedStops += 1 }
+        openStops.removeAll { now.timeIntervalSince($0) > Self.stopEchoWindow }
+        openStops.append(now)
         out.commands.append(.stopMotor)
     }
 

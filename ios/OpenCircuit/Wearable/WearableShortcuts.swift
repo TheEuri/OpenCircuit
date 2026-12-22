@@ -551,6 +551,7 @@ struct WearableShortcuts {
         if link.endedBusy { return .unreachable(.busy) }
         let deadline = env.now().addingTimeInterval(Self.reachTimeout)
         if link.session?.isLinkConnected != true, !link.connectForShortcut() { return .unreachable(.notConnecting) }
+        link.session?.retryLoginNow()   // smart wake alarm: logins with a known key that go on failing are far apart
         while true {
             if let session = link.session, session.isLinkConnected {
                 switch session.phase {
@@ -559,11 +560,17 @@ struct WearableShortcuts {
                 case .keyRejected: return .unreachable(.keyRejected)
                 case .strapBusy: return .unreachable(.busy)
                 case .unsupported: return .unreachable(.unsupported)
-                case .starting, .authenticating, .settingUp: break
+                case .authenticating:
+                    // Smart wake alarm: this action's own try has failed as well.
+                    if let trouble = session.loginTroubleForNow { return .unreachable(trouble == .refused ? .keyRejected : .busy) }
+                case .starting, .settingUp: break
                 }
             }
             if env.isCancelled() { return .unreachable(.cancelled) }
-            if env.now() >= deadline { return .unreachable(.timedOut) }
+            if env.now() >= deadline {
+                // Smart wake alarm: a strap that is here and takes no login isn't out of range.
+                return .unreachable(link.session?.isStillTryingToLogIn == true ? .busy : .timedOut)
+            }
             await env.pause()
         }
     }

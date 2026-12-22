@@ -183,12 +183,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     /// The smart wake alarm's "I'm up" button, the app's only notification action. A plain tap on any
-    /// notification opens the app, as always. Not the `async` form: that one may answer iOS off the main thread,
-    /// and UIKit ends the app for it.
+    /// notification opens the app, as always, and on one of the alarm's also its page. Not the `async` form: that
+    /// one may answer iOS off the main thread, and UIKit ends the app for it.
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        guard let deadline = SmartAlarmNotice.awakeDeadline(action: response.actionIdentifier,
-                                                            userInfo: response.notification.request.content.userInfo) else {
+        let request = response.notification.request, action = response.actionIdentifier
+        guard let deadline = SmartAlarmNotice.awakeDeadline(action: action, userInfo: request.content.userInfo) else {
+            if SmartAlarmPlaces.leadsToPage(request.identifier, action: action) {
+                Task { @MainActor in if SmartAlarmController.inUse != nil { SmartAlarmArrival.shared.noticeTapped() } }
+            }
             return completionHandler()
         }
         Task { @MainActor in
@@ -199,7 +202,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Closed in the app switcher while the smart wake alarm follows the night: say so, as far as iOS lets it.
     func applicationWillTerminate(_ application: UIApplication) {
-        MainActor.assumeIsolated { SmartAlarmController.inUse?.appWillTerminate() }
+        MainActor.assumeIsolated {
+            guard SmartAlarmController.inUse?.appWillTerminate() == true else { return }
+            // The strap is told to stop vibrating: give that a moment to leave.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
     }
 
     /// NOT delivered under the SwiftUI scene lifecycle — kept only as belt-and-braces against a

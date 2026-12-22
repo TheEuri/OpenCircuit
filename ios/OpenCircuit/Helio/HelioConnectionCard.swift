@@ -24,7 +24,7 @@ struct HelioConnectionCard: View {
                          hasKey: hasKey, keyRejected: keyRejected,
                          hasSavedStrap: HelioConnection.hasSavedStrap,
                          endedBusy: connection.endedBusy,
-                         keyKeepsBeingRefused: session?.keyKeepsBeingRefused == true)
+                         loginTrouble: session?.loginTrouble)
     }
 
     var body: some View {

@@ -37,7 +37,7 @@ struct DeviceChoiceView: View {
         var note = String(localized: "The \(choice.current.inlineName) disconnects. Its history stays on this phone.")
         // Fork: the smart wake alarm lives on the strap.
         if SmartAlarmController.inUse?.settings.isOn == true {
-            note += " " + String(localized: "The smart wake alarm belongs to the strap, so it turns off.")
+            note += " " + String(localized: "The smart wake alarm turns off on the iPhone, but the strap keeps vibrating at the set time. To stop that too, turn the alarm off first.")
         }
         return note
     }
@@ -87,7 +87,7 @@ struct HelioSetupView: View {
         HelioStatus.from(connection: connection.state, phase: connection.session?.phase, hasKey: hasKey,
                          keyRejected: keyRejected, hasSavedStrap: HelioConnection.hasSavedStrap,
                          endedBusy: connection.endedBusy,
-                         keyKeepsBeingRefused: connection.session?.keyKeepsBeingRefused == true)
+                         loginTrouble: connection.session?.loginTrouble)
     }
 
     var body: some View {
@@ -104,7 +104,8 @@ struct HelioSetupView: View {
 
             Section {
                 if hasKey && !editingKey {
-                    LabeledContent("Key", value: keyRejected ? String(localized: "Saved, rejected by the strap") : String(localized: "Saved"))
+                    LabeledContent("Key", value: keyRejected || (choice.isHelio && status.kind == .keyRejected)
+                        ? String(localized: "Saved, rejected by the strap") : String(localized: "Saved"))
                     // Coming back from the ring: the saved key is used as is, never shown or re-pasted.
                     if !choice.isHelio && !keyRejected {
                         Button("Use the Helio Strap") {

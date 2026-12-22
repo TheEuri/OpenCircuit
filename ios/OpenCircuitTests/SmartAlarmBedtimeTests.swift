@@ -43,6 +43,15 @@ final class SmartAlarmBedtimeTests: XCTestCase {
         XCTAssertEqual(try wake(off, at: at(21, 21)), at(22, 6, 30))
     }
 
+    func testAnAlarmThatEndsANapSaysNothingAboutTheNight() throws {
+        func once(madeAt made: Date, for time: Date) -> SmartWakeSettings {
+            let at = calendar.dateComponents([.hour, .minute], from: time)
+            return SmartWakeSettings(isOn: true, minuteOfDay: at.hour! * 60 + at.minute!, onceDeadline: time, armedAt: made)
+        }
+        XCTAssertEqual(try wake(once(madeAt: at(21, 14), for: at(21, 14, 20)), at: at(21, 14, 1)), at(22, 6, 30))
+        XCTAssertEqual(try wake(once(madeAt: at(21, 22), for: at(22, 5)), at: at(21, 22, 1)), at(22, 5), "one early morning")
+    }
+
     func testWithTheRingInUseTheStrapsAlarmDoesNotCount() throws {
         XCTAssertEqual(try wake(weekdays, at: at(21, 21), device: .ringConn), at(22, 6, 30))
     }
