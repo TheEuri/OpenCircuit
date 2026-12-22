@@ -80,9 +80,9 @@ final class TodayVitalsLoaderTests: XCTestCase {
     /// verdict is an anomaly; without it (HRV and skin temperature in range), it is normal.
     private var raisedRestingHR: HealthKitVitalsBaselineReader.Report {
         let today = Calendar.current.startOfDay(for: wake)
-        let days = (0..<20).map { k in
-            HealthKitVitalsBaselineReader.DailyValue(day: today.addingTimeInterval(-Double(19 - k) * 86_400),
-                                                     value: k == 19 ? 78 : [54, 55, 56][k % 3])
+        let days = (0..<20).map { (k: Int) -> HealthKitVitalsBaselineReader.DailyValue in
+            let value: Double = k == 19 ? 78 : [54, 55, 56][k % 3]
+            return HealthKitVitalsBaselineReader.DailyValue(day: today.addingTimeInterval(-Double(19 - k) * 86_400), value: value)
         }
         return .init(restingHR: days, overnightSpO2: [], overnightHRV: [], skinTempOffsetC: nil)
     }
