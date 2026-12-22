@@ -218,7 +218,9 @@ struct ContentView: View {
         if case .connected = scanner.state { return true } else { return false }
     }
 
-    var body: some View {
+    /// `body` in three parts, because the whole chain is more than the compiler can check on an Intel Mac.
+    /// First the tabs and what keeps their numbers fresh…
+    private var watchedTabs: some View {
         // Five-tab bottom navigation. Each tab wraps its own NavigationStack; the app-level lifecycle
         // (launch tasks, foreground refresh, Health flush, alerts, battery, onboarding) is attached to
         // the TabView below so it runs regardless of which tab is active — exactly once, not per tab.
@@ -340,6 +342,11 @@ struct ContentView: View {
                 DemoData.seedIfRequested(modelContext)
 #endif
             }
+    }
+
+    /// …then the launch, the return to the foreground and the syncs…
+    private var syncedTabs: some View {
+        watchedTabs
             // First-run onboarding (#103): full-screen on first launch only, until completed/skipped.
             .fullScreenCover(isPresented: Binding(
                 get: { !onboardingCompleted },
@@ -509,6 +516,11 @@ struct ContentView: View {
                     maybeAutoSyncOnReady()
                 }
             }
+    }
+
+    /// …and last the sheets, links and alerts.
+    var body: some View {
+        syncedTabs
             .sheet(isPresented: $showCalibration, onDismiss: {
                 Task { await calibration.refreshLatestEstimateIfNeeded(minInterval: 2) }
             }) {

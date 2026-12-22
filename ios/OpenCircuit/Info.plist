@@ -42,6 +42,8 @@
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>OpenCircuit sounds an alarm at the wake-up time you set, even in Silent mode.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>OpenCircuit connects to your RingConn ring or Amazfit Helio Strap over Bluetooth Low Energy.</string>
 	<key>NSHealthShareUsageDescription</key>
@@ -58,6 +60,7 @@
 	<string>$(OC_APP_GROUP_ID)</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>bluetooth-central</string>
 		<string>location</string>
 		<string>fetch</string>

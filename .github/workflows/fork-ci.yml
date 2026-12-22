@@ -16,6 +16,7 @@ concurrency:
 env:
   # The sleep tests assume a time zone where their nights are nights; the runner's is UTC.
   TZ: America/New_York
+  TEST_RUNNER_TZ: America/New_York   # the app's tests expect it too
 
 jobs:
   kit:
@@ -112,7 +113,7 @@ jobs:
           set -o pipefail
           xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
             -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" DEVELOPMENT_TEAM= \
-            test-without-building 2>&1 | tee "$RUNNER_TEMP/sim-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/sim-test.log" | grep -E "^/.*error:|' failed \(|^Testing failed|Restarting after|\*\* TEST" | tail -n 120
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: 'sim-logs-${{ matrix.os }}', path: '${{ runner.temp }}/sim-*.log', retention-days: 3 }

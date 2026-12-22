@@ -6,20 +6,22 @@ set -uo pipefail
 UDID="$1"; APP="$2"; OUT="$3"; HERE="$(cd "$(dirname "$0")" && pwd)"
 BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
 mkdir -p "$OUT"
-xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1
-xcrun simctl install "$UDID" "$APP" || exit 1
-xcrun simctl status_bar "$UDID" override --time "22:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1
+# simctl can hang on a tired simulator, and the job would wait with it: every call gets a limit in seconds.
+sim() { local limit="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$limit" xcrun simctl "$@"; }
+sim 240 bootstatus "$UDID" -b >/dev/null 2>&1
+sim 240 install "$UDID" "$APP" || exit 1
+sim 60 status_bar "$UDID" override --time "22:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1
 # The first launch after an install shows the splash for longer than the wait below.
-xcrun simctl launch "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES >/dev/null 2>&1; sleep "${FIRST_WAIT:-25}"
+sim 60 launch "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES >/dev/null 2>&1; sleep "${FIRST_WAIT:-25}"
 grep -vE '^\s*(#|$)' "$HERE/fork_screens.txt" | while IFS='|' read -r name look size lang args; do
   name=$(echo "$name" | xargs); look=$(echo "$look" | xargs); size=$(echo "$size" | xargs); lang=$(echo "$lang" | xargs)
-  xcrun simctl ui "$UDID" appearance "$look" >/dev/null 2>&1
-  xcrun simctl ui "$UDID" content_size "$size" >/dev/null 2>&1
+  sim 60 ui "$UDID" appearance "$look" >/dev/null 2>&1
+  sim 60 ui "$UDID" content_size "$size" >/dev/null 2>&1
   # shellcheck disable=SC2086
-  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES -device.activeChoice.v1 helioStrap $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
+  sim 60 launch --terminate-running-process "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES -device.activeChoice.v1 helioStrap $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
   sleep "${SHOT_WAIT:-5}"
-  if xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" </dev/null >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fi
+  if sim 60 io "$UDID" screenshot --type=png "$OUT/$name.png" </dev/null >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fi
   [ -s "$OUT/$name.err" ] || rm -f "$OUT/$name.err"
 done
-xcrun simctl ui "$UDID" appearance light >/dev/null 2>&1; xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1
+sim 60 ui "$UDID" appearance light >/dev/null 2>&1; sim 60 ui "$UDID" content_size large >/dev/null 2>&1
 ls -1 "$OUT" | wc -l

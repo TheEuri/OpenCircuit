@@ -76,9 +76,11 @@ struct OpenCircuitApp: App {
                     RingAlarmController.shared.evaluate(session: RingScanner.shared.session)
                 }
                 RingAlarmController.shared.refreshBackupNotification()
+                SmartAlarmController.inUse?.cameToFront()
                 return
             }
             guard phase == .background else { return }
+            SmartAlarmController.inUse?.leftFront()
             let scheduler = BackgroundRefreshScheduler()
             scheduler.schedule()
             scheduler.scheduleProcessing()

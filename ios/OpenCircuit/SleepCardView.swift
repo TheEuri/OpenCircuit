@@ -31,6 +31,8 @@ struct SleepCardView: View {
     @AppStorage("sleepSchedule.enabled") private var scheduleEnabled = false
     @AppStorage("sleepSchedule.bedMinutes") private var bedMinutes = 22 * 60 + 30
     @AppStorage("sleepSchedule.wakeMinutes") private var wakeMinutes = 6 * 60 + 30
+    /// Fork: only to work the bedtime out again when the smart wake alarm changes.
+    @AppStorage(SmartAlarmController.Key.settings) private var alarmSettings: Data?
     /// Trailing persisted nights (latest first) — the offline source of truth. The window is
     /// wider than 1 so the rolling skin-temp baseline + the offset mini-chart (#69) have history;
     /// `latest` (= `storedSleep.first`) still drives the headline night.
@@ -518,11 +520,14 @@ struct SleepCardView: View {
         }
         .task(id: SleepNeedKey(version: refresh.version, night: storedSleep.first?.night,
                                updatedAt: storedSleep.first?.updatedAt, rows: storedSleep.count,
-                               active: scenePhase == .active)) {
+                               alarm: alarmSettings, active: scenePhase == .active)) {
             await refreshSleepNeed()
         }
         .sheet(isPresented: $showSleepNeed) {
-            if let sleepNeed { SleepNeedView(result: sleepNeed.result, computedAt: sleepNeed.at) }
+            if let sleepNeed {
+                SleepNeedView(result: sleepNeed.result, computedAt: sleepNeed.at,
+                              wakeIsAlarm: SleepNeedAdapter.alarmWake(now: sleepNeed.at) == sleepNeed.result.nextWake)
+            }
         }
         .sheet(isPresented: $showScoreBreakdown) {
             if let breakdown = latest?.scoreBreakdown { SleepScoreBreakdownView(breakdown: breakdown) }
@@ -599,6 +604,7 @@ struct SleepCardView: View {
         let night: Date?
         let updatedAt: Date?
         let rows: Int
+        let alarm: Data?
         /// The app is in the foreground: the line is worked out again on becoming active, so a bedtime
         /// that has passed drops without waiting for a store change.
         let active: Bool

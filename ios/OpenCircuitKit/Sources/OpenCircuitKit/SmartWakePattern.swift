@@ -14,10 +14,9 @@ public struct SmartWakePulse: Equatable, Sendable {
 
 /// How the strap vibrates to wake someone.
 ///
-/// The strap has no strength setting, so a pattern is only when it vibrates. Both patterns start at full
-/// strength: a touch too weak to wake breaks sleep without waking (`docs/SMART_WAKE.md`). Both last just
-/// under a minute, because nearly everyone who wakes to an alarm has done so by then, and both keep starting
-/// again, because people wake to the start of a signal.
+/// The strap has no strength setting, so a pattern is only when it vibrates. Both keep starting again, because
+/// people mostly wake to the start of a signal, and both last just under a minute: most people who wake to an
+/// alarm do so within the first one, and the wake-up time is still there for the others (`docs/SMART_WAKE.md`).
 public enum SmartWakePattern: String, Codable, CaseIterable, Sendable {
     /// Six seconds on, one second off. While it is on, the strap repeats its own "find me" vibration.
     case steady

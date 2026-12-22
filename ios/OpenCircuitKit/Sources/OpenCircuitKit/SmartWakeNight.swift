@@ -40,6 +40,8 @@ public struct SmartWakeNight: Sendable {
     private var detector = WakeMomentDetector()
     private var lastReadingAt: Date?
     private var callAllowedFrom: Date
+    /// The minute that is being averaged for `morning.minutes`.
+    private var minute = (index: -1, sum: 0, count: 0)
 
     /// - Parameters:
     ///   - armedAt: when the person made this alarm (`SmartWakeSettings.armedAt`).
@@ -54,9 +56,12 @@ public struct SmartWakeNight: Sendable {
     }
 
     /// Readings from earlier tonight, oldest first, kept by an app that was ended: they rebuild what is usual
-    /// for this person. They call nobody and count for nothing else.
+    /// for this person, and the last hour's record. They call nobody.
     public mutating func recall(_ readings: [(bpm: Int, at: Date)]) {
-        for reading in readings { detector.add(bpm: reading.bpm, at: reading.at.timeIntervalSinceReferenceDate) }
+        for reading in readings {
+            detector.add(bpm: reading.bpm, at: reading.at.timeIntervalSinceReferenceDate)
+            noteMinute(reading.bpm, at: reading.at)
+        }
     }
 
     /// Enough heart rate has arrived to notice a jump.
@@ -70,6 +75,7 @@ public struct SmartWakeNight: Sendable {
         guard phase != .over else { return nil }
         let assessment = detector.add(bpm: bpm, at: now.timeIntervalSinceReferenceDate)
         noteReading(at: now)
+        noteMinute(bpm, at: now)
         guard assessment.isWakeMoment, canCall(at: now) else { return nil }
         morning.usualHeartRate = assessment.baseline.map { Int($0.rounded()) }
         morning.risenHeartRate = assessment.current.map { Int($0.rounded()) }
@@ -78,8 +84,9 @@ public struct SmartWakeNight: Sendable {
     }
 
     /// Something keeps the strap from being followed right now. Cleared by the next reading.
-    public mutating func lost(_ problem: SmartWakeProblem) {
+    public mutating func lost(_ problem: SmartWakeProblem, since: Date? = nil) {
         guard phase != .over else { return }
+        if morning.problem != problem { morning.problemSince = since }
         morning.problem = problem
     }
 
@@ -148,9 +155,19 @@ public struct SmartWakeNight: Sendable {
 
     private mutating func noteReading(at now: Date) {
         morning.problem = nil
+        morning.problemSince = nil
         defer { lastReadingAt = now }
         guard now > occurrence.windowStart, now <= occurrence.deadline else { return }
         let from = max(lastReadingAt ?? .distantPast, occurrence.windowStart)
         morning.heardSeconds += min(max(now.timeIntervalSince(from), 0), Self.readingCovers)
+    }
+
+    private mutating func noteMinute(_ bpm: Int, at time: Date) {
+        guard WakeMomentDetector.plausibleHeartRate.contains(bpm),
+              let index = SmartWakeMorning.minute(of: time, before: occurrence.deadline) else { return }
+        if minute.index != index { minute = (index, 0, 0) }
+        minute.sum += bpm
+        minute.count += 1
+        morning.note(bpm: Int((Double(minute.sum) / Double(minute.count)).rounded()), inMinute: index)
     }
 }

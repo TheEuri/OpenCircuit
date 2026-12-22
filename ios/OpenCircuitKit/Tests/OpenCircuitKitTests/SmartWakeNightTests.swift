@@ -203,6 +203,41 @@ final class SmartWakeNightTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SmartWakeMorning.self, from: JSONEncoder().encode(night.morning)), night.morning)
     }
 
+    // MARK: The last hour, minute by minute
+
+    func testEachMinuteOfTheLastHourKeepsItsMean() {
+        var night = SmartWakeNight(occurrence: occurrence())
+        // 50 in odd minutes before the deadline, 60 in even ones; nothing between 20 and 10 minutes before.
+        for left in stride(from: 4000, to: 0, by: -1) where !(600..<1200).contains(left) {
+            _ = night.heartRate((left / 60) % 2 == 0 ? 60 : 50, at: before(TimeInterval(left)))
+        }
+        let minutes = night.morning.minutes
+        XCTAssertEqual(minutes.count, 60)
+        XCTAssertEqual(minutes.last, 60, "the minute right before the deadline")
+        XCTAssertEqual(minutes[58], 50)
+        XCTAssertEqual(minutes[0], 50, "an hour before")
+        XCTAssertEqual(Array(minutes[41...48]), Array(repeating: 0, count: 8), "a silence stays a silence")
+    }
+
+    func testTheMinutesEndWithTheCall() {
+        var night = called(jumpAt: 700)
+        night.callAnswered(at: before(690))
+        _ = night.callEnded(at: before(640))
+        _ = listen(&night, from: 600, to: 0)
+        XCTAssertGreaterThan(night.morning.minutes[48], 0)
+        XCTAssertEqual(Array(night.morning.minutes[50...]), Array(repeating: 0, count: 10))
+    }
+
+    func testKeptReadingsRebuildTheMinutes() {
+        let kept = stride(from: 5400, to: 1800, by: -1).map { (bpm: 54, at: before(TimeInterval($0))) }
+        var night = SmartWakeNight(occurrence: occurrence())
+        night.recall(kept)
+        XCTAssertEqual(night.morning.minutes.filter { $0 == 54 }.count, 30)
+        var odd = SmartWakeNight(occurrence: occurrence())
+        _ = odd.heartRate(255, at: before(30))
+        XCTAssertTrue(odd.morning.minutes.isEmpty, "255 is no heart rate")
+    }
+
     // MARK: Real nights
 
     private struct Golden: Decodable {

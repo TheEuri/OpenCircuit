@@ -86,6 +86,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         if helioActive || HelioHealthWake.wasEverUsed() {
             MainActor.assumeIsolated { _ = HelioHealthWake.shared.configureAtLaunch() }
         }
+        // The smart wake alarm, before Bluetooth is touched: a night iOS interrupted goes on holding the link,
+        // so the reconnect below doesn't start a sync in the middle of it.
+        if helioActive { MainActor.assumeIsolated { SmartAlarmController.shared.appLaunched() } }
         if helioActive, HelioConnection.hasSavedStrap {
             MainActor.assumeIsolated {
                 // A fallback-built container is published as `sharedContainer`, so later sites reuse
@@ -144,10 +147,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         return true
     }
 
-    /// Register the app's `UNNotificationCategory` set. Currently exactly one: the #183 morning
-    /// overnight-signals verdict.
+    /// Register the app's `UNNotificationCategory` set: the #183 morning overnight-signals verdict, and
+    /// the smart wake alarm's "I'm up" (`SmartAlarmNotice.category`).
     ///
-    /// ══ THE CATEGORY HAS NO ACTIONS, AND THAT IS DELIBERATE. DO NOT ADD ANY. ══
+    /// ══ THE VERDICT'S CATEGORY HAS NO ACTIONS, AND THAT IS DELIBERATE. DO NOT ADD ANY. ══
     ///
     /// The obvious "improvement" here is a pair of quick-reply buttons — "I have a headache" /
     /// "No headache" — or a one-tap log action. It would be a serious, irreversible mistake.
@@ -175,7 +178,28 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                    actions: [],              // ← intentionally empty; see above.
                                    intentIdentifiers: [],
                                    options: []),
+            SmartAlarmNotice.category,
         ])
+    }
+
+    /// The smart wake alarm's "I'm up" button, the app's only notification action. A plain tap on any
+    /// notification opens the app, as always. Not the `async` form: that one may answer iOS off the main thread,
+    /// and UIKit ends the app for it.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        guard let deadline = SmartAlarmNotice.awakeDeadline(action: response.actionIdentifier,
+                                                            userInfo: response.notification.request.content.userInfo) else {
+            return completionHandler()
+        }
+        Task { @MainActor in
+            await SmartAlarmController.inUse?.iAmAwakeFromNotice(deadline: deadline)
+            completionHandler()
+        }
+    }
+
+    /// Closed in the app switcher while the smart wake alarm follows the night: say so, as far as iOS lets it.
+    func applicationWillTerminate(_ application: UIApplication) {
+        MainActor.assumeIsolated { SmartAlarmController.inUse?.appWillTerminate() }
     }
 
     /// NOT delivered under the SwiftUI scene lifecycle — kept only as belt-and-braces against a
@@ -325,6 +349,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         StrapNightRefresh.resubmit(scheduler, strapChosen: true)
 
         let operation = Task { @MainActor in
+            // Any wake in the evening is a chance to start the smart wake alarm's night.
+            SmartAlarmController.inUse?.refresh("background task")
             do {
                 // #131: never the destructive `makeContainer()`; the store keeps a fallback-built
                 // container alive, and the container is published for the next site.

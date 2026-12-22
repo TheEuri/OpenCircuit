@@ -17,6 +17,7 @@ concurrency:
 
 env:
   TZ: America/New_York
+  TEST_RUNNER_TZ: America/New_York   # the app's tests expect it too
   DD: /Users/runner/dd
   SEED: dd-x86_64-xcode26
 
@@ -69,17 +70,19 @@ jobs:
         working-directory: ios
         run: |
           set -o pipefail
-          ONLY=$(grep -rhoE 'final class (SmartAlarm|SmartWake|Helio|Strap|AllNotifications|Localization)[A-Za-z]*Tests' OpenCircuitTests | awk '{print "-only-testing:OpenCircuitTests/" $3}' | sort -u)
+          # Two suites about naps take twenty minutes here and "Fork CI" runs them: the alarm changes nothing they read.
+          ONLY=$(grep -rhoE 'final class (SmartAlarm|SmartWake|Helio|Strap|AllNotifications|Localization)[A-Za-z]*Tests' OpenCircuitTests | grep -vE 'StrapNightDemoteTests|StrapActivityNapTests' | awk '{print "-only-testing:OpenCircuitTests/" $3}' | sort -u)
           xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
             -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= $ONLY \
-            test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "^/.*error:|' failed \(|^Testing failed|Restarting after|\*\* TEST" | tail -n 120
       - name: Screenshots
         if: (success() || failure()) && steps.build.outcome == 'success'
+        timeout-minutes: 30
         env: { SHOT_WAIT: '9' }
         run: bash ios/scripts/fork_screens.sh "$UDID" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
       - if: (success() || failure()) && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with: { name: screens-quick, path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
-      - if: failure()
+      - if: success() || failure()
         uses: actions/upload-artifact@v4
         with: { name: quick-logs, path: '${{ runner.temp }}/quick-*.log', retention-days: 3 }

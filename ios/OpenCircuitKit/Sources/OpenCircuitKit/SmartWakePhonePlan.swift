@@ -28,6 +28,9 @@ public enum SmartWakePhonePlan {
     public static func wanted(for settings: SmartWakeSettings, strapHasAlarm: Bool, at now: Date,
                               calendar: Calendar) -> Set<SmartWakePhoneAlarm.When> {
         guard settings.isOn, settings.phoneRings else { return [] }
+        // For the iPhone, a morning on which the person is up already is one to skip.
+        var settings = settings
+        settings.skipping = settings.skipping ?? settings.phoneQuiet
         let delayMinutes = strapHasAlarm ? settings.phoneDelayMinutes : 0
         let delay = TimeInterval(delayMinutes * 60)
         guard !settings.weekdays.isEmpty else {
@@ -35,8 +38,9 @@ public enum SmartWakePhonePlan {
                   deadline.addingTimeInterval(delay) > now else { return [] }
             return [.once(deadline.addingTimeInterval(delay))]
         }
-        // The skip matters only until the moment it silences has passed.
-        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay), calendar: calendar)?
+        // The skip matters until the moment it silences is well past: a weekly alarm put back within its own
+        // minute might go off at once.
+        let skippedRing = settings.skippedDeadline(after: now.addingTimeInterval(-delay - backAfterRing), calendar: calendar)?
             .addingTimeInterval(delay)
         let ring = settings.minuteOfDay + delayMinutes
         return Set(settings.weekdays.map { weekday in
@@ -50,6 +54,19 @@ public enum SmartWakePhonePlan {
         })
     }
 
+    /// From just before a deadline until the iPhone has gone off for it. Whatever the strap says then, only the
+    /// person may change the iPhone's alarms: a plan made in those minutes could take away the one about to sound.
+    public static func isUnderWay(for settings: SmartWakeSettings, at now: Date, calendar: Calendar) -> Bool {
+        guard settings.phoneRings else { return false }
+        let rests = TimeInterval(settings.phoneDelayMinutes * 60) + quietAfterRing
+        return settings.nextOccurrence(after: now.addingTimeInterval(-rests), calendar: calendar)
+            .map { now >= $0.deadline.addingTimeInterval(-quietBefore) } ?? false
+    }
+
+    static let backAfterRing: TimeInterval = 90
+    static let quietBefore: TimeInterval = 60
+    static let quietAfterRing: TimeInterval = 120
+
     public struct Changes: Equatable, Sendable {
         /// Do these first: if the app is stopped half way, one alarm too many is the safe side.
         public var add: [SmartWakePhoneAlarm.When]
@@ -57,9 +74,13 @@ public enum SmartWakePhonePlan {
         public var isEmpty: Bool { add.isEmpty && remove.isEmpty }
     }
 
-    public static func changes(from existing: [SmartWakePhoneAlarm],
-                               to wanted: Set<SmartWakePhoneAlarm.When>) -> Changes {
-        var missing = wanted
+    public static func changes(from existing: [SmartWakePhoneAlarm], to wanted: Set<SmartWakePhoneAlarm.When>,
+                               at now: Date) -> Changes {
+        // A moment that has passed is never asked for again: it would go off at once.
+        var missing = wanted.filter { when in
+            if case .once(let date) = when { return date > now || existing.contains { $0.when == when } }
+            return true
+        }
         // Keep the first alarm found for each wanted moment; anything else, doubles included, goes.
         let remove = existing.filter { missing.remove($0.when) == nil }
         return Changes(add: missing.sorted(by: isEarlier), remove: remove)

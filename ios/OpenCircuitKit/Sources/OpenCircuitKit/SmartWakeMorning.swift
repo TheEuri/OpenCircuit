@@ -30,11 +30,16 @@ public struct SmartWakeMorning: Codable, Equatable, Identifiable, Sendable {
     public var unansweredCalls: Int
     /// What was wrong when it was last wrong inside the window; nil once readings are back.
     public var problem: SmartWakeProblem?
+    /// Since when, as far as that is known.
+    public var problemSince: Date?
     /// The person said they were up.
     public var confirmedAt: Date?
     /// The strap's battery when the night began and when it ended, in percent.
     public var batteryAtStart: Int?
     public var batteryAtEnd: Int?
+    /// The mean heart rate of each minute of the last hour before the deadline, oldest first; 0 where nothing
+    /// was heard. Empty when nobody listened. It ends with the call: nothing is followed after it.
+    public var minutes: [Int]
 
     public var id: Date { deadline }
 
@@ -44,6 +49,21 @@ public struct SmartWakeMorning: Codable, Equatable, Identifiable, Sendable {
         self.problem = problem
         heardSeconds = 0
         unansweredCalls = 0
+        minutes = []
+    }
+
+    public static let minutesKept = 60
+
+    /// Where a moment belongs in `minutes`; nil outside the last hour.
+    static func minute(of time: Date, before deadline: Date) -> Int? {
+        let left = deadline.timeIntervalSince(time)
+        guard left > 0, left < TimeInterval(minutesKept * 60) else { return nil }
+        return minutesKept - 1 - Int(left / 60)
+    }
+
+    mutating func note(bpm: Int, inMinute index: Int) {
+        if minutes.count != Self.minutesKept { minutes = Array(repeating: 0, count: Self.minutesKept) }
+        minutes[index] = bpm
     }
 
     public enum Outcome: Equatable, Sendable {
