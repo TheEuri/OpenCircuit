@@ -52,7 +52,7 @@ struct SmartAlarmMorningsView: View {
               tally.problems.map(SmartAlarmMornings.cause).joined(separator: " "))
         if let battery = tally.battery {
             SmartAlarmFact(title: String(localized: "Strap battery"), value: battery.formatted(.percent),
-                           note: String(localized: "Average use per night followed."), isIndented: true)
+                           note: String(localized: "Typical use per night followed."), isIndented: true)
         }
     }
 

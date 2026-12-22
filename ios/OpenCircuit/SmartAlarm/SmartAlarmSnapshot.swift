@@ -26,6 +26,8 @@ struct SmartAlarmSnapshot: Equatable {
     var phoneState: SmartAlarmPhone.State = .off
     /// False before iOS 26: Silent mode or a Focus can mute it.
     var phoneIsRealAlarm = true
+    /// iOS doesn't show the app's notifications.
+    var isMuted = false
 
     /// The early call, which needs the app.
     var tonight: SmartAlarmTonight = .off
@@ -91,7 +93,7 @@ extension SmartAlarmController {
             skipped: settings.skippedDeadline(after: now, calendar: calendar),
             strapStillGoesOff: slot.held.flatMap { SmartWakeStrapPlan.unwanted(from: $0, for: settings, at: now, calendar: calendar) },
             strapState: slot.state, strapHolds: slot.held, strapCovers: strapCovers, strapClockIsOff: strapClockIsOff,
-            phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm,
+            phoneState: phone.state(of: .alarm), phoneIsRealAlarm: phone.isRealAlarm, isMuted: isMuted,
             tonight: tonight, night: record, battery: strapBattery, isCharging: isStrapCharging,
             isConnected: isStrapConnected, link: link, phoneBattery: phoneBattery, mornings: mornings,
             rehearsal: rehearsal.phase, lastRehearsal: rehearsal.lastAnswer, isTrying: isTrying)
@@ -111,7 +113,7 @@ extension SmartAlarmController {
             cancelRehearsal: { self.cancelRehearsal() },
             answerRehearsal: { self.rehearsal.answer(feltStrap: $0, heardPhone: $1) },
             askForAlarms: { await self.phone.askPermission() },
-            askForNotices: { await self.notices.askPermission() },
+            askForNotices: { await self.askForNotices() },
             nightFiles: { self.env.nights.files })
     }
 }

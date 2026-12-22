@@ -671,6 +671,9 @@ private struct Teller {
         if next.windowMinutes > 0 {
             parts.append(String(localized: "Keep the iPhone nearby and don't swipe OpenCircuit closed. Zepp can stay open."))
         }
+        if s.isMuted {
+            parts.append(String(localized: "Notifications are off, so there's no reminder in the evening and no “I'm up” button on the Lock Screen."))
+        }
         return parts.joined(separator: " ")
     }
 

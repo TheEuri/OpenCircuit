@@ -209,12 +209,19 @@ final class FakeNoticeCenter: SmartAlarmNoticeCenter {
     private(set) var dated: [String: (notice: SmartAlarmNotice, at: Date)] = [:]
     private(set) var posted: [SmartAlarmNotice] = []
     private(set) var onLockScreen: Set<String> = []
-    func permission() async -> SmartAlarmPhonePermission { .allowed }
-    func askPermission() async -> SmartAlarmPhonePermission { .allowed }
+    var answer: SmartAlarmPhonePermission = .allowed
+    func permission() async -> SmartAlarmPhonePermission { answer }
+    func askPermission() async -> SmartAlarmPhonePermission {
+        if answer == .notAsked { answer = .allowed }
+        return answer
+    }
     func add(_ notice: SmartAlarmNotice, at date: Date?) async {
+        // iOS throws away what it gets from an app that may not notify.
+        guard answer == .allowed else { return }
         if let date { dated[notice.identifier] = (notice, date) } else { addBeforeExit(notice) }
     }
     func addBeforeExit(_ notice: SmartAlarmNotice) {
+        guard answer == .allowed else { return }
         posted.append(notice)
         onLockScreen.insert(notice.identifier)
     }

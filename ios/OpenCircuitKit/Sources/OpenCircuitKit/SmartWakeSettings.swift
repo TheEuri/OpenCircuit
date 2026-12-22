@@ -73,12 +73,13 @@ public struct SmartWakeSettings: Codable, Equatable, Sendable {
 
     /// What to keep after the person changed `old` into this. Turning it on, another time or other days make a
     /// new alarm: its one deadline is fixed now, and nothing is skipped any more. Any other change, such as the
-    /// vibration, leaves today as it was: someone who said "I'm up" doesn't hear the iPhone again for it.
+    /// vibration, leaves today as it was: someone who said "I'm up" doesn't hear the iPhone again for it. Only a longer
+    /// window counts as armed anew: it may have begun already, and whoever chose it is awake.
     public func saved(over old: SmartWakeSettings, at now: Date, calendar: Calendar) -> SmartWakeSettings {
         guard isOn != old.isOn || minuteOfDay != old.minuteOfDay || weekdays != old.weekdays else {
             var copy = self
             copy.onceDeadline = old.onceDeadline
-            copy.armedAt = old.armedAt
+            copy.armedAt = isOn && windowMinutes > old.windowMinutes ? now : old.armedAt
             copy.skipping = old.skipping
             copy.phoneQuiet = old.phoneQuiet
             return copy

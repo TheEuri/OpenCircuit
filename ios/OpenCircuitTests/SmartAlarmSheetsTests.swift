@@ -409,7 +409,7 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
             Page(id: "smart-alarm-test-no-strap", says: ["Make the strap snug", "Test again"]),
             Page(id: "smart-alarm-test-no-phone", says: ["Turn the iPhone up", "Play it in 10 seconds", "Open Settings", "Test again"]),
             Page(id: "smart-alarm-how", says: ["Heart rate", "8 to 12 bpm", "Half of those times", "In AltStore", "It doesn't know your sleep stage", "Walch O"]),
-            Page(id: "smart-alarm-mornings", says: ["Vibrated early", "Waited for the set time", "Not followed", "Average use per night followed.", "Only you can tell", "Today"]),
+            Page(id: "smart-alarm-mornings", says: ["Vibrated early", "Waited for the set time", "Not followed", "Typical use per night followed.", "Only you can tell", "Today"]),
             Page(id: "smart-alarm-morning", state: .morning, says: ["Vibrated at", "13 min early", "Your heart rate rose from 52 to 66 bpm.", "Minutes followed", "Share this night's record"]),
             Page(id: "smart-alarm-morning", state: .lost, says: ["The night wasn't followed", "The strap went out of reach"]),
         ]
