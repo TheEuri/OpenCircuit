@@ -4,3 +4,25 @@ base-sono       | light | large | pt-BR | -OCDemoTab sleep
 base-sono-dark  | dark  | large | pt-BR | -OCDemoTab sleep
 base-perfil     | light | large | pt-BR | -OCDemoTab profile
 base-esforco    | light | large | pt-BR | -OCDemoScreen strain
+alarme-primeira       | light | large                | pt-BR | -OCDemoScreen smart-alarm-first-time
+alarme-primeira-dark  | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-first-time
+alarme-editar         | light | large                | pt-BR | -OCDemoScreen smart-alarm-edit
+alarme-editar-dark    | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-edit -OCDemoSmartAlarmState first
+alarme-testar         | light | large                | pt-BR | -OCDemoScreen smart-alarm-test
+alarme-testar-dark    | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-test
+alarme-teste-salvando | light | large                | pt-BR | -OCDemoScreen smart-alarm-test-preparing
+alarme-teste-espera   | light | large                | pt-BR | -OCDemoScreen smart-alarm-test-waiting
+alarme-teste-falhou   | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-test-failed
+alarme-teste-pergunta | light | large                | pt-BR | -OCDemoScreen smart-alarm-test-asking
+alarme-teste-certo    | light | large                | pt-BR | -OCDemoScreen smart-alarm-test-result
+alarme-teste-iphone   | light | large                | pt-BR | -OCDemoScreen smart-alarm-test-no-phone
+alarme-como           | light | large                | pt-BR | -OCDemoScreen smart-alarm-how
+alarme-como-fim       | light | large                | pt-BR | -OCDemoScreen smart-alarm-how -OCDemoScrollY 900
+alarme-manhas         | light | large                | pt-BR | -OCDemoScreen smart-alarm-mornings
+alarme-manhas-dark    | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-mornings
+alarme-manha          | light | large                | pt-BR | -OCDemoScreen smart-alarm-morning -OCDemoSmartAlarmState morning
+alarme-manha-perdida  | dark  | large                | pt-BR | -OCDemoScreen smart-alarm-morning -OCDemoSmartAlarmState lost
+alarme-primeira-ax    | light | accessibility-large  | pt-BR | -OCDemoScreen smart-alarm-first-time
+alarme-editar-ax      | light | accessibility-large  | pt-BR | -OCDemoScreen smart-alarm-edit
+alarme-testar-ax      | light | accessibility-large  | pt-BR | -OCDemoScreen smart-alarm-test
+alarme-editar-en      | light | large                | en-US | -OCDemoScreen smart-alarm-edit
