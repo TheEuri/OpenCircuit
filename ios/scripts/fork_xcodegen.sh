@@ -9,4 +9,4 @@ curl -fsSL --retry 3 -o "$T/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen
 echo "$SHA  $T/xcodegen.zip" | shasum -a 256 -c -
 unzip -q "$T/xcodegen.zip" -d "$T"
 cd "$(dirname "$0")/.."
-"$T/xcodegen/bin/xcodegen" generate
+"$T/xcodegen/bin/xcodegen" generate "$@"

@@ -1,0 +1,69 @@
+# Fork-only. Lets the iPhone's part of the smart wake alarm go off for real on a simulator with iOS 26 or later, with the
+# app closed: about ten minutes when the last quick build left its build folder.
+name: Fork alarm
+
+on:
+  push:
+    branches: ['alarm/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fork-alarm-${{ github.ref }}
+  cancel-in-progress: true
+
+# No TZ here: the app takes the simulator's time zone, and the test has to count in the same one.
+env:
+  DD: /Users/runner/dd
+  SEED: dd-x86_64-xcode26
+
+jobs:
+  phone:
+    name: The iPhone's alarm goes off
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the Xcode project
+        run: bash ios/scripts/fork_xcodegen.sh --spec fork-alarm.yml
+      - name: Bring back the last build folder
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p "$DD"
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$SEED&per_page=20" --jq '[.artifacts[] | select(.expired|not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty')
+          if [ -n "$RUN" ] && gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "$SEED" --dir /tmp/seed; then
+            tar -xf /tmp/seed/dd.tar.zst -C "$DD" && rm -rf /tmp/seed && echo "from run $RUN"; du -sh "$DD"
+          fi
+          python3 ios/scripts/fork_mtimes.py restore "$DD/mtimes.json" ios
+      - name: Build
+        working-directory: ios
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          best=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'] in ('iPhone 17','iPhone 17 Pro')]
+          best.sort(key=lambda t:([int(n) for n in t[0].split('iOS-')[1].split('-')], t[1]=='iPhone 17'))
+          print(best[-1][2]); print(best[-1], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; (xcrun simctl boot "$UDID" || true) &
+          xcodebuild -project OpenCircuit.xcodeproj -scheme SmartAlarmUITests -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO \
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/alarm-build.log" | grep -E 'error:|\*\* (BUILD|TEST)|^ld|^Undefined|^  "' | tail -n 60
+          grep -cE '^SwiftCompile|^CompileSwift ' "$RUNNER_TEMP/alarm-build.log" || true
+      - name: The alarm goes off
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project OpenCircuit.xcodeproj -scheme SmartAlarmUITests -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= -resultBundlePath "$RUNNER_TEMP/alarm.xcresult" \
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/alarm-test.log" | grep -E "error:|SMARTALARM late|Test Case|\*\* TEST" | cut -c1-600 | tail -n 60
+      - name: Its pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/alarm.xcresult" --output-path "$RUNNER_TEMP/pictures" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: alarm, path: "${{ runner.temp }}/pictures\n${{ runner.temp }}/alarm-*.log", retention-days: 3, if-no-files-found: ignore }

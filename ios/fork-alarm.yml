@@ -1,0 +1,27 @@
+# Fork-only: the project plus one UI test target, for ".github/workflows/fork-alarm.yml". Kept apart so that
+# project.yml stays close to the original's.
+include:
+  - path: project.yml
+targets:
+  SmartAlarmUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SmartAlarmUITests
+    dependencies:
+      - target: OpenCircuit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.standardsoftwaresolutions.opencircuit.uitests
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  SmartAlarmUITests:
+    build:
+      targets:
+        OpenCircuit: all
+        SmartAlarmUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - SmartAlarmUITests
