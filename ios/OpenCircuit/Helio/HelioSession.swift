@@ -139,6 +139,9 @@ enum HelioSessionEvent: Equatable {
     /// The strap answered `10 05 25` on a session that passes a wrong key on (`passesWrongKeyOn`,
     /// #372): this strap isn't the key's strap, and the key was NOT marked rejected.
     case keyRefusedByStrap
+    /// Another app on this phone logged in over the shared link (smart wake alarm): the strap's reply to it
+    /// reached this app too.
+    case otherAppLoggedIn
 }
 
 /// What a Measure stream that ended with no valid reading saw (triage 2026-12-18): counts and
@@ -326,10 +329,23 @@ final class HelioFindState {
                                  stopOwed: defaults?.bool(forKey: Self.stopOwedKey) ?? false)
     }
 
+    /// The smart wake alarm vibrated and couldn't prove yet that the strap understood the stop.
+    var callOwesStop = false
+
+    /// The link dropped: a call's unproved stop is owed to the next connection, like a find's.
+    func carryCallStop() {
+        guard callOwesStop else { return }
+        callOwesStop = false
+        if !machine.isBuzzing, !machine.isStopOwed {
+            machine = ZeppFindDevice(configuration: machine.configuration, stopOwed: true)
+        }
+        persist()
+    }
+
     /// Record whether a stop may be owed: set while a find runs or after a link loss mid-find,
     /// cleared once the `06` went out.
     func persist() {
-        defaults?.set(machine.isBuzzing || machine.isStopOwed, forKey: Self.stopOwedKey)
+        defaults?.set(machine.isBuzzing || machine.isStopOwed || callOwesStop, forKey: Self.stopOwedKey)
     }
 }
 
@@ -417,24 +433,25 @@ final class HelioSession: WearableSession {
     /// its reading time on it (#465, decision 117g), as it does on the ring's `batteryFetchedAt`.
     private(set) var batteryReadAt: Date?
     private(set) var charging = false
-    private(set) var liveHR: Int?
-    private(set) var liveHRAt: Date?
+    var liveHR: Int?      // set by HelioSession+SmartAlarm.swift too, like every live heart-rate state below
+    var liveHRAt: Date?
     /// Beat-to-beat (RR) intervals received in `0x2A37` frames on this connection (§7.1 flag bit 4).
     /// Whether the Helio sends them at all is 🔴 (ZEPP_PROTOCOL.md §7.1, §10 item 11); the strap's
     /// workout summary reports this count so a phone can answer it. Not observed: it changes every
     /// second during a stream and nothing renders it live.
-    @ObservationIgnored private(set) var rrIntervalsReceived = 0
+    @ObservationIgnored var rrIntervalsReceived = 0
     /// The authenticated heart-rate stream (§7.1) is running.
-    private(set) var liveHeartRateRunning = false
-    /// Who started the running stream: the Measure control (90 s), or a workout (until it ends, #227).
-    private(set) var liveHeartRateOwner: LiveHeartRateOwner?
+    var liveHeartRateRunning = false
+    /// Who started the running stream: the Measure control (90 s), a workout (until it ends, #227), or the
+    /// night of the smart wake alarm.
+    var liveHeartRateOwner: LiveHeartRateOwner?
     /// The last Measure stream ended with no valid reading (triage 2026-12-18): the UI shows an
     /// actionable notice instead of the card silently reverting. Cleared by the next stream and by
     /// leaving the foreground; never set by a manual stop or a workout's stream.
-    private(set) var measureEndedWithoutReading = false
+    var measureEndedWithoutReading = false
     /// Why (`measureEndedWithoutReading`'s companion): silence, a failed notify enable, or a stream
     /// this connection can't run at all. Set and cleared with it.
-    private(set) var measureNoReadingCause: StrapMeasureNoReadingCause?
+    var measureNoReadingCause: StrapMeasureNoReadingCause?
     /// The running (or last) workout stream has produced no valid reading (triage 2026-12-18): set
     /// when the workout's counts-only report is emitted, cleared by the first valid frame and by the
     /// next workout stream, so the workout screen can say the strap's heart rate isn't arriving.
@@ -448,7 +465,7 @@ final class HelioSession: WearableSession {
     /// Standard heart-rate notifications arrived without auth (Tier 0) on this connection.
     private(set) var tierZeroHeartRateSeen = false
     private(set) var steps: Int?
-    private(set) var syncStatus: String? { didSet { syncStatusIsRoutine = false } }
+    var syncStatus: String? { didSet { syncStatusIsRoutine = false } }
     /// The status is a plain "Synced"/"Up to date" (#397: the card decides on this, not on the words,
     /// which a translation changes). Any other status assignment clears it.
     private(set) var syncStatusIsRoutine = false
@@ -500,16 +517,17 @@ final class HelioSession: WearableSession {
 
     // MARK: Collaborators
 
-    @ObservationIgnored private weak var transport: (any HelioTransport)?
+    // Not private where HelioSession+SmartAlarm.swift needs them, here and below.
+    @ObservationIgnored weak var transport: (any HelioTransport)?
     @ObservationIgnored private let key: ZeppAuthKey?
-    @ObservationIgnored private let keyStore: (any HelioKeyStoring)?
+    @ObservationIgnored let keyStore: (any HelioKeyStoring)?
     @ObservationIgnored private let sink: (any HelioHistorySink)?
-    @ObservationIgnored private let findState: HelioFindState
+    @ObservationIgnored let findState: HelioFindState
     @ObservationIgnored private let onSyncFinished: @MainActor (HelioSyncResult, SyncDeviceID) async -> Void
-    @ObservationIgnored private let onEvent: @MainActor (HelioSessionEvent) -> Void
-    @ObservationIgnored private let clock: () -> Date
+    @ObservationIgnored let onEvent: @MainActor (HelioSessionEvent) -> Void
+    @ObservationIgnored let clock: () -> Date
     @ObservationIgnored private let random: ZeppRandom
-    @ObservationIgnored private let autoTick: Bool
+    @ObservationIgnored let autoTick: Bool
     @ObservationIgnored private let autoSyncOnConnect: Bool
     /// True while the app records a workout on this strap (#227): history syncs wait until it ends.
     @ObservationIgnored private let workoutHoldsLink: @MainActor () -> Bool
@@ -536,18 +554,37 @@ final class HelioSession: WearableSession {
     /// where a Shortcuts wake alarm saved while the strap was away is applied (decision 52b).
     @ObservationIgnored var onSetupAlarmsRead: (@MainActor () -> Void)?
 
+    // MARK: Smart wake alarm (HelioSession+SmartAlarm.swift)
+
+    /// What the night's heart-rate stream is doing.
+    var nightStream: StrapNightStream = .off
+    /// A Measure is showing the night's stream. Its end takes that off the screen and leaves the stream alone.
+    var measureShowsNight = false
+    /// A find or a buzz waits for a new login: the strap understands another app's right now.
+    var motorWaitsForLogin = false
+    /// The strap goes on refusing a key it accepted before.
+    var keyKeepsBeingRefused = false
+    @ObservationIgnored var nightHeartRateObserver: (@MainActor (Int, Date) -> Void)?
+    @ObservationIgnored var smartAlarmEditorObserver: (@MainActor (ZeppAlarmEditor.Event) -> Void)?
+    @ObservationIgnored var onSmartAlarmSetupRead: (@MainActor () -> Void)? { didSet { tellLateSetupRead() } }
+    /// Setup has finished, once per connection.
+    @ObservationIgnored var onReady: (@MainActor () -> Void)?
+    @ObservationIgnored var extraTime = StrapExtraTime(.none)
+    @ObservationIgnored var smartWakeEnvironment = StrapSmartWakeEnvironment()
+    @ObservationIgnored var smartWake = StrapSmartWakeState()
+
     // MARK: Protocol state
 
-    @ObservationIgnored private var link: ZeppLink?
+    @ObservationIgnored var link: ZeppLink?
     @ObservationIgnored private var fetch: ZeppHistoryFetch?
     /// The walk over the strap's workout records (decision 91a), once `fetch` has finished every type.
     @ObservationIgnored private var workoutWalk: ZeppWorkoutWalk?
     /// Every type of this sync's history fetch finished: an interrupted walk after it doesn't make the
     /// sync an interrupted one (the walk can never cost a night or the day's samples, 91a).
     @ObservationIgnored private var historyFetchFinished = false
-    @ObservationIgnored private var pendingNotify = Set<ZeppCharacteristic>()
-    @ObservationIgnored private var notifyPurpose: NotifyPurpose?
-    @ObservationIgnored private var authDeadline: Date?
+    @ObservationIgnored var pendingNotify = Set<ZeppCharacteristic>()
+    @ObservationIgnored var notifyPurpose: NotifyPurpose?
+    @ObservationIgnored var authDeadline: Date?
     @ObservationIgnored private var setupQueue: [SetupStep] = []
     @ObservationIgnored private var currentStep: SetupStep?
     @ObservationIgnored private var stepDeadline: Date?
@@ -557,16 +594,16 @@ final class HelioSession: WearableSession {
     @ObservationIgnored private var syncFailedDetails: [String] = []
     /// Endpoint-`0x004B` messages that arrived while this sync's fetch or walk ran (`HelioSyncResult`).
     @ObservationIgnored private var syncForeignFetchMessages = 0
-    @ObservationIgnored private var liveHRKeepAliveAt: Date?
-    @ObservationIgnored private var liveHREndsAt: Date?
+    @ObservationIgnored var liveHRKeepAliveAt: Date?
+    @ObservationIgnored var liveHREndsAt: Date?
     /// When the workout stream was last (re)started, for its restart watchdog.
-    @ObservationIgnored private var liveHRStartedAt: Date?
+    @ObservationIgnored var liveHRStartedAt: Date?
     @ObservationIgnored private var disHardwareRevision: String?
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     /// When this session last sent to each endpoint, to tell a reply from a message the strap sent on
     /// its own (#233).
     @ObservationIgnored private var lastSentAt: [UInt16: Date] = [:]
-    @ObservationIgnored private var liveHRStoppedAt: Date?
+    @ObservationIgnored var liveHRStoppedAt: Date?
     /// Keyless standard heart rate is subscribed (Tier 0, decision 7): only with the app in front.
     @ObservationIgnored private var tierZeroSubscribed = false
     /// The app is in the background: nothing is subscribed for display (§16.5), so Tier 0 waits.
@@ -578,13 +615,13 @@ final class HelioSession: WearableSession {
     private(set) var activationSyncSettled = false
     /// How many Measure streams this session has started: lets "live heart rate on open" tell its own stream
     /// from one the person started right after stopping it (decision 81g, N2).
-    @ObservationIgnored private(set) var liveMeasureStarts = 0
+    @ObservationIgnored var liveMeasureStarts = 0
     /// When the running Measure stream started, for the no-reading cutoff (nil for a workout's).
-    @ObservationIgnored private var liveMeasureStartedAt: Date?
+    @ObservationIgnored var liveMeasureStartedAt: Date?
     /// What the running stream has seen so far: frame counts and the `05` status, for the
     /// no-reading breadcrumbs (counts and control bytes only). Reset at each stream start; counted
     /// for a Measure's owner AND a workout's (triage 2026-12-18), never for Tier 0.
-    @ObservationIgnored private var liveMeasureReport = StrapLiveMeasureReport()
+    @ObservationIgnored var liveMeasureReport = StrapLiveMeasureReport()
     /// The `0x2A37` notify enable's fate on this connection, recorded from CoreBluetooth's
     /// `didUpdateNotificationState` (triage 2026-12-18). Before this, an enable that failed — iOS
     /// "Encryption is insufficient", a declined pairing prompt — was silently dropped, because only
@@ -592,7 +629,7 @@ final class HelioSession: WearableSession {
     @ObservationIgnored private var hrNotify: HRNotifyState = .idle
     /// When the current workout stream was FIRST started (`liveHRStartedAt` moves on every restart
     /// watchdog resend, so it can't time the 30 s no-reading check).
-    @ObservationIgnored private var workoutStreamBeganAt: Date?
+    @ObservationIgnored var workoutStreamBeganAt: Date?
     /// The workout stream's no-reading report was emitted (at most one per workout stream).
     @ObservationIgnored private var workoutHRReportSent = false
     /// The per-connection "stream can't run" line was emitted (once per connection).
@@ -610,9 +647,10 @@ final class HelioSession: WearableSession {
     /// The strap's workout mode on this connection (decision 89, §18.9).
     @ObservationIgnored private(set) var workoutMode = ZeppWorkoutModeMachine()
 
-    private enum NotifyPurpose { case auth, fetch }
+    enum NotifyPurpose { case auth, fetch }
 
-    enum LiveHeartRateOwner: Equatable { case measure, workout }
+    /// `smartWake`: the night of the smart wake alarm. No time limit, and it survives leaving the app.
+    enum LiveHeartRateOwner: Equatable { case measure, workout, smartWake }
 
     /// A workout started the heart-rate stream and no reading has arrived for this long: send the
     /// start again (#227).
@@ -684,6 +722,7 @@ final class HelioSession: WearableSession {
     var isAuthenticated: Bool { link?.isAuthenticated == true }
     /// A find or buzz is running (from the observable mirror, so views re-render).
     var isFinding: Bool {
+        if motorWaitsForLogin { return true }   // smart wake alarm: it starts as soon as the strap understands
         if case .buzzing = findPhase { return true }
         return false
     }
@@ -703,6 +742,7 @@ final class HelioSession: WearableSession {
             helioLog.notice("helio: sync deferred, a workout holds the link")
             return
         }
+        guard smartAlarmAllowsSync(manual: manual) else { return }   // smart wake alarm
         guard phase == .ready, isAuthenticated else {
             if manual { syncStatus = phase == .syncing ? String(localized: "Already syncing") : String(localized: "Not ready to sync") }
             return
@@ -711,6 +751,7 @@ final class HelioSession: WearableSession {
             syncStatus = String(localized: "This strap doesn't offer history over Bluetooth")
             return
         }
+        nightMakesRoomForSync()   // smart wake alarm
         phase = .syncing
         syncStatus = String(localized: "Syncing…")
         lastFetchProgressAt = clock()
@@ -731,7 +772,8 @@ final class HelioSession: WearableSession {
             transport.read(characteristic)
         }
         if autoTick { startTicking() }
-        guard let key, keyStore?.isRejected != true else {
+        // Smart wake alarm: a rejection stored for another strap says nothing about one that took the key.
+        guard let key, keyStore?.isRejected != true || keyStore?.wasAccepted(by: identityID) == true else {
             phase = keyStore?.isRejected == true ? .keyRejected : .keyless
             helioLog.notice("helio: \(self.phase == .keyRejected ? "key rejected earlier" : "no key", privacy: .public); standard heart rate only")
             startTierZero()
@@ -815,6 +857,7 @@ final class HelioSession: WearableSession {
                 return
             }
             guard let measurement = ZeppHeartRateMeasurement.parse(bytes) else { return }
+            if liveHeartRateOwner == .smartWake { return receivedNightFrame(measurement, now: now) }   // smart wake alarm
             guard LiveHR.validBPM.contains(measurement.beatsPerMinute) else {
                 // §9 row 5: `00`/`ff` are "no reading", never shown. Counted for the no-reading lines
                 // (a Measure's AND a workout's since triage 2026-12-18; never Tier 0's).
@@ -834,8 +877,10 @@ final class HelioSession: WearableSession {
             // Mutated in place, not through a `guard var` copy: a copy shares the reassembly buffer's
             // storage with `self.link`, so every append would copy the whole message so far (CoW).
             guard link != nil else { return }
+            watchLogins(bytes)     // smart wake alarm: another app's login on the shared link
             let out = link!.receive(bytes)
             handle(out)
+            continueLogin(bytes)   // smart wake alarm: ours, on the live link
         case .activityControl:
             if workoutWalk != nil {
                 lastFetchProgressAt = now
@@ -874,6 +919,7 @@ final class HelioSession: WearableSession {
     /// progress can't be acked (the strap keeps unacked data, §6.3); what was stored stays stored.
     func linkLost() {
         isLinkConnected = false
+        smartWakeLostLink()   // smart wake alarm: before the find's owed stop is settled below
         // Decision 84b: the stream can't be turned off on a dead link; the flag stays set, so the next
         // connection's setup sends the `05 00` (`sendOwedStepsOff`).
         if workoutStepsOn {
@@ -940,6 +986,7 @@ final class HelioSession: WearableSession {
         measureEndedWithoutReading = false
         measureNoReadingCause = nil
         stopTierZero()
+        endSyncInTheWay()   // smart wake alarm: its stream stays (`stopLiveHeartRate`), a sync gives way
     }
 
     /// The activation sync has been decided for this foreground (decision 81b).
@@ -962,7 +1009,7 @@ final class HelioSession: WearableSession {
         tickTask?.cancel()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.sleep(for: self?.tickPause ?? .milliseconds(250))   // smart wake alarm: slower at night
                 guard let self else { return }
                 self.tick(now: self.clock())
             }
@@ -972,6 +1019,7 @@ final class HelioSession: WearableSession {
     /// Timeouts, the find machine's stops, the alarm editor's reply timeouts, the live-HR
     /// keep-alive and the sync watchdog. Production calls it every 250 ms; tests call it directly.
     func tick(now: Date) {
+        tickSmartWake(now: now)   // smart wake alarm
         if let authDeadline, now >= authDeadline, phase == .authenticating {
             failAuthentication(busy: .authTimeout, reason: "no auth reply in \(Int(Self.authTimeout)) s")   // i18n: machine (reason for the log)
         }
@@ -999,7 +1047,9 @@ final class HelioSession: WearableSession {
             helioLog.notice("helio: setup step \(String(describing: self.currentStep), privacy: .public) timed out")
             nextSetupStep()
         }
-        if liveHeartRateRunning {
+        if liveHeartRateOwner == .smartWake {
+            tickNight(now: now)   // smart wake alarm
+        } else if liveHeartRateRunning {
             // Triage 2026-12-18: a workout stream with nothing valid in its first 30 s leaves ONE
             // counts-only report (the Measure cutoff below never covers workouts). The stream is NOT
             // stopped: the restart watchdog keeps trying, and a late first frame clears the notice.
@@ -1047,7 +1097,7 @@ final class HelioSession: WearableSession {
 
     // MARK: Auth (§4)
 
-    private func startAuthentication() {
+    func startAuthentication() {
         guard var link else { return }
         helioLog.notice("helio: authenticating")
         let out = link.startAuthentication()
@@ -1057,6 +1107,7 @@ final class HelioSession: WearableSession {
 
     /// `busy`: why the strap reads as busy (decision 78d's reason word); nil for a rejected key.
     private func failAuthentication(busy: BusyReason?, reason: String) {
+        if triesLoginAgain(notifyFailed: busy == .notifyEnableFailed) { return }   // smart wake alarm: a key this strap knows
         authDeadline = nil
         link = nil
         busyReason = busy
@@ -1068,9 +1119,12 @@ final class HelioSession: WearableSession {
     private func handle(_ out: ZeppLink.Output) {
         for write in out.writes { transport?.write(write) }
         for event in out.events {
+            // Smart wake alarm: a key this strap has accepted before isn't given up, whatever it answers.
+            if case .authenticationFailed(let failure) = event, triesLoginAgain(refused: failure == .wrongAuthKey) { continue }
             switch event {
             case .authenticated:
                 authDeadline = nil
+                firstLoginAccepted()   // smart wake alarm
                 helioLog.notice("helio: authenticated")
                 // §16.1/§16.5: the strap reaches an idle link through `…0017` only. `…0016` was
                 // subscribed for auth (as HelioVerify proved it on a real strap) and carries nothing
@@ -1105,8 +1159,8 @@ final class HelioSession: WearableSession {
         }
     }
 
-    private func send(_ endpoint: UInt16, _ payload: [UInt8]) {
-        guard var link else { return }
+    func send(_ endpoint: UInt16, _ payload: [UInt8]) {
+        guard var link, !isKeptQuiet(endpoint) else { return }   // smart wake alarm: its quiet minute
         lastSentAt[endpoint] = clock()
         do {
             let writes = try link.send(endpoint: endpoint, payload: payload)
@@ -1165,13 +1219,15 @@ final class HelioSession: WearableSession {
             // Decision 9: the phone's current local time on every connection, after auth. No DST
             // transition command (`07`) in v1.
             let now = clock()
+            let timeZone = smartWakeEnvironment.timeZone()
+            noteClockSent()   // smart wake alarm: sent again when the zone changes under a held link
             if listed(ZeppEndpoint.time) {
-                send(ZeppEndpoint.time, ZeppTimeCommand.setTime(now, timeZone: .current))
+                send(ZeppEndpoint.time, ZeppTimeCommand.setTime(now, timeZone: timeZone))
                 return true
             }
             if transport?.has(.currentTime) == true {
                 // SPEC-GAP: the 0x2A2B fallback has no reply, so it never enables alarm edits (§14).
-                transport?.write(ZeppWrite(.currentTime, ZeppTimeCommand.currentTimeBytes(now, timeZone: .current)))
+                transport?.write(ZeppWrite(.currentTime, ZeppTimeCommand.currentTimeBytes(now, timeZone: timeZone)))
                 helioLog.notice("helio: clock set via 0x2A2B (no reply)")
             }
             return false
@@ -1186,6 +1242,7 @@ final class HelioSession: WearableSession {
             send(ZeppEndpoint.config, request)
             return true
         case .findCapabilities:
+            if motorSetupMustWait() { return false }   // smart wake alarm: its quiet minute
             // Sends a stop owed since a link loss first (decision 18), then the read-only `01`.
             let out = findState.machine.connected(controlCapabilities)
             performFind(out)
@@ -1231,15 +1288,18 @@ final class HelioSession: WearableSession {
                 endpointListed: services?.contains(ZeppEndpoint.heartRate) == true))
         }
         sendOwedOrphanStop()   // before any stream or sync (review-238 SF2)
+        sendOwedNightStop()    // smart wake alarm: the same, for a night that was cut short
         sendOwedStepsOff()     // decision 84b: a step stream left on is turned off at every connect
         reconcileWorkoutMode() // decision 89f: a strap workout OpenCircuit started may still be running
         if autoSyncOnConnect {
             syncHistory(manual: false)
             if !appInBackground { activationSyncSettled = true }
         }
+        smartWakeIsReady()     // smart wake alarm
     }
 
     private func handleMessage(_ message: ZeppMessage) {
+        guard smartWakeHears(message) else { return }   // smart wake alarm: meant for another app's login
         let payload = message.payload
         if isStrapInitiated(message) {
             onEvent(.strapMessage(endpoint: message.endpoint, opcode: Self.opcode(of: message), length: payload.count))
@@ -1279,7 +1339,8 @@ final class HelioSession: WearableSession {
             }
             advance(from: .battery)
         case ZeppEndpoint.time:
-            guard currentStep == .setTime else { return }
+            guard currentStep == .setTime || smartWake.clockReplyDue else { return }   // smart wake alarm: sent again
+            smartWake.clockReplyDue = false
             clockSet = ZeppTimeCommand.isSuccessReply(payload)
             if var editor = alarmEditor {
                 editor.noteTimeSetReply(payload)
@@ -1560,6 +1621,7 @@ final class HelioSession: WearableSession {
         if isLinkConnected, services?.contains(ZeppEndpoint.battery) == true {
             send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
         }
+        resumeNight()   // smart wake alarm: its stream made room for the sync
         let timeline = self.timeline
         Task { @MainActor in await self.onSyncFinished(result, timeline) }
     }
@@ -1628,7 +1690,8 @@ final class HelioSession: WearableSession {
     private func heartRateFailSafe() {
         // Never the workout's own stream (#227, review-238 B1 d). It can't reach here today (a running
         // stream is never "unasked for"); the guard keeps it that way.
-        guard !heartRateFailSafeSent, liveHeartRateOwner != .workout else { return }
+        // Nor the night's (smart wake alarm).
+        guard !heartRateFailSafeSent, liveHeartRateOwner != .workout, liveHeartRateOwner != .smartWake else { return }
         heartRateFailSafeSent = true
         if isAuthenticated, services?.contains(ZeppEndpoint.heartRate) == true {
             send(ZeppEndpoint.heartRate, ZeppHeartRateControl.stop)
@@ -1657,14 +1720,16 @@ final class HelioSession: WearableSession {
     }
 
     private func stopTierZero() {
-        // The 0x2A37 subscription is the workout stream's too: never dropped under it (#227).
-        guard tierZeroSubscribed, liveHeartRateOwner != .workout else { return }
+        // The 0x2A37 subscription is the workout stream's too: never dropped under it (#227), nor under the
+        // night's (smart wake alarm).
+        guard tierZeroSubscribed, liveHeartRateOwner != .workout, liveHeartRateOwner != .smartWake else { return }
         tierZeroSubscribed = false
         transport?.setNotify(.heartRateMeasurement, enabled: false)
     }
 
     /// The authenticated stream: start, then `04 02` every second, stop after `duration`.
     func startLiveHeartRate(duration: TimeInterval = 60) {
+        if liveHeartRateOwner == .smartWake { return showNightAsMeasure(duration: duration) }   // smart wake alarm
         guard !liveHeartRateRunning, let transport else { return }
         guard canStreamHeartRate else {
             // Triage 2026-12-18: an authenticated connection that can't run the stream (`0x2A37`
@@ -1718,6 +1783,7 @@ final class HelioSession: WearableSession {
         workoutHRReportSent = false
         let now = clock()
         workoutStreamBeganAt = now
+        if liveHeartRateOwner == .smartWake { nightGivesStreamToWorkout() }   // smart wake alarm
         if liveHeartRateRunning {
             liveHeartRateOwner = .workout
             liveHREndsAt = nil
@@ -1917,11 +1983,14 @@ final class HelioSession: WearableSession {
 
     func stopLiveHeartRate() {
         guard liveHeartRateRunning else { return }
+        // Smart wake alarm: only the Measure over the night's stream ends (`stopNightHeartRate` ends the stream).
+        if liveHeartRateOwner == .smartWake { return endMeasureOverNight() }
         // Triage 2026-12-18: a workout stream that ends before the 30 s check with nothing valid
         // still leaves its one report (End, cancel, a disconnect's teardown).
         if liveHeartRateOwner == .workout, !workoutHRReportSent, liveMeasureReport.validFrames == 0 {
             reportWorkoutNoReading(now: clock())
         }
+        if liveHeartRateOwner == .workout, nightTakesStreamBack() { return }   // smart wake alarm
         liveHeartRateRunning = false
         liveHeartRateOwner = nil
         workoutStreamBeganAt = nil
@@ -1931,14 +2000,15 @@ final class HelioSession: WearableSession {
         liveHRStartedAt = nil
         liveMeasureStartedAt = nil
         send(ZeppEndpoint.heartRate, ZeppHeartRateControl.stop)
+        smartWakeEnvironment.nightStop.owed = false   // smart wake alarm: a stream handed over is stopped too
         transport?.setNotify(.heartRateMeasurement, enabled: false)
     }
 
     /// The running Measure got no valid frame (triage 2026-12-18): stop it, flag the UI notice, and
     /// emit the counts-only report for the breadcrumb (what arrived, what was dropped, the `05`
     /// status, and the `0x2A37` notify enable's fate).
-    private func endMeasureWithoutReading(now: Date, started: Date,
-                                          cause: StrapMeasureNoReadingCause = .silence) {
+    func endMeasureWithoutReading(now: Date, started: Date,
+                                  cause: StrapMeasureNoReadingCause = .silence) {
         var report = liveMeasureReport
         report.elapsed = now.timeIntervalSince(started)
         report.notify = notifyOutcome
@@ -1953,7 +2023,7 @@ final class HelioSession: WearableSession {
     /// An enable is about to be sent for a stream this session starts. A connection that already
     /// confirmed notifications stays confirmed (iOS re-confirms an enable on an already-notifying
     /// characteristic; a missing re-confirm must not read as "never confirmed").
-    private func noteHeartRateNotifyRequested() {
+    func noteHeartRateNotifyRequested() {
         if hrNotify != .confirmed { hrNotify = .requested }
     }
 
@@ -1965,7 +2035,7 @@ final class HelioSession: WearableSession {
             hrNotify = .failed(errorCode)
             helioLog.error("helio: 0x2A37 notify change failed (code \(errorCode.map(String.init) ?? "none", privacy: .public))")
             guard liveHeartRateRunning else { return }
-            if liveHeartRateOwner == .measure, let started = liveMeasureStartedAt {
+            if liveHeartRateOwner == .measure || measureShowsNight, let started = liveMeasureStartedAt {
                 endMeasureWithoutReading(now: clock(), started: started, cause: .notifyFailed)
             } else if liveHeartRateOwner == .workout {
                 reportWorkoutNoReading(now: clock())
@@ -2015,6 +2085,8 @@ final class HelioSession: WearableSession {
     /// Starts "find device". Stops by itself after 60 s. nil on success, else why it didn't start.
     @discardableResult
     func startFind() -> String? {
+        if let reason = motorIsTaken { return reason }           // smart wake alarm
+        if waitsForLogin({ $0.startFind() }) { return nil }      // smart wake alarm
         do {
             let out = try findState.machine.start(now: clock())
             helioLog.notice("helio: find START")
@@ -2026,6 +2098,7 @@ final class HelioSession: WearableSession {
     }
 
     func stopFind() {
+        motorWaitsForLogin = false                               // smart wake alarm
         guard findState.machine.isBuzzing else { return }
         helioLog.notice("helio: find STOP (user or screen left)")
         performFind(findState.machine.stop())
@@ -2034,6 +2107,8 @@ final class HelioSession: WearableSession {
     /// One short buzz (2 s): find start, then stop.
     @discardableResult
     func buzz() -> String? {
+        if let reason = motorIsTaken { return reason }           // smart wake alarm
+        if waitsForLogin({ $0.buzz() }) { return nil }           // smart wake alarm
         do {
             let out = try findState.machine.buzz(now: clock())
             helioLog.notice("helio: buzz")
@@ -2044,9 +2119,10 @@ final class HelioSession: WearableSession {
         }
     }
 
-    private func performFind(_ out: ZeppFindDevice.Output) {
+    func performFind(_ out: ZeppFindDevice.Output) {
         send(out.messages)
         findState.persist()
+        oweUnheardStop(out.messages)   // smart wake alarm: the strap may understand another app's login by now
         findPhase = findState.machine.state
         for event in out.events {
             switch event {
@@ -2056,6 +2132,7 @@ final class HelioSession: WearableSession {
             case .stopped(let reason):
                 helioLog.notice("helio: find stopped (\(String(describing: reason), privacy: .public))")
             case .owedStopSent:
+                smartWake.setupSentStop = true                   // smart wake alarm
                 helioLog.notice("helio: sent the find stop owed since the link dropped")
             default:
                 break
@@ -2121,7 +2198,10 @@ final class HelioSession: WearableSession {
             switch event {
             case .listRead(let alarms):
                 helioLog.notice("helio: alarm list read, \(alarms.count, privacy: .public) alarm(s)")
-                if currentStep == .alarms { onSetupAlarmsRead?() }
+                if currentStep == .alarms {
+                    onSetupAlarmsRead?()
+                    smartWakeHasAlarms()   // smart wake alarm
+                }
                 advance(from: .alarms)
             case .listUnreadable(let error):
                 alarmNotice = String(localized: "Couldn't read the strap's alarms.")
@@ -2149,6 +2229,7 @@ final class HelioSession: WearableSession {
                 quietAlarmWrite = false
             }
             alarmEventObserver?(event)
+            smartAlarmEditorObserver?(event)   // smart wake alarm
         }
     }
 

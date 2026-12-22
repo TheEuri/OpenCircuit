@@ -1,0 +1,50 @@
+{
+ "Syncs after the alarm": {
+  "comment": "Smart wake alarm: the sync status when a sync is asked for right before the alarm",
+  "es": "Se sincroniza después de la alarma",
+  "de": "Wird nach dem Alarm synchronisiert",
+  "pt-BR": "Sincroniza depois do alarme",
+  "it": "Si sincronizza dopo la sveglia",
+  "fr": "Se synchronise après l’alarme"
+ },
+ "The strap's own alarm is about to go off, so nothing else vibrates it now. Try again in two minutes.": {
+  "comment": "Smart wake alarm: why Find my strap or Buzz doesn't start",
+  "es": "La alarma de la propia banda está por sonar, así que nada más la hace vibrar ahora. Vuelve a intentarlo en dos minutos.",
+  "de": "Der eigene Alarm des Armbands geht gleich los, deshalb lässt es jetzt nichts anderes vibrieren. Versuche es in zwei Minuten erneut.",
+  "pt-BR": "O alarme da própria pulseira está para tocar, então nada mais a faz vibrar agora. Tente de novo em dois minutos.",
+  "it": "La sveglia della fascia sta per suonare, quindi ora nient’altro la fa vibrare. Riprova tra due minuti.",
+  "fr": "L’alarme du bracelet va bientôt se déclencher, rien d’autre ne le fait donc vibrer maintenant. Réessayez dans deux minutes."
+ },
+ "Not now: the smart wake alarm is using the strap. Try again in the morning.": {
+  "comment": "Troubleshooting: why the sync state can't be reset during the night of the smart wake alarm",
+  "es": "Ahora no: la alarma inteligente está usando la banda. Vuelve a intentarlo por la mañana.",
+  "de": "Gerade nicht: Der intelligente Weckalarm nutzt das Armband. Versuche es am Morgen erneut.",
+  "pt-BR": "Agora não: o alarme inteligente está usando a pulseira. Tente de novo pela manhã.",
+  "it": "Non ora: la sveglia intelligente sta usando la fascia. Riprova al mattino.",
+  "fr": "Pas maintenant : l’alarme de réveil intelligente utilise le bracelet. Réessayez au matin."
+ },
+ "Zepp can stay open. If the strap doesn't answer, wait a minute and try again.": {
+  "comment": "Follows a sentence such as “Another phone or app seems to hold the strap.”",
+  "es": "Zepp puede seguir abierta. Si la banda no responde, espera un minuto y vuelve a intentarlo.",
+  "de": "Zepp kann geöffnet bleiben. Wenn das Armband nicht antwortet, warte eine Minute und versuche es erneut.",
+  "pt-BR": "O Zepp pode ficar aberto. Se a pulseira não responder, espere um minuto e tente de novo.",
+  "it": "Zepp può restare aperta. Se la fascia non risponde, aspetta un minuto e riprova.",
+  "fr": "Zepp peut rester ouverte. Si le bracelet ne répond pas, attendez une minute et réessayez."
+ },
+ "Zepp can stay installed and open: both apps share the strap's connection. If OpenCircuit ever says the strap is busy, wait a minute and try again. Start workouts in OpenCircuit (Activity tab ▸ Workout).": {
+  "comment": "Setup and onboarding: living with the Zepp app",
+  "es": "Zepp puede seguir instalada y abierta: las dos apps comparten la conexión de la banda. Si OpenCircuit dice que la banda está ocupada, espera un minuto y vuelve a intentarlo. Inicia los entrenamientos en OpenCircuit (pestaña Actividad ▸ Entrenamiento).",
+  "de": "Zepp kann installiert und geöffnet bleiben: Beide Apps teilen sich die Verbindung zum Armband. Falls OpenCircuit das Armband als belegt meldet, warte eine Minute und versuche es erneut. Starte Trainings in OpenCircuit (Tab „Aktivität“ ▸ Training).",
+  "pt-BR": "O Zepp pode continuar instalado e aberto: os dois apps compartilham a conexão da pulseira. Se o OpenCircuit disser que a pulseira está ocupada, espere um minuto e tente de novo. Inicie os treinos no OpenCircuit (aba Atividade ▸ Treino).",
+  "it": "Zepp può restare installata e aperta: le due app condividono il collegamento della fascia. Se OpenCircuit segnala la fascia come occupata, aspetta un minuto e riprova. Avvia gli allenamenti in OpenCircuit (pannello Attività ▸ Allenamento).",
+  "fr": "Zepp peut rester installée et ouverte : les deux apps partagent la liaison du bracelet. Si OpenCircuit indique que le bracelet est occupé, attendez une minute et réessayez. Démarrez les entraînements dans OpenCircuit (onglet Activité ▸ Entraînement)."
+ },
+ "The strap keeps refusing the saved key. OpenCircuit goes on trying. If you unpaired the strap in Zepp or reset it, get the key again and replace it.": {
+  "comment": "Under “Checking the key…”, after several refusals of a key the strap accepted before",
+  "es": "La banda sigue rechazando la clave guardada. OpenCircuit sigue intentándolo. Si desvinculaste la banda en Zepp o la restableciste, vuelve a obtener la clave y reemplázala.",
+  "de": "Das Armband lehnt den gespeicherten Schlüssel immer wieder ab. OpenCircuit versucht es weiter. Wenn du das Armband in Zepp entkoppelt oder zurückgesetzt hast, hol dir den Schlüssel erneut und ersetze ihn.",
+  "pt-BR": "A pulseira continua recusando a chave salva. O OpenCircuit segue tentando. Se você desvinculou a pulseira no Zepp ou a redefiniu, obtenha a chave de novo e substitua-a.",
+  "it": "La fascia continua a rifiutare la chiave salvata. OpenCircuit continua a provare. Se hai dissociato la fascia in Zepp o l’hai ripristinata, ottieni di nuovo la chiave e sostituiscila.",
+  "fr": "Le bracelet continue de refuser la clé enregistrée. OpenCircuit poursuit ses essais. Si vous avez dissocié le bracelet dans Zepp ou si vous l’avez réinitialisé, obtenez à nouveau la clé et remplacez-la."
+ }
+}

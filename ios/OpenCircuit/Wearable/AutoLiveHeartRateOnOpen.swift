@@ -113,6 +113,9 @@ struct StrapAutoLiveDriver: AutoLiveHeartRateDriver {
     var syncing: Bool { session.syncing }
     var syncStillToDecide: Bool { !session.activationSyncSettled }
     var owner: AutoLiveHeartRate.Owner {
+        // The night of the smart wake alarm: never started over, nor stopped on leaving the front, also when it
+        // took over the Measure this started.
+        if session.nightHoldsStream { return .smartWake }
         if session.liveHeartRateRunning {
             return session.liveHeartRateOwner == .workout ? .workout : .measure
         }

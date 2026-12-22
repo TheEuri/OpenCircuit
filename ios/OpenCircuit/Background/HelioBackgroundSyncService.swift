@@ -448,9 +448,14 @@ extension HelioBackgroundLink {
     ///
     /// While the app records a strap workout (#227, review-238 B1) nothing is torn down: the workout's
     /// location session keeps the app alive, its link carries the heart-rate stream, and no sync runs on it.
+    /// Nor during the night of the smart wake alarm: that stream is what keeps the app awake.
     func tearDownForExpiry() {
         guard !StrapWorkoutRecorder.holdsStrapLink else {
             helioLog.notice("helio: expiry teardown skipped: a strap workout holds the strap")
+            return
+        }
+        guard !SmartAlarmLinkHold().holds(at: Date()) else {
+            helioLog.notice("helio: expiry teardown skipped: the smart wake alarm holds the strap")
             return
         }
         session?.stopSyncForTeardown()
@@ -491,6 +496,9 @@ struct HelioBackgroundRun: Equatable {
         /// The app records a strap workout (#227, review-238 B1): the run touched nothing (no sync, no
         /// teardown, no disconnect); the workout's End runs the sync it held back.
         case workoutHoldsStrap
+        /// The night of the smart wake alarm is using the strap: as for a workout, the run touched nothing. The
+        /// alarm runs the sync it held back when it lets go.
+        case smartAlarmHoldsStrap
 
         /// For the breadcrumb: the case name, with the other run's wake when there is one.
         var label: String {
@@ -527,7 +535,7 @@ struct HelioBackgroundRun: Equatable {
     var endedQuietly: Bool {
         switch ending {
         case .noSavedStrap, .keyNeeded, .keyRejected, .strapBusy, .unsupported, .anotherRunActive,
-             .coalesced, .handedOver, .workoutHoldsStrap: return true
+             .coalesced, .handedOver, .workoutHoldsStrap, .smartAlarmHoldsStrap: return true
         case .synced, .outOfTime, .expired, .handedToApp: return false
         }
     }
@@ -537,6 +545,7 @@ struct HelioBackgroundRun: Equatable {
     var success: Bool {
         (ending == .synced && result?.interrupted == false) || flush?.wroteAnything == true || ending.isCoalesced
             || ending == .workoutHoldsStrap   // the app was busy recording, not failing
+            || ending == .smartAlarmHoldsStrap   // nor here
     }
 
     /// What an out-of-time or expired run did to the link, for its log line.
@@ -559,6 +568,7 @@ struct HelioBackgroundRun: Equatable {
         case .coalesced(let into): head = "coalesced into the \(into.runName) run"
         case .handedOver(let to): head = "handed its sync to the \(to.runName) run (larger budget)"
         case .workoutHoldsStrap: head = "a strap workout holds the strap; nothing synced or torn down (the sync runs when it ends)"
+        case .smartAlarmHoldsStrap: head = "the smart wake alarm holds the strap; nothing synced or torn down (the sync runs after it)"
         }
         var parts = ["helio strap: \(head)"]
         if let result {
@@ -612,6 +622,8 @@ struct HelioBackgroundSyncService {
     var breadcrumbs: HelioBreadcrumbs? = nil
     /// The app records a strap workout (#227): the run ends at once, touching nothing (review-238 B1).
     var workoutHoldsStrap: @MainActor () -> Bool = { StrapWorkoutRecorder.holdsStrapLink }
+    /// The night of the smart wake alarm is using the strap: the run ends at once here too.
+    var smartAlarmHoldsStrap: @MainActor () -> Bool = { SmartAlarmLinkHold().holds(at: Date()) }
     /// Decision 57b (#262): the margin end of the newest stored strap night not yet in Apple Health,
     /// read after the flush (`LocalStore.newestStrapNightSettles` in the app, as `HelioConnection.
     /// nightRefreshAim` reads it for the post-sync hook). A run whose strap no longer re-delivers that
@@ -652,6 +664,10 @@ struct HelioBackgroundSyncService {
         // run touches nothing: no connect, no sync, no teardown.
         if workoutHoldsStrap() {
             run.ending = .workoutHoldsStrap
+            return record(run, kind: kind)
+        }
+        if smartAlarmHoldsStrap() {
+            run.ending = .smartAlarmHoldsStrap
             return record(run, kind: kind)
         }
 
@@ -758,6 +774,7 @@ struct HelioBackgroundSyncService {
             // Checked first, before an expiry and before `syncHistory` (which a workout defers): a
             // workout started while this run waited for the session ends the run without a teardown.
             if workoutHoldsStrap() { run.ending = .workoutHoldsStrap; break }
+            if smartAlarmHoldsStrap() { run.ending = .smartAlarmHoldsStrap; break }
             if Task.isCancelled { run.ending = .expired; break }
             if let to = link.activeRun?.handOverTo { run.ending = .handedOver(to: to); break }
             if let session = link.session, session.isLinkConnected {
@@ -876,6 +893,13 @@ struct HelioBackgroundSyncService {
             link.session?.backgroundRunOwnsSyncs = false
             breadcrumbs?.wakeNote(wake, "background run ended: a strap workout holds the strap")
             return record(run, kind: kind)
+        case .smartAlarmHoldsStrap:
+            // The night began while this run had the strap. A sync it started is the night's to end
+            // (`HelioSession.startNightHeartRate`), and then the session's own hooks flush it.
+            watched?.backgroundRunOwnsSyncs = false
+            link.session?.backgroundRunOwnsSyncs = false
+            breadcrumbs?.wakeNote(wake, "background run ended: the smart wake alarm holds the strap")
+            return record(run, kind: kind)
         case .keyNeeded, .keyRejected, .strapBusy, .unsupported, .noSavedStrap:
             // Decision 7: end here, drop the link and leave it down; the next explicit connect retries.
             link.disconnectForBackground()
@@ -927,7 +951,7 @@ struct HelioBackgroundSyncService {
     /// connect again (decision 33). false when no session is up: a connect still pending stays armed,
     /// so the strap coming into range can wake the app through state restoration later.
     private func abandon() -> Bool {
-        guard let session = link.session, !workoutHoldsStrap() else { return false }
+        guard let session = link.session, !workoutHoldsStrap(), !smartAlarmHoldsStrap() else { return false }
         session.abortSync()
         link.disconnectForBackground()
         link.rearmAfterTeardown()

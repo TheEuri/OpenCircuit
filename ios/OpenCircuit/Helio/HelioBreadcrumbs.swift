@@ -272,6 +272,14 @@ final class HelioBreadcrumbs {
         }
     }
 
+    /// Smart wake alarm: another app on this phone (Zepp) logged in over the shared link, which ends this
+    /// app's own login. Seen in the strap's reply to it.
+    func otherAppLoggedIn() {
+        keyed("other-login", .message, perWindow: HelioBreadcrumbBudget.messageLinesPerKey, since: "this kind's") {
+            "another app logged in on the strap (0x0082 10 04)"
+        }
+    }
+
     /// Decision 84c: what an indoor workout's realtime step stream did on one connection, counts and
     /// control bytes only (never a step count): whether frames came, how soon after `05 01`, and the
     /// ack's bytes. At most 4 lines per 12 h window.

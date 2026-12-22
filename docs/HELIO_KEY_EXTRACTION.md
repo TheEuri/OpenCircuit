@@ -28,9 +28,9 @@ the iOS Keychain.
 
 ## Good to know
 
-- **Zepp can stay installed.** While Zepp is running it can take the strap's link, and a sync in
-  OpenCircuit then reports the strap busy. If that happens, close Zepp or turn off its Bluetooth
-  (Settings ▸ Zepp ▸ Bluetooth). Start workouts in OpenCircuit (Activity tab ▸ Workout).
+- **Zepp can stay installed and open.** Both apps share the strap's connection. If OpenCircuit ever
+  says the strap is busy, wait a minute and try again. Start workouts in OpenCircuit (Activity
+  tab ▸ Workout).
 - **Never unpair the strap in Zepp.** It invalidates the key (see below).
 - **The first sync shows what the strap still holds**, often about a week. History then builds up
   day by day, so a short first sync is not a fault.
@@ -46,7 +46,8 @@ the iOS Keychain.
 | Reading the key (any method below) | **no effect**; it's a read-only lookup of your account | huami-token README; inference |
 | Using the same key in several apps | works; the key is a shared secret, not a login session | Gadgetbridge wiki, per research notes (not re-verified) |
 
-That is why the last step below says **delete** the Zepp app rather than "remove device".
+That is why the last step below says to leave the strap paired in Zepp, and to **delete** the app rather
+than "remove device" if you don't want Zepp any more.
 
 ## Before you start (all methods)
 
@@ -184,13 +185,13 @@ to the Helio Strap.
 ## After you have the key
 
 1. Paste it into OpenCircuit and let it connect and sync once.
-2. **Delete the Zepp app** from your phone. **Don't** use "Remove device"/unpair inside Zepp.
-   Unpairing invalidates the key. Deleting the app also stops Zepp from grabbing the Bluetooth
-   connection away from OpenCircuit. (Gadgetbridge gives the same advice for all Zepp devices.)
+2. **Leave the strap paired in Zepp.** **Don't** use "Remove device"/unpair inside Zepp: unpairing
+   invalidates the key. The app can stay installed and open, because both apps share the strap's
+   Bluetooth connection. If you don't want Zepp any more, delete the app itself.
 3. Keep a copy of the key in your password manager. If you ever reinstall OpenCircuit, you can
    paste it again without touching Zepp.
 
-Once Zepp is gone, the strap's firmware stays at its current version. That's stable, but you
+Without Zepp, the strap's firmware stays at its current version. That's stable, but you
 won't get updates. If you need Zepp back later (for a firmware update, say), reinstall it and
 sign in. **Don't** re-pair unless it forces you to. If it does, fetch a new key afterwards.
 
