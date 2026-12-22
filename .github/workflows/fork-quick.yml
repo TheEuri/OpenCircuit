@@ -17,6 +17,7 @@ concurrency:
 
 env:
   TZ: America/New_York
+  TEST_RUNNER_TZ: America/New_York   # the app's tests expect it too
   DD: /Users/runner/dd
   SEED: dd-x86_64-xcode26
 

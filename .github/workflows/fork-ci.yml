@@ -16,6 +16,7 @@ concurrency:
 env:
   # The sleep tests assume a time zone where their nights are nights; the runner's is UTC.
   TZ: America/New_York
+  TEST_RUNNER_TZ: America/New_York   # the app's tests expect it too
 
 jobs:
   kit:
