@@ -360,6 +360,23 @@ final class HelioSessionSmartAlarmCallTests: XCTestCase {
         XCTAssertFalse(rig.strap.isBuzzing)
     }
 
+    /// "Only on time" has no night that holds the strap, but the strap's own alarm goes off all the same.
+    func testTheQuietMinuteNeedsNoNight() throws {
+        rig.connect()
+        let alarm = SmartWakeSettings(isOn: true, windowMinutes: 0, onceDeadline: rig.now.addingTimeInterval(60))
+        rig.defaults.set(try JSONEncoder().encode(alarm), forKey: SmartAlarmController.Key.settings)
+        call(SmartWakePattern.steady.call)
+        rig.pass(60)
+        XCTAssertEqual(result?.end, .stopped, "in time for it")
+        let before = motorTraffic
+        XCTAssertNotNil(session.buzz())
+        XCTAssertNotNil(session.startFind())
+        rig.pass(69)
+        XCTAssertEqual(motorTraffic, before)
+        rig.pass(2)
+        XCTAssertNil(session.buzz())
+    }
+
     // MARK: The person's own find and buzz
 
     func testFindAndBuzzWaitForACallToEnd() {
