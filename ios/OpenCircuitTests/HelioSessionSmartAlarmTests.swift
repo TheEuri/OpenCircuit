@@ -489,6 +489,28 @@ final class HelioSessionSmartAlarmTests: XCTestCase {
         XCTAssertEqual(rig.strap.failures, [])
     }
 
+    /// iOS takes the extra time back after half a minute. The next silence of the night gets it all the same.
+    func testASilenceThatOutlastsTheExtraTimeLeavesTheNextOneItsOwn() {
+        rig.connect(inBackground: true)
+        session.startNightHeartRate()
+        rig.sleep(5)
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(60)
+        XCTAssertEqual(rig.extraTime.begun, 1, "one silence, one allowance")
+        XCTAssertFalse(rig.extraTime.isHeld, "and iOS has it back")
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(60)
+        XCTAssertEqual(session.nightStream, .reading)
+
+        rig.strap.heartRate = { _ in nil }
+        rig.sleep(5)
+        XCTAssertEqual(rig.extraTime.begun, 2)
+        XCTAssertTrue(rig.extraTime.isHeld)
+        rig.strap.heartRate = { _ in 52 }
+        rig.sleep(5)
+        XCTAssertFalse(rig.extraTime.isHeld, "given back with the first reading")
+    }
+
     /// Nothing can wake the app while a strap answers nothing at all. Whatever arrives next starts the stream first.
     func testAStrapThatAnswersNothingIsTakenUpAgainWithItsFirstWord() {
         rig.takeHold(window: 3600, deadline: 7200)

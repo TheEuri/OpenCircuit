@@ -318,12 +318,20 @@ extension HelioSession: SmartAlarmStrap {
                     send(ZeppEndpoint.battery, ZeppBatteryStatus.request)
                 }
             case .holdAwake:
-                let isHeld = extraTime.hold(.silence) { [weak self] in self?.smartWake.night.extraTimeEnded() }
-                if !isHeld { smartWake.night.extraTimeEnded() }
+                if !extraTime.hold(.silence, expired: { [weak self] in self?.silenceOutlastsExtraTime() }) {
+                    silenceOutlastsExtraTime()
+                }
             case .letGo:
                 extraTime.letGo(.silence)
             }
         }
+    }
+
+    /// iOS took the time back, or had none to give. This silence asks for no more, and it stops standing in the way of
+    /// the next one, which has a claim to its own.
+    private func silenceOutlastsExtraTime() {
+        extraTime.letGo(.silence)
+        smartWake.night.extraTimeEnded()
     }
 
     /// Published only when it changes: the stream has a frame every second.
