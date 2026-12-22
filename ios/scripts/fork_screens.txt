@@ -45,6 +45,9 @@ testar-iphone-mudo           | light | large               | pt-BR | -OCDemoScre
 testar-pulseira-fraca        | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-no-strap
 testar-escuro                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-test
 testar-falhou                | dark  | large               | pt-BR | -OCDemoScreen smart-alarm-test-failed
+testar-pulseira-cheia        | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-full
+testar-so-pulseira           | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-alone
+testar-so-pulseira-certo     | light | large               | pt-BR | -OCDemoScreen smart-alarm-test-result-alone
 como-funciona                | light | large               | pt-BR | -OCDemoScreen smart-alarm-how
 como-funciona-fim            | light | large               | pt-BR | -OCDemoScreen smart-alarm-how -OCDemoScrollY 900
 manhas                       | light | large               | pt-BR | -OCDemoScreen smart-alarm-mornings
@@ -57,6 +60,10 @@ alarme-vibrou-letra-grande   | light | accessibility-large | pt-BR | -OCDemoScre
 alarme-primeira-vez-letra-grande | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState first
 editar-letra-grande          | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-edit
 testar-letra-grande          | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-test
+testar-pergunta-letra-grande | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-test-asking
+como-funciona-letra-grande   | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-how
+manhas-letra-grande          | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-mornings
+manha-letra-grande           | light | accessibility-large | pt-BR | -OCDemoScreen smart-alarm-morning -OCDemoSmartAlarmState morning
 alarme-aba-sono-letra-grande | light | accessibility-large | pt-BR | -OCDemoTab sleep -OCDemoSmartAlarmState evening
 # The other languages.
 alarme-carregando-en         | light | large               | en-US | -OCDemoScreen smart-alarm -OCDemoSmartAlarmState charging

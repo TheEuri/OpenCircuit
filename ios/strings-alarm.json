@@ -1791,14 +1791,6 @@
   "it": "Batteria della fascia troppo scarica.",
   "fr": "Batterie du bracelet trop faible."
  },
- "App not running.": {
-  "comment": "Smart wake alarm: past mornings",
-  "es": "App cerrada.",
-  "de": "App lief nicht.",
-  "pt-BR": "App fechado.",
-  "it": "App chiusa.",
-  "fr": "App fermée."
- },
  "Strap battery": {
   "comment": "Smart wake alarm: past mornings",
   "es": "Batería de la banda",
@@ -2087,5 +2079,29 @@
   "pt-BR": "Alarme inteligente (Amazfit Helio Strap)",
   "it": "Sveglia intelligente (Amazfit Helio Strap)",
   "fr": "Réveil intelligent (Amazfit Helio Strap)"
+ },
+ "Its clock has to change before the %@ alarm. The app sets it while they're connected.": {
+  "comment": "Smart wake alarm: the clocks change (daylight saving time, or another time zone) before the alarm, and the strap goes by the clock the app gave it. 'They' are the strap and the iPhone; the title says 'Keep the strap near the iPhone'",
+  "es": "Su reloj tiene que cambiar antes de la alarma de las %@. La app lo ajusta mientras estén conectados.",
+  "de": "Seine Uhr muss vor dem Wecker um %@ umgestellt werden. Das macht die App, solange beide verbunden sind.",
+  "pt-BR": "O relógio dela precisa mudar antes do alarme das %@. O app acerta quando os dois estão conectados.",
+  "it": "Il suo orologio deve cambiare prima della sveglia delle %@. L’app lo regola quando sono collegati.",
+  "fr": "Son horloge doit changer avant l’alarme de %@. L’app la règle tant qu’ils sont connectés."
+ },
+ "Its clock has to change first.": {
+  "comment": "Smart wake alarm, under 'The strap vibrates': the clocks change before the alarm and the strap doesn't know yet",
+  "es": "Antes tiene que cambiar su reloj.",
+  "de": "Vorher muss seine Uhr umgestellt werden.",
+  "pt-BR": "Antes, o relógio dela precisa mudar.",
+  "it": "Prima deve cambiare il suo orologio.",
+  "fr": "Son horloge doit d’abord changer."
+ },
+ "No heart rate since %@. The %@ alarm is still set.": {
+  "comment": "Smart wake alarm: the strap is connected but sends no heart rate. %1$@ is since when, %2$@ the alarm's time",
+  "es": "Desde las %1$@ no hay frecuencia cardiaca. La alarma de las %2$@ sigue activa.",
+  "de": "Keine Herzfrequenz seit %1$@. Der Wecker um %2$@ bleibt gestellt.",
+  "pt-BR": "Sem frequência cardíaca desde as %1$@. O alarme das %2$@ continua valendo.",
+  "it": "Nessuna frequenza cardiaca dalle %1$@. La sveglia delle %2$@ resta attiva.",
+  "fr": "Aucune fréquence cardiaque depuis %1$@. L’alarme de %2$@ reste active."
  }
 }

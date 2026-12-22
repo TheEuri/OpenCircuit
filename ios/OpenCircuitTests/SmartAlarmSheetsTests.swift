@@ -139,11 +139,17 @@ final class SmartAlarmSheetsTests: XCTestCase {
         XCTAssertEqual(SmartAlarmHowSheet.jump, "8 to 12 bpm", "Sources & methods says it in words")
         XCTAssertEqual(SmartWakeNight.quietAfterArming, 20 * 60, "Never in the 20 minutes after you save the alarm.")
         XCTAssertEqual(SmartWakeSettings.windowChoices, [0, 15, 30], "Up to 15 min, Up to 30 min")
-        XCTAssertEqual(SmartWakeSettings.defaultWindowMinutes, 15, "If your heart rate jumps in the last 15 minutes")
+        XCTAssertEqual(SmartWakeSettings.defaultWindowMinutes, 15, "If your heart rate jumps in the 15 minutes before")
         XCTAssertEqual(SmartWakeSettings.defaultPhoneDelayMinutes, 2, "2 min after the strap, Two minutes later")
         for pattern in SmartWakePattern.allCases {
             XCTAssertLessThan(pattern.call.last?.end ?? .infinity, 60, "Once a morning, for less than a minute.")
         }
+    }
+
+    /// "Only on time" is not a time at which it can vibrate early.
+    func testAnAlarmThatIsNeverEarlySaysNever() {
+        let window = SmartAlarmSheetWindow(SmartAlarmHowSheet(settings: SmartWakeSettings(isOn: true, windowMinutes: 0, weekdays: Set(1...7))))
+        XCTAssertTrue(window.words.contains("When it can vibrate early\nNever. As you chose."), window.words)
     }
 
     func testEachChoiceHasItsOwnCost() {
@@ -277,6 +283,11 @@ final class SmartAlarmSheetsTests: XCTestCase {
         }
     }
 
+    /// It also means a night that never began, for want of a strap: nobody closed the app.
+    func testANightThatNeverBeganIsToldAsOnItsOwnPage() {
+        XCTAssertEqual(SmartAlarmMornings.cause(.notRunning), SmartAlarmStory.reason(.notRunning, since: nil))
+    }
+
     func testTheResultFitsTheEndOfARow() {
         XCTAssertEqual(SmartAlarmMornings.result(early(22, by: 13)), "Vibrated at \(clock(day(22, 6, 47, 20)))")
         XCTAssertEqual([waited(21), lost(20, .lowBattery), morning(17, window: 0)].map(SmartAlarmMornings.result),
@@ -307,41 +318,75 @@ final class SmartAlarmSheetsTests: XCTestCase {
     }
 }
 
-/// The sheets themselves, in a window: every one draws all it has to say, in light and dark, with normal and with very
-/// large text, and nothing reaches past the edges. Then the two things a person must be able to rely on: Save saves,
-/// and an answer arrives.
+/// A sheet in a window of its own, tall enough for all of its rows.
 @MainActor
-final class SmartAlarmSheetsHostedTests: XCTestCase {
-    private let width: CGFloat = 402
+private final class SmartAlarmSheetWindow {
+    static let width: CGFloat = 402
+    private let window: UIWindow
 
-    private func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
-
-    private func host<V: View>(_ view: V, dark: Bool = false, size: DynamicTypeSize = .large) -> UIWindow {
+    init<V: View>(_ view: V, dark: Bool = false, size: DynamicTypeSize = .large) {
         AccessibilityTestSupport.enableAutomation()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: size.isAccessibilitySize ? 9000 : 2400))
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: Self.width, height: size.isAccessibilitySize ? 9000 : 2400))
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.rootViewController = UIHostingController(rootView: view.environment(\.dynamicTypeSize, size))
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene { window.windowScene = scene }
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
-        pump(0.8)
-        return window
+        pump(0.5)
     }
 
-    /// Everything VoiceOver could read, with the values.
-    private func words(in window: UIWindow) -> String {
-        AccessibilityTestSupport.elements(in: window).flatMap { [$0.accessibilityLabel, $0.accessibilityValue] }
-            .compactMap { $0 }.joined(separator: "\n")
+    func pump(_ seconds: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+    /// The sheet is gone, as after a swipe down.
+    func close() {
+        window.rootViewController = UIViewController()
+        window.isHidden = true
     }
 
-    private func tap(_ label: String, in window: UIWindow) -> Bool {
-        AccessibilityTestSupport.elements(in: window).filter { $0.accessibilityLabel == label }.contains { $0.accessibilityActivate() }
+    /// Everything VoiceOver could reach, top to bottom. Not inside a time wheel: it has thousands of rows, and
+    /// `AccessibilityTestSupport` reads every one of them.
+    var elements: [NSObject] {
+        var seen = Set<ObjectIdentifier>(), found: [NSObject] = []
+        func walk(_ node: NSObject) {
+            guard !(node is UIDatePicker), !(node is UIPickerView), !(node is UITableView),
+                  seen.insert(ObjectIdentifier(node)).inserted else { return }
+            found.append(node)
+            if let view = node as? UIView { view.subviews.forEach(walk) }
+            if let inside = node.accessibilityElements as? [NSObject] { inside.forEach(walk) }
+            let count = node.accessibilityElementCount()
+            guard count != NSNotFound, count > 0 else { return }
+            for index in 0..<count { if let element = node.accessibilityElement(at: index) as? NSObject { walk(element) } }
+        }
+        walk(window)
+        return found
     }
 
+    /// What VoiceOver would read, each label followed by its value.
+    var words: String { Self.words(elements) }
+
+    static func words(_ elements: [NSObject]) -> String {
+        elements.flatMap { [$0.accessibilityLabel, $0.accessibilityValue] }.compactMap { $0 }.joined(separator: "\n")
+    }
+
+    /// Buttons of that name, top to bottom.
+    func buttons(_ label: String) -> [NSObject] {
+        elements.filter { $0.accessibilityLabel == label && $0.accessibilityTraits.contains(.button) }
+            .sorted { $0.accessibilityFrame.minY < $1.accessibilityFrame.minY }
+    }
+
+    func tap(_ label: String) -> Bool { buttons(label).contains { $0.accessibilityActivate() } }
+}
+
+/// The sheets themselves, in a window: every one draws all it has to say, in light and dark, with normal and with very
+/// large text, and nothing reaches past the edges. Then the things a person must be able to rely on: Save saves, iOS
+/// asks when it has to, and an answer arrives.
+@MainActor
+final class SmartAlarmSheetsHostedTests: XCTestCase {
     private struct Page {
         let id: String
         var state: SmartAlarmDemo.State = .evening
         let says: [String]
+        var never: [String] = []
     }
 
     private var pages: [Page] {
@@ -350,12 +395,17 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
             Page(id: "smart-alarm-edit", says: ["Sunday", "Every day. The next one is", "Vibrate early", "The iPhone goes off too", "Even in silent mode"]),
             Page(id: "smart-alarm-edit", state: .first, says: ["Weekdays. The next one is", "When you save, iOS asks for your permission."]),
             Page(id: "smart-alarm-test", says: ["Three minutes now", "Put the strap on", "After you start, lock the screen.", "Tap it a few times to stop it.", "Stop it like any alarm.", "Start", "Just feel the vibration"]),
-            Page(id: "smart-alarm-test", state: .nothing, says: ["Keep the strap near the iPhone", "Not allowed yet."]),
+            Page(id: "smart-alarm-test", state: .nothing, says: ["Keep the strap near the iPhone", "The iPhone stays silent, as it would at"], never: ["The iPhone goes off", "hear the iPhone"]),
+            Page(id: "smart-alarm-test-alone", says: ["whether you feel the strap.", "The iPhone stays silent, as it would at"], never: ["The iPhone goes off", "hear the iPhone"]),
             Page(id: "smart-alarm-test-preparing", says: ["Saving the test on the strap…", "Cancel the test"]),
             Page(id: "smart-alarm-test-waiting", says: ["Lock the iPhone now", "and the iPhone goes off at", "Cancel the test"]),
+            Page(id: "smart-alarm-test-waiting-alone", says: ["Lock the iPhone now", "The strap vibrates at"], never: ["the iPhone goes off"]),
             Page(id: "smart-alarm-test-failed", says: ["The strap didn't save the test", "Nothing will go off.", "Try again"]),
+            Page(id: "smart-alarm-test-full", says: ["Delete an alarm from the strap", "The strap is full (10 alarms).", "See the strap's alarms", "Try again"], never: ["Keep it near the iPhone"]),
             Page(id: "smart-alarm-test-asking", says: ["How did it go?", "Did you feel the strap at", "Did you hear the iPhone at", "Yes", "No"]),
-            Page(id: "smart-alarm-test-result", says: ["Both work", "Done"]),
+            Page(id: "smart-alarm-test-asking-alone", says: ["Did you feel the strap at", "Yes", "No"], never: ["Did you hear the iPhone", "If either one failed"]),
+            Page(id: "smart-alarm-test-result", says: ["Both work", "You felt the strap and heard the iPhone.", "Done"]),
+            Page(id: "smart-alarm-test-result-alone", says: ["The strap works", "You felt it vibrate.", "Done"]),
             Page(id: "smart-alarm-test-no-strap", says: ["Make the strap snug", "Test again"]),
             Page(id: "smart-alarm-test-no-phone", says: ["Turn the iPhone up", "Play it in 10 seconds", "Open Settings", "Test again"]),
             Page(id: "smart-alarm-how", says: ["Heart rate", "8 to 12 bpm", "Half of those times", "In AltStore", "It doesn't know your sleep stage", "Walch O"]),
@@ -371,16 +421,17 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
             defer { UserDefaults.standard.removeObject(forKey: SmartAlarmDemo.stateKey) }
             let name = "\(page.id) \(page.state.rawValue) \(size)"
             let sheet = try XCTUnwrap(SmartAlarmDemo.sheet(page.id), name)
-            let window = host(NavigationStack { sheet }, dark: dark, size: size)
-            let spoken = words(in: window)
+            let window = SmartAlarmSheetWindow(NavigationStack { sheet }, dark: dark, size: size)
+            let elements = window.elements, spoken = SmartAlarmSheetWindow.words(elements)
             for text in page.says { XCTAssertTrue(spoken.contains(text), "\(name) doesn't say \"\(text)\": \(spoken)") }
-            for element in AccessibilityTestSupport.elements(in: window) where element.accessibilityLabel?.isEmpty == false {
+            for text in page.never { XCTAssertFalse(spoken.contains(text), "\(name) says \"\(text)\": \(spoken)") }
+            for element in elements where element.accessibilityLabel?.isEmpty == false {
                 let frame = element.accessibilityFrame
                 guard !frame.isEmpty else { continue }
-                XCTAssertTrue(frame.minX >= -1 && frame.maxX <= width + 1, "\(name): \"\(element.accessibilityLabel ?? "")\" at \(frame)")
+                XCTAssertTrue(frame.minX >= -1 && frame.maxX <= SmartAlarmSheetWindow.width + 1,
+                              "\(name): \"\(element.accessibilityLabel ?? "")\" at \(frame)")
             }
-            window.isHidden = true
-            window.rootViewController = nil
+            window.close()
         }
     }
 
@@ -393,7 +444,7 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
     private final class Log {
         var saved: [SmartWakeSettings] = []
         var asked: [String] = []
-        var answers: [[Bool]] = []
+        var answers: [[Bool?]] = []
     }
 
     private func recording(_ log: Log) -> SmartAlarmActions {
@@ -401,6 +452,7 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
         actions.save = { log.saved.append($0) }
         actions.askForAlarms = { log.asked.append("alarms"); return .allowed }
         actions.askForNotices = { log.asked.append("notices"); return .allowed }
+        actions.startRehearsal = { log.asked.append("start") }
         actions.answerRehearsal = { log.answers.append([$0, $1]) }
         return actions
     }
@@ -410,48 +462,68 @@ final class SmartAlarmSheetsHostedTests: XCTestCase {
         let log = Log()
         var made = SmartAlarmDemo.snapshot(.off)
         made.snapshot.settings.weekdays = Set(2...6)
-        let window = host(SmartAlarmEditSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
-        XCTAssertTrue(tap("Saturday", in: window), words(in: window))
-        pump(0.3)
+        let window = SmartAlarmSheetWindow(SmartAlarmEditSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
+        XCTAssertTrue(window.tap("Saturday"), window.words)
+        window.pump(0.3)
         XCTAssertTrue(log.saved.isEmpty, "nothing is written before Save")
-        XCTAssertTrue(tap("Save", in: window), words(in: window))
-        pump(0.3)
+        XCTAssertTrue(window.tap("Save"), window.words)
+        window.pump(0.3)
         XCTAssertEqual(log.saved.count, 1)
         XCTAssertEqual(log.saved.first?.weekdays, Set(2...7))
         XCTAssertEqual(log.saved.first?.isOn, true, "whoever changes an alarm that is off wants it on")
         XCTAssertEqual(log.asked, [])
-        window.rootViewController = UIViewController()
-        pump(0.5)
+        window.close()
+        window.pump(0.5)
         XCTAssertEqual(log.asked, ["alarms", "notices"])
     }
 
     func testCancelWritesAndAsksNothing() {
         let log = Log()
         let made = SmartAlarmDemo.snapshot(.evening)
-        let window = host(SmartAlarmEditSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
-        XCTAssertTrue(tap("Saturday", in: window))
-        XCTAssertTrue(tap("Cancel", in: window))
-        window.rootViewController = UIViewController()
-        pump(0.5)
+        let window = SmartAlarmSheetWindow(SmartAlarmEditSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
+        XCTAssertTrue(window.tap("Saturday"))
+        XCTAssertTrue(window.tap("Cancel"))
+        window.close()
+        window.pump(0.5)
         XCTAssertTrue(log.saved.isEmpty)
         XCTAssertEqual(log.asked, [])
     }
 
+    private func openTest(_ log: Log, _ change: (inout SmartAlarmSnapshot, Date) -> Void) -> SmartAlarmSheetWindow {
+        var made = SmartAlarmDemo.snapshot(.evening)
+        change(&made.snapshot, made.moment.now)
+        return SmartAlarmSheetWindow(SmartAlarmTestSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
+    }
+
+    /// iOS asks for an iPhone that goes off in the morning, before the times are set. For one that stays silent it asks
+    /// nothing.
+    func testStartAsksForAlarmsOnlyWhenTheIPhoneIsPartOfTheTest() {
+        for (rings, expected) in [(true, ["alarms", "start"]), (false, ["start"])] {
+            let log = Log()
+            let window = openTest(log) { snapshot, _ in snapshot.settings.phoneRings = rings }
+            XCTAssertTrue(window.tap("Start"), window.words)
+            window.pump(0.3)
+            XCTAssertEqual(log.asked, expected)
+            window.close()
+        }
+    }
+
     func testTheSecondAnswerSendsBoth() throws {
         let log = Log()
-        var made = SmartAlarmDemo.snapshot(.evening)
-        made.snapshot.rehearsal = .asking(SmartAlarmRehearsal.plan(at: made.moment.now))
-        let window = host(SmartAlarmTestSheet(snapshot: made.snapshot, actions: recording(log), now: made.moment.now))
-        func buttons(_ label: String) -> [NSObject] {
-            AccessibilityTestSupport.elements(in: window)
-                .filter { $0.accessibilityLabel == label && $0.accessibilityTraits.contains(.button) }
-                .sorted { $0.accessibilityFrame.minY < $1.accessibilityFrame.minY }
-        }
-        XCTAssertTrue(try XCTUnwrap(buttons("Yes").first).accessibilityActivate())
-        pump(0.8)
+        let window = openTest(log) { $0.rehearsal = .asking(SmartAlarmRehearsal.plan(at: $1)) }
+        XCTAssertTrue(try XCTUnwrap(window.buttons("Yes").first).accessibilityActivate())
+        window.pump(0.8)
         XCTAssertTrue(log.answers.isEmpty, "one answer isn't both")
-        XCTAssertTrue(try XCTUnwrap(buttons("No").last).accessibilityActivate())
-        pump(0.8)
+        XCTAssertTrue(try XCTUnwrap(window.buttons("No").last).accessibilityActivate())
+        window.pump(0.8)
         XCTAssertEqual(log.answers, [[true, false]])
+    }
+
+    func testWithoutTheIPhoneOneAnswerIsAllOfThem() {
+        let log = Log()
+        let window = openTest(log) { $0.rehearsal = .asking(SmartAlarmRehearsal.plan(at: $1, withPhone: false)) }
+        XCTAssertTrue(window.tap("Yes"), window.words)
+        window.pump(0.8)
+        XCTAssertEqual(log.answers, [[true, nil]])
     }
 }

@@ -812,11 +812,13 @@ final class SmartAlarmControllerTests: XCTestCase {
     func testARehearsalTheStrapDoesNotConfirmFails() async throws {
         let alarm = makeAlarm()
         alarm.save(settings(everyDay, window: 0))
+        await settle(alarm)
         alarm.startRehearsal()
         guard case .preparing(let plan) = alarm.rehearsal.phase else { return XCTFail("\(alarm.rehearsal.phase)") }
+        let phoneAt = try XCTUnwrap(plan.phoneAt)
         await pass(alarm, until: plan.strapAt)
         XCTAssertEqual(alarm.rehearsal.phase, .failed)
-        XCTAssertFalse(sounder.whens.contains(.once(plan.phoneAt)))
+        XCTAssertFalse(sounder.whens.contains(.once(phoneAt)))
         XCTAssertFalse(awake.isOn)
     }
 }

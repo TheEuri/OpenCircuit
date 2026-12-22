@@ -576,7 +576,7 @@ private struct Teller {
         }
         guard !last.isGood, now.timeIntervalSince(last.at) < SmartAlarmStory.testCounts else { return nil }
         let detail: String
-        switch (last.feltStrap, last.heardPhone) {
+        switch (last.feltStrap, last.heardPhone != false) {
         case (false, false): detail = String(localized: "In the last test you didn't feel the strap or hear the iPhone.")
         case (false, true): detail = String(localized: "You didn't feel the strap in the last test. Make it snug first.")
         default: detail = String(localized: "You didn't hear the iPhone in the last test. Turn the volume up first.")

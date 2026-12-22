@@ -96,6 +96,8 @@ final class FakeAlarmSlot: SmartAlarmSlot {
     private(set) var checks = 0
     /// False: the strap keeps what it has, and confirms nothing.
     var confirms = true
+    /// Its ten places hold other alarms.
+    var isFull = false
     private var isAttached = false
     private var quietUntil: Date?
     private let clock: () -> Date
@@ -140,6 +142,8 @@ final class FakeAlarmSlot: SmartAlarmSlot {
             state = wanted == nil ? .none : .saved(checkedAt: clock())
         } else if !isAttached || quietUntil.map({ clock() < $0 }) == true {
             state = .waitingForStrap
+        } else if isFull, held == nil {
+            state = .noFreeSlot
         } else if confirms {
             held = wanted
             state = wanted == nil ? .none : .saved(checkedAt: clock())

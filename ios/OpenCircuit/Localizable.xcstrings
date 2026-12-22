@@ -490,41 +490,6 @@
         }
       }
     },
-    "App not running." : {
-      "comment" : "Smart wake alarm: past mornings",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App lief nicht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App cerrada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App fermée."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App chiusa."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App fechado."
-          }
-        }
-      }
-    },
     "As a notification. Silent mode or a Focus can mute it." : {
       "comment" : "Smart wake alarm: the three rows",
       "localizations" : {
@@ -2660,6 +2625,76 @@
         }
       }
     },
+    "Its clock has to change before the %@ alarm. The app sets it while they're connected." : {
+      "comment" : "Smart wake alarm: the clocks change (daylight saving time, or another time zone) before the alarm, and the strap goes by the clock the app gave it. 'They' are the strap and the iPhone; the title says 'Keep the strap near the iPhone'",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Uhr muss vor dem Wecker um %@ umgestellt werden. Das macht die App, solange beide verbunden sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su reloj tiene que cambiar antes de la alarma de las %@. La app lo ajusta mientras estén conectados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son horloge doit changer avant l’alarme de %@. L’app la règle tant qu’ils sont connectés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo orologio deve cambiare prima della sveglia delle %@. L’app lo regola quando sono collegati."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O relógio dela precisa mudar antes do alarme das %@. O app acerta quando os dois estão conectados."
+          }
+        }
+      }
+    },
+    "Its clock has to change first." : {
+      "comment" : "Smart wake alarm, under 'The strap vibrates': the clocks change before the alarm and the strap doesn't know yet",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorher muss seine Uhr umgestellt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes tiene que cambiar su reloj."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son horloge doit d’abord changer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima deve cambiare il suo orologio."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes, o relógio dela precisa mudar."
+          }
+        }
+      }
+    },
     "Jump that counts" : {
       "comment" : "Smart wake alarm: how it works",
       "localizations" : {
@@ -3800,6 +3835,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulseira sem leitura da frequência cardíaca."
+          }
+        }
+      }
+    },
+    "No heart rate since %@. The %@ alarm is still set." : {
+      "comment" : "Smart wake alarm: the strap is connected but sends no heart rate. %1$@ is since when, %2$@ the alarm's time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Herzfrequenz seit %1$@. Der Wecker um %2$@ bleibt gestellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde las %1$@ no hay frecuencia cardiaca. La alarma de las %2$@ sigue activa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune fréquence cardiaque depuis %1$@. L’alarme de %2$@ reste active."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna frequenza cardiaca dalle %1$@. La sveglia delle %2$@ resta attiva."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem frequência cardíaca desde as %1$@. O alarme das %2$@ continua valendo."
           }
         }
       }
@@ -7029,6 +7099,41 @@
         }
       }
     },
+    "The iPhone stays silent, as it would at %@." : {
+      "comment" : "Smart wake alarm: the test, when the alarm leaves the iPhone out or iOS doesn't allow it. The time is the alarm's",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das iPhone bleibt stumm, genau wie um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El iPhone no suena, igual que no sonaría a las %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’iPhone reste silencieux, comme il le resterait à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’iPhone non suona, come non suonerebbe alle %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iPhone não toca, como também não tocaria às %@."
+          }
+        }
+      }
+    },
     "The iPhone won't go off today" : {
       "comment" : "Smart wake alarm: in the morning, while the iPhone may still go off",
       "localizations" : {
@@ -7868,6 +7973,41 @@
         }
       }
     },
+    "The strap vibrates at %@." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Armband vibriert um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda vibra a las %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bracelet vibrera à %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia vibra alle %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pulseira vibra às %@."
+          }
+        }
+      }
+    },
     "The strap vibrates at %@ and the iPhone goes off at %@." : {
       "comment" : "Smart wake alarm: the test",
       "localizations" : {
@@ -8078,6 +8218,76 @@
         }
       }
     },
+    "The strap works" : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Armband funktioniert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La banda funciona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bracelet fonctionne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia funziona"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pulseira funciona"
+          }
+        }
+      }
+    },
+    "The test needs room for one more, for a few minutes." : {
+      "comment" : "Smart wake alarm: the test. After \"The strap is full (10 alarms).\"",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Test braucht für ein paar Minuten Platz für einen weiteren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prueba necesita espacio para una más, durante unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le test a besoin de place pour une de plus, pendant quelques minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prova ha bisogno di spazio per un’altra, per qualche minuto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O teste precisa de espaço para mais um, por alguns minutos."
+          }
+        }
+      }
+    },
     "Then only the strap can wake you. If it doesn't, nothing else goes off." : {
       "comment" : "Smart wake alarm: editing",
       "localizations" : {
@@ -8249,6 +8459,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ a %2$@ bpm"
+          }
+        }
+      }
+    },
+    "To find out today, and not at %@, whether you feel the strap." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So weißt du schon heute, ob du das Armband spürst, und nicht erst um %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para saber hoy, y no a las %@, si sientes la banda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour savoir dès aujourd’hui, et pas à %@, si vous sentez le bracelet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per scoprire oggi, e non alle %@, se senti la fascia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para saber hoje, e não às %@, se você sente a pulseira."
           }
         }
       }
@@ -10747,6 +10992,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No último teste, você não ouviu o iPhone. Antes, aumente o volume."
+          }
+        }
+      }
+    },
+    "You felt it vibrate." : {
+      "comment" : "Smart wake alarm: the test, without the iPhone",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Vibration gespürt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentiste la vibración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez senti la vibration."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai sentito la vibrazione."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você sentiu a vibração."
           }
         }
       }

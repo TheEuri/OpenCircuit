@@ -111,7 +111,7 @@ struct SmartAlarmScreen: View {
 
     private var testHasNews: Bool {
         switch snapshot.rehearsal {
-        case .asking, .failed: return true
+        case .asking, .failed, .strapFull: return true
         case .idle, .preparing, .waiting: return false
         }
     }

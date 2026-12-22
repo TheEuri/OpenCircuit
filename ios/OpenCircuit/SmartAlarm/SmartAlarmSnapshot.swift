@@ -74,8 +74,8 @@ struct SmartAlarmActions {
     var tryOnPhone: () -> Date = { Date().addingTimeInterval(SmartAlarmController.phoneTestDelay) }
     var startRehearsal: () -> Void = {}
     var cancelRehearsal: () -> Void = {}
-    /// Felt the strap, heard the iPhone.
-    var answerRehearsal: (Bool, Bool) -> Void = { _, _ in }
+    /// Felt the strap, heard the iPhone; nil when it wasn't part of the test.
+    var answerRehearsal: (Bool, Bool?) -> Void = { _, _ in }
     /// iOS's question for alarms, then for notifications. Each shows once; later it returns the answer.
     var askForAlarms: () async -> SmartAlarmPhonePermission = { .allowed }
     var askForNotices: () async -> SmartAlarmPhonePermission = { .allowed }
