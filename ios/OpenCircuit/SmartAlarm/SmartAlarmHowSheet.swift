@@ -63,7 +63,7 @@ struct SmartAlarmHowSheet: View {
     private var expectations: [String] {
         let cost = SmartAlarmDraft.cost(windowMinutes: settings.windowMinutes, at: SmartAlarmNotice.clock(occurrence.deadline))
         guard settings.windowMinutes > 0 else { return [cost] }
-        return [cost, String(localized: "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better.")]
+        return [cost, String(localized: "About half of those times it would have found the person awake or nearly so. The other times, asleep. No study has shown that waking up like this makes the morning better.")]
     }
 
     private var advice: [String] {

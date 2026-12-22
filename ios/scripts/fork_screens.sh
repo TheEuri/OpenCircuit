@@ -13,7 +13,10 @@ sim 240 install "$UDID" "$APP" || exit 1
 sim 60 status_bar "$UDID" override --time "22:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1
 # The first launch after an install shows the splash for longer than the wait below.
 sim 60 launch "$UDID" "$BUNDLE" -OCDemoData YES -onboarding.completed.v2 YES >/dev/null 2>&1; sleep "${FIRST_WAIT:-25}"
-grep -vE '^\s*(#|$)' "$HERE/fork_screens.txt" | while IFS='|' read -r name look size lang args; do
+# SHOT_PART=1/2 takes every second one, 2/2 the others.
+PART="${SHOT_PART:-1/1}"
+grep -vE '^\s*(#|$)' "$HERE/fork_screens.txt" | awk -v part="${PART%/*}" -v parts="${PART#*/}" '(NR - 1) % parts == part - 1' |
+while IFS='|' read -r name look size lang args; do
   name=$(echo "$name" | xargs); look=$(echo "$look" | xargs); size=$(echo "$size" | xargs); lang=$(echo "$lang" | xargs)
   sim 60 ui "$UDID" appearance "$look" >/dev/null 2>&1
   sim 60 ui "$UDID" content_size "$size" >/dev/null 2>&1

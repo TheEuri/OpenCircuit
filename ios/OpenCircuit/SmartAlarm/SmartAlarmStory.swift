@@ -281,7 +281,7 @@ private struct Teller {
                         detail: verdict.cardDetail ?? verdict.detail ?? ""))
         story.showsControls = face == .noneSoon || face == .evening
         story.canEdit = story.showsControls
-        story.canTest = next.windowStart.timeIntervalSince(now) > SmartAlarmStory.noTestBeforeWindow
+        story.canTest = canTest(next)
         if isMorning || next.deadline.timeIntervalSince(now) <= SmartAlarmStory.upFrom { story.upCancels = upCancels(next) }
         switch face {
         case .noneSoon: break
@@ -379,7 +379,7 @@ private struct Teller {
                 : Verdict(line: Line(text: String(localized: "Only at the set time")), detail: onTimeOnly)
         }
         if let none = noAlarm(next, at: at, face) { return none }
-        if let test = testTrouble { return test }
+        if let test = testTrouble(next) { return test }
 
         let line: String
         switch days(to: next.deadline) {
@@ -567,14 +567,23 @@ private struct Teller {
         return nil
     }
 
+    private func canTest(_ next: SmartWakeOccurrence) -> Bool {
+        next.windowStart.timeIntervalSince(now) > SmartAlarmStory.noTestBeforeWindow
+    }
+
     /// Not tried yet, or it didn't work when it was. The first morning counts as a test too.
-    private var testTrouble: Verdict? {
-        guard let last = s.lastRehearsal else {
-            guard s.mornings.isEmpty else { return nil }
+    private func testTrouble(_ next: SmartWakeOccurrence) -> Verdict? {
+        guard canTest(next) else { return nil }
+        guard let last = s.lastRehearsal, !last.isGood, now.timeIntervalSince(last.at) < SmartAlarmStory.testCounts else {
+            // A test of the strap alone says nothing about an iPhone that goes off since.
+            let isTested = s.lastRehearsal.map { $0.heardPhone != nil || !s.settings.phoneRings } ?? false
+            guard !isTested, s.mornings.isEmpty else { return nil }
             return Verdict(line: Line(text: String(localized: "Saved. Not tested yet")),
-                           detail: String(localized: "It takes three minutes and shows whether you feel the strap and hear the iPhone."), action: .test)
+                           detail: s.settings.phoneRings
+                               ? String(localized: "It takes three minutes and shows whether you feel the strap and hear the iPhone.")
+                               : String(localized: "It takes three minutes and shows whether you feel the strap."),
+                           action: .test)
         }
-        guard !last.isGood, now.timeIntervalSince(last.at) < SmartAlarmStory.testCounts else { return nil }
         let detail: String
         switch (last.feltStrap, last.heardPhone != false) {
         case (false, false): detail = String(localized: "In the last test you didn't feel the strap or hear the iPhone.")

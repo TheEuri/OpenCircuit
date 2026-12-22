@@ -1655,14 +1655,6 @@
   "it": "Cosa aspettarti",
   "fr": "À quoi s’attendre"
  },
- "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better.": {
-  "comment": "Smart wake alarm: how it works",
-  "es": "La mitad de esas veces habría encontrado a la persona despierta o casi. La otra mitad, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana.",
-  "de": "In der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in der anderen Hälfte hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht.",
-  "pt-BR": "Metade dessas vezes teria encontrado a pessoa acordada ou quase. A outra metade, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor.",
-  "it": "In metà di quei casi avrebbe trovato la persona sveglia o quasi. Nell’altra metà, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina.",
-  "fr": "Dans la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans l’autre moitié, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
- },
  "What helps": {
   "comment": "Smart wake alarm: how it works",
   "es": "Qué ayuda",
@@ -2111,5 +2103,21 @@
   "pt-BR": "As notificações estão desligadas: não há lembrete à noite nem botão “Já levantei” na tela bloqueada.",
   "it": "Le notifiche sono disattivate: niente promemoria la sera e niente pulsante “Sono già in piedi” nella schermata di blocco.",
   "fr": "Les notifications sont désactivées : pas de rappel le soir ni de bouton « Je suis debout » sur l’écran verrouillé."
+ },
+ "About half of those times it would have found the person awake or nearly so. The other times, asleep. No study has shown that waking up like this makes the morning better.": {
+  "comment": "Smart wake alarm: how it works",
+  "es": "En cerca de la mitad de esas veces habría encontrado a la persona despierta o casi. En las demás, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana.",
+  "de": "In etwa der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in den anderen hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht.",
+  "pt-BR": "Em cerca de metade dessas vezes teria encontrado a pessoa acordada ou quase. Nas outras, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor.",
+  "it": "In circa metà di quei casi avrebbe trovato la persona sveglia o quasi. Negli altri, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina.",
+  "fr": "Dans environ la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans les autres, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+ },
+ "It takes three minutes and shows whether you feel the strap.": {
+  "comment": "Smart wake alarm: the line under the dial before the first test, when the iPhone is set to stay silent",
+  "es": "En tres minutos sabrás si sientes la banda.",
+  "de": "In drei Minuten weißt du, ob du das Armband spürst.",
+  "pt-BR": "Leva três minutos e mostra se você sente a pulseira.",
+  "it": "Bastano tre minuti per sapere se senti la fascia.",
+  "fr": "En trois minutes, vous saurez si vous sentez le bracelet."
  }
 }

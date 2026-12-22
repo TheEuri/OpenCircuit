@@ -1,5 +1,6 @@
 # Fork-only. The quickest answer to "does the app compile, and do the strap and alarm tests pass":
-# the Intel pool answers in seconds, and the build folder is kept between runs and branches.
+# the Intel pool answers in seconds, the build folder is kept between runs and branches, and what follows the
+# build runs side by side.
 name: Fork quick
 
 on:
@@ -22,8 +23,8 @@ env:
   SEED: dd-x86_64-xcode26
 
 jobs:
-  app:
-    name: Build, tests, screenshots
+  build:
+    name: Build
     runs-on: macos-26-intel
     timeout-minutes: 75
     steps:
@@ -46,13 +47,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          best=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'] in ('iPhone 17','iPhone 17 Pro','iPhone 16')]
-          best.sort(key=lambda t:([int(n) for n in t[0].split('iOS-')[1].split('-')], t[1]=='iPhone 17'))
-          print(best[-1][2]); print(best[-1], file=sys.stderr)")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"; (xcrun simctl boot "$UDID" || true) &
+          UDID=$(bash scripts/fork_simulator.sh)
           xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
             -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO \
             build-for-testing 2>&1 | tee "$RUNNER_TEMP/quick-build.log" | grep -E 'error:|\*\* (BUILD|TEST)|^ld|^Undefined|^  "' | tail -n 80
@@ -65,24 +60,60 @@ jobs:
       - if: (success() || failure()) && steps.build.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with: { name: '${{ env.SEED }}', path: /tmp/out/dd.tar.zst, retention-days: 2, compression-level: 0 }
-      - name: Strap and alarm tests
-        if: steps.build.outcome == 'success'
+      - if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with: { name: quick-log-build, path: '${{ runner.temp }}/quick-*.log', retention-days: 3 }
+
+  tests:
+    name: Tests (${{ matrix.part }})
+    needs: build
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: alarm, classes: 'SmartAlarm|SmartWake|AllNotifications|Localization' }
+          - { part: strap, classes: 'Helio|Strap' }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the Xcode project
+        run: bash ios/scripts/fork_xcodegen.sh
+      - uses: actions/download-artifact@v4
+        with: { name: '${{ env.SEED }}', path: /tmp/seed }
+      - run: mkdir -p "$DD" && tar -xf /tmp/seed/dd.tar.zst -C "$DD" && rm -rf /tmp/seed
+      - name: Tests
         working-directory: ios
         run: |
           set -o pipefail
+          UDID=$(bash scripts/fork_simulator.sh)
           # Two suites about naps take twenty minutes here and "Fork CI" runs them: the alarm changes nothing they read.
-          ONLY=$(grep -rhoE 'final class (SmartAlarm|SmartWake|Helio|Strap|AllNotifications|Localization)[A-Za-z]*Tests' OpenCircuitTests | grep -vE 'StrapNightDemoteTests|StrapActivityNapTests' | awk '{print "-only-testing:OpenCircuitTests/" $3}' | sort -u)
+          ONLY=$(grep -rhoE 'final class (${{ matrix.classes }})[A-Za-z]*Tests' OpenCircuitTests | grep -vE 'StrapNightDemoteTests|StrapActivityNapTests' | awk '{print "-only-testing:OpenCircuitTests/" $3}' | sort -u)
           xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
             -destination "id=$UDID" -derivedDataPath "$DD" DEVELOPMENT_TEAM= $ONLY \
-            test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "^/.*error:|' failed \(|^Testing failed|Restarting after|\*\* TEST" | tail -n 120
-      - name: Screenshots
-        if: (success() || failure()) && steps.build.outcome == 'success'
-        timeout-minutes: 30
-        env: { SHOT_WAIT: '9' }
-        run: bash ios/scripts/fork_screens.sh "$UDID" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
-      - if: (success() || failure()) && steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with: { name: screens-quick, path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/quick-test.log" | grep -E "^/.*error:|' failed \(|^Testing failed|Restarting after|Executed [0-9]+ test|\*\* TEST" | tail -n 120
       - if: success() || failure()
         uses: actions/upload-artifact@v4
-        with: { name: quick-logs, path: '${{ runner.temp }}/quick-*.log', retention-days: 3 }
+        with: { name: 'quick-log-${{ matrix.part }}', path: '${{ runner.temp }}/quick-*.log', retention-days: 3 }
+
+  pictures:
+    name: Screenshots (${{ matrix.part }})
+    needs: build
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { part: ['1/2', '2/2'] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: '${{ env.SEED }}', path: /tmp/seed }
+      - run: mkdir -p "$DD" && tar -xf /tmp/seed/dd.tar.zst -C "$DD" ./Build/Products && rm -rf /tmp/seed
+      - name: Screenshots
+        env: { SHOT_WAIT: '9', SHOT_PART: '${{ matrix.part }}' }
+        run: |
+          bash ios/scripts/fork_screens.sh "$(bash ios/scripts/fork_simulator.sh)" "$DD/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
+          PART='${{ matrix.part }}'; echo "NAME=screens-quick-${PART%/*}" >> "$GITHUB_ENV"
+      - if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ env.NAME }}', path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }

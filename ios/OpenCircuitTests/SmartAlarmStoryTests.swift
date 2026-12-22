@@ -103,6 +103,27 @@ final class SmartAlarmStoryTests: XCTestCase {
         XCTAssertEqual(tell(later, at: day(28, 23)).headline?.tone, .good, "a week later it is no news any more")
     }
 
+    /// Asked for only while there is time for it, and only for what goes off.
+    func testTheTestThatIsAskedForFitsTheAlarm() {
+        var s = evening()
+        s.lastRehearsal = nil
+        XCTAssertEqual(tell(s, at: day(22, 6, 10)).action, .test)
+        let late = tell(s, at: day(22, 6, 20))
+        XCTAssertNil(late.action)
+        XCTAssertFalse(late.canTest)
+        XCTAssertEqual(late.headline, .init(tone: .good, text: "All set for today"))
+
+        // The strap alone was tried. Now the iPhone goes off too.
+        s.lastRehearsal = .init(at: day(21, 12), feltStrap: true, heardPhone: nil)
+        XCTAssertEqual(tell(s, at: day(21, 23)).action, .test)
+        XCTAssertTrue(tell(s, at: day(21, 23)).detail?.contains("hear the iPhone") == true)
+        s.settings.phoneRings = false
+        XCTAssertNil(tell(s, at: day(21, 23)).action)
+        s.lastRehearsal = nil
+        XCTAssertFalse(tell(s, at: day(21, 23)).detail?.contains("iPhone") == true)
+        XCTAssertEqual(tell(s, at: day(21, 23)).action, .test)
+    }
+
     func testNothingSetAnywhereIsTheWorstNews() {
         func story(_ permission: SmartAlarmPhonePermission) -> SmartAlarmStory {
             tonight {

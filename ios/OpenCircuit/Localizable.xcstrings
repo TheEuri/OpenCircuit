@@ -140,6 +140,41 @@
         }
       }
     },
+    "About half of those times it would have found the person awake or nearly so. The other times, asleep. No study has shown that waking up like this makes the morning better." : {
+      "comment" : "Smart wake alarm: how it works",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In etwa der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in den anderen hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cerca de la mitad de esas veces habría encontrado a la persona despierta o casi. En las demás, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans environ la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans les autres, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In circa metà di quei casi avrebbe trovato la persona sveglia o quasi. Negli altri, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em cerca de metade dessas vezes teria encontrado a pessoa acordada ou quase. Nas outras, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor."
+          }
+        }
+      }
+    },
     "Alarm for" : {
       "comment" : "Smart wake alarm: around the time, in the dial",
       "localizations" : {
@@ -1540,41 +1575,6 @@
         }
       }
     },
-    "Half of those times it would have found the person awake or nearly so. The other half, asleep. No study has shown that waking up like this makes the morning better." : {
-      "comment" : "Smart wake alarm: how it works",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In der Hälfte dieser Fälle wäre die Person schon wach oder fast wach gewesen, in der anderen Hälfte hätte sie geschlafen. Keine Studie hat gezeigt, dass ein solches Aufwachen den Morgen besser macht."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La mitad de esas veces habría encontrado a la persona despierta o casi. La otra mitad, dormida. Ningún estudio ha demostrado que despertarse así mejore la mañana."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans la moitié de ces cas, la personne aurait déjà été réveillée ou presque. Dans l’autre moitié, elle aurait dormi. Aucune étude n’a montré que se réveiller ainsi rend la matinée meilleure."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In metà di quei casi avrebbe trovato la persona sveglia o quasi. Nell’altra metà, addormentata. Nessuno studio ha dimostrato che svegliarsi così renda migliore la mattina."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Metade dessas vezes teria encontrado a pessoa acordada ou quase. A outra metade, dormindo. Nenhum estudo mostrou que acordar assim deixa a manhã melhor."
-          }
-        }
-      }
-    },
     "How did it go?" : {
       "comment" : "Smart wake alarm: the test",
       "localizations" : {
@@ -2481,6 +2481,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ela não deve escorregar no braço. Depois, teste de novo."
+          }
+        }
+      }
+    },
+    "It takes three minutes and shows whether you feel the strap." : {
+      "comment" : "Smart wake alarm: the line under the dial before the first test, when the iPhone is set to stay silent",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In drei Minuten weißt du, ob du das Armband spürst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tres minutos sabrás si sientes la banda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En trois minutes, vous saurez si vous sentez le bracelet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bastano tre minuti per sapere se senti la fascia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leva três minutos e mostra se você sente a pulseira."
           }
         }
       }
