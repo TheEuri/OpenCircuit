@@ -46,7 +46,7 @@ struct SmartAlarmHowSheet: View {
                            note: String(localized: "As you chose."))
         }
         SmartAlarmFact(title: String(localized: "Set time"), value: SmartAlarmNotice.clock(occurrence.deadline),
-                       note: String(localized: "Always, whatever happened before. The strap vibrates for up to a minute."))
+                       note: String(localized: "Also after an early vibration. The strap vibrates for up to a minute."))
     }
 
     static var jump: String {

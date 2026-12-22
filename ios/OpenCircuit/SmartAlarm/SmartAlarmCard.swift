@@ -16,7 +16,7 @@ struct SmartAlarmCard: View {
                 Image(systemName: "alarm.waves.left.and.right").foregroundStyle(Theme.sleep)
             } trailing: {
                 if card.time == nil {
-                    Text("Off").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Text(SmartAlarmStory.off).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                 }
                 KeylineGlyph(.chevronRight, size: 12, relativeTo: .caption).foregroundStyle(.tertiary)
             }
@@ -71,6 +71,6 @@ struct SmartAlarmCard: View {
 
     private var spoken: String {
         let name = String(localized: "Smart wake alarm")
-        return (card.time == nil ? [name, String(localized: "Off"), card.spoken] : [name, card.spoken]).joined(separator: ". ")
+        return (card.time == nil ? [name, SmartAlarmStory.off, card.spoken] : [name, card.spoken]).joined(separator: ". ")
     }
 }

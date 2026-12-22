@@ -5,6 +5,7 @@
 
 Each JSON file maps the English key to its translations and an optional comment:
     {"Saved on the strap at %@": {"comment": "Smart alarm, tonight", "es": "…", "de": "…", "pt-BR": "…", "it": "…", "fr": "…"}}
+"en" gives the English of a key that isn't its own text (`defaultValue:`).
 A key that exists already is left alone unless "replace": true. The file is written back in Xcode's own format,
 so the difference is only the new keys. Anything incomplete is refused and nothing is written.
 """
@@ -36,7 +37,7 @@ for path in sources:
             if missing:
                 problems.append(f"{key!r}: missing {', '.join(missing)}")
             for language in LANGUAGES:
-                if language in entry and specifiers(entry[language]) != specifiers(key):
+                if language in entry and specifiers(entry[language]) != specifiers(entry.get("en", key)):
                     problems.append(f"{key!r}: {language} has different placeholders")
             if key in strings and not entry.get("replace"):
                 print("already there:", key)
@@ -51,7 +52,11 @@ if problems:
 keys = [k for k in strings if k not in new]
 for key, entry in new.items():
     value = {"comment": entry["comment"]} if entry.get("comment") else {}
-    value["localizations"] = {l: {"stringUnit": {"state": "translated", "value": entry[l]}} for l in LANGUAGES}
+    units = {l: {"stringUnit": {"state": "translated", "value": entry[l]}} for l in LANGUAGES}
+    if "en" in entry:
+        # As Xcode writes it.
+        units["en"] = {"stringUnit": {"state": "new", "value": entry["en"]}}
+    value["localizations"] = dict(sorted(units.items()))
     strings[key] = value
     mine = order(key)
     spot = next((i for i, other in enumerate(keys) if order(other) > mine), len(keys))

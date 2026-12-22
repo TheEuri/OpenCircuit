@@ -54,6 +54,23 @@ public enum SmartWakeStrapPlan {
             : SmartWakeStrapAlarm(minuteOfDay: settings.minuteOfDay, weekdays: others)
     }
 
+    /// The first time `held` goes off on a day without a wanted alarm: a morning that was skipped, a day that was
+    /// taken out, or any day once the alarm is off. It happens while the strap hasn't heard of the change. nil when
+    /// there is none before the day of the next wanted one.
+    public static func unwanted(from held: SmartWakeStrapAlarm, for settings: SmartWakeSettings, at now: Date,
+                                calendar: Calendar) -> Date? {
+        let end = settings.nextOccurrence(after: now, calendar: calendar).map { calendar.startOfDay(for: $0.deadline) }
+        var last = now
+        for _ in 0..<7 {
+            guard let time = calendar.nextDate(after: last, matching: DateComponents(hour: held.hour, minute: held.minute, second: 0),
+                                               matchingPolicy: .nextTime, repeatedTimePolicy: .first),
+                  end.map({ time < $0 }) ?? true else { return nil }
+            if held.goesOff(at: time, calendar: calendar) { return time }
+            last = time
+        }
+        return nil
+    }
+
     /// The moment until which the strap's alarm must be left alone, when now is too close to its time.
     public static func quietUntil(for settings: SmartWakeSettings, at now: Date, calendar: Calendar) -> Date? {
         var unskipped = settings

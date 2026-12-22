@@ -9,10 +9,10 @@ enum SmartAlarmNotice: Equatable {
     case evening(deadline: Date, isOnStrap: Bool = true, isOnPhone: Bool = true)
     /// At the wake-up time: the strap is vibrating, the iPhone comes at `phoneAt`.
     case deadline(deadline: Date, phoneAt: Date)
-    /// The strap vibrated before the wake-up time.
-    case called(at: Date, deadline: Date)
+    /// The strap vibrated before the wake-up time. `isStillSet`: something goes off then, too.
+    case called(at: Date, deadline: Date, isStillSet: Bool = true)
     /// The app was closed during the night.
-    case closed(deadline: Date)
+    case closed(deadline: Date, isStillSet: Bool = true)
 
     static let prefix = "smartAlarm.notice."
     /// The category that carries the "I'm up" button.
@@ -22,7 +22,7 @@ enum SmartAlarmNotice: Equatable {
 
     var deadline: Date {
         switch self {
-        case .evening(let deadline, _, _), .deadline(let deadline, _), .called(_, let deadline), .closed(let deadline):
+        case .evening(let deadline, _, _), .deadline(let deadline, _), .called(_, let deadline, _), .closed(let deadline, _):
             return deadline
         }
     }
@@ -41,6 +41,8 @@ enum SmartAlarmNotice: Equatable {
 
     var copy: (title: String, body: String) {
         let alarm = Self.clock(deadline)
+        // Changed or deleted on the strap during the night, with the iPhone told to stay silent.
+        let nothing = String(localized: "Nothing will go off at \(alarm)") + "."
         switch self {
         case .evening(deadline: _, isOnStrap: true, isOnPhone: _):
             return (String(localized: "The \(alarm) alarm is saved"),
@@ -52,12 +54,13 @@ enum SmartAlarmNotice: Equatable {
         case .deadline(_, let phoneAt):
             return (String(localized: "\(alarm), time to wake up"),
                     String(localized: "The iPhone goes off at \(Self.clock(phoneAt)). Hold here to cancel it."))
-        case .called(let at, _):
+        case .called(let at, _, let isStillSet):
             return (String(localized: "The strap vibrated at \(Self.clock(at))"),
-                    String(localized: "Your heart rate rose. The \(alarm) alarm is still on. Already up? Hold here."))
-        case .closed:
+                    isStillSet ? String(localized: "Your heart rate rose. The \(alarm) alarm is still on. Already up? Hold here.") : nothing)
+        case .closed(_, let isStillSet):
             return (String(localized: "OpenCircuit was closed"),
-                    String(localized: "It won't vibrate early tonight. The \(alarm) alarm is still on. To follow the night again, open the app."))
+                    isStillSet ? String(localized: "It won't vibrate early tonight. The \(alarm) alarm is still on. To follow the night again, open the app.")
+                        : nothing)
         }
     }
 

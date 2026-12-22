@@ -37,7 +37,7 @@ struct DeviceChoiceView: View {
         var note = String(localized: "The \(choice.current.inlineName) disconnects. Its history stays on this phone.")
         // Fork: the smart wake alarm lives on the strap.
         if SmartAlarmController.inUse?.settings.isOn == true {
-            note += " " + String(localized: "The smart wake alarm belongs to the strap, so it turns off.")
+            note += " " + String(localized: "The smart wake alarm turns off on the iPhone, but the strap keeps vibrating at the set time. To stop that too, turn the alarm off first.")
         }
         return note
     }
