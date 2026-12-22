@@ -1,0 +1,19 @@
+# Fork-only, fast check: the alarm's pure logic compiled and tested alone on Linux, where a runner
+# answers in seconds. The real suite (fork-ci.yml) still runs everything on a Mac.
+name: Fork logic
+on:
+  push:
+    branches: ['smart-wake-strap', 'smart/**']
+permissions:
+  contents: read
+concurrency:
+  group: fork-logic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  logic:
+    name: Alarm logic (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash ios/scripts/fork_logic.sh "$RUNNER_TEMP/logic"

@@ -1,0 +1,118 @@
+# Fork-only build. Not part of the upstream project: it compiles, tests, takes simulator
+# screenshots and produces an unsigned IPA to sideload with a free Apple account.
+name: Fork CI
+
+on:
+  push:
+    branches: ['smart-wake-strap', 'ci/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_INSTALL_CLEANUP: '1'
+
+jobs:
+  kit:
+    name: Kit tests
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: swift test
+        working-directory: ios/OpenCircuitKit
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          swift test --parallel --build-system swiftbuild 2>&1 | tee "$RUNNER_TEMP/kit.log" | grep -vE '^\[[0-9]+/[0-9]+\]' | tail -n 80
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: kit-log, path: '${{ runner.temp }}/kit.log', retention-days: 3 }
+
+  ipa:
+    name: Unsigned IPA
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the Xcode project
+        run: bash ios/scripts/fork_xcodegen.sh
+      - name: Build for iPhone
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+            build 2>&1 | tee "$RUNNER_TEMP/ipa.log" | grep -E 'error:|warning: unre|\*\* BUILD|Compiling|^ld' | tail -n 60
+      - name: Package with the entitlements a sideloader needs to see
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/OpenCircuit.app"
+          GROUP=$(awk '/OC_APP_GROUP_ID:/{print $2; exit}' project.yml)
+          for pair in "OpenCircuit/OpenCircuit.entitlements:$APP" "ScoresWidget/ScoresWidget.entitlements:$APP/PlugIns/ScoresWidget.appex"; do
+            ent="$RUNNER_TEMP/$(basename "${pair%%:*}")"; sed "s/\$(OC_APP_GROUP_ID)/$GROUP/g" "${pair%%:*}" > "$ent"; plutil -lint "$ent"
+          done
+          find "$APP" -name '*.framework' -maxdepth 3 -exec codesign --force --sign - {} \;
+          [ -d "$APP/PlugIns/WorkoutWidget.appex" ] && codesign --force --sign - "$APP/PlugIns/WorkoutWidget.appex"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/ScoresWidget.entitlements" "$APP/PlugIns/ScoresWidget.appex"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/OpenCircuit.entitlements" "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | head -30
+          cd "$RUNNER_TEMP" && rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/ && zip -qry OpenCircuit-despertador.ipa Payload && ls -lh OpenCircuit-despertador.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: '${{ runner.temp }}/OpenCircuit-despertador.ipa', retention-days: 3, compression-level: 0 }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: ipa-log, path: '${{ runner.temp }}/ipa.log', retention-days: 3 }
+
+  simulator:
+    name: App tests and screenshots
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [xcode-27, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the Xcode project
+        run: bash ios/scripts/fork_xcodegen.sh
+      - name: Pick and boot a simulator
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          best=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'] in ('iPhone 17','iPhone 17 Pro','iPhone 16')]
+          best.sort(key=lambda t:([int(n) for n in t[0].split('iOS-')[1].split('-')], t[1]=='iPhone 17'))
+          print(best[-1][2]); print(best[-1], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl boot "$UDID" || true
+      - name: Build for testing
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" DEVELOPMENT_TEAM= \
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/sim-build.log" | grep -E 'error:|\*\* (BUILD|TEST)|^ld' | tail -n 60
+      - name: Screenshots
+        if: success() && hashFiles('ios/scripts/fork_screens.sh') != ''
+        run: bash ios/scripts/fork_screens.sh "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/OpenCircuit.app" "$RUNNER_TEMP/screens"
+      - if: always() && hashFiles('ios/scripts/fork_screens.sh') != ''
+        uses: actions/upload-artifact@v4
+        with: { name: 'screens-${{ matrix.os }}', path: '${{ runner.temp }}/screens', retention-days: 3, if-no-files-found: ignore }
+      - name: App tests
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project OpenCircuit.xcodeproj -scheme OpenCircuit -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" DEVELOPMENT_TEAM= \
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/sim-test.log" | grep -E "error:|failed|Executed|\*\* TEST" | grep -v 'passed' | tail -n 80
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: 'sim-logs-${{ matrix.os }}', path: '${{ runner.temp }}/sim-*.log', retention-days: 3 }

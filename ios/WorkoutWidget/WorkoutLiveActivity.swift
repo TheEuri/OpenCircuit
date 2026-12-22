@@ -319,14 +319,19 @@ private struct IslandWidthAdaptive<Wide: View, Narrow: View>: View {
     @ViewBuilder var narrow: Narrow
 
     var body: some View {
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *) {
             LimitedWidthSwitch(wide: wide, narrow: narrow)
         } else {
             wide
         }
+        #else
+        wide  // Fork: the environment key needs the iOS 27 SDK; older Xcodes always show the wide island.
+        #endif
     }
 }
 
+#if compiler(>=6.4)
 @available(iOS 27.0, *)
 private struct LimitedWidthSwitch<Wide: View, Narrow: View>: View {
     @Environment(\.isDynamicIslandLimitedInWidth) private var isLimited
@@ -337,6 +342,7 @@ private struct LimitedWidthSwitch<Wide: View, Narrow: View>: View {
         if isLimited { narrow } else { wide }
     }
 }
+#endif
 
 /// Narrow-island layout: the glyph sits ABOVE its value, using the pill's height instead of its
 /// width. The value uses a compact rounded face and may shrink (never truncate) so a 5-digit clock

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Fork-only: simulator screenshots of the demo screens listed in fork_screens.txt.
+# usage: fork_screens.sh <simulator udid> <OpenCircuit.app> <output dir>
+# Each line of the list: name | appearance (light, dark) | text size | language | launch arguments
+set -uo pipefail
+UDID="$1"; APP="$2"; OUT="$3"; HERE="$(cd "$(dirname "$0")" && pwd)"
+BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+mkdir -p "$OUT"
+xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1
+xcrun simctl install "$UDID" "$APP" || exit 1
+xcrun simctl status_bar "$UDID" override --time "22:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 >/dev/null 2>&1
+grep -vE '^\s*(#|$)' "$HERE/fork_screens.txt" | while IFS='|' read -r name look size lang args; do
+  name=$(echo "$name" | xargs); look=$(echo "$look" | xargs); size=$(echo "$size" | xargs); lang=$(echo "$lang" | xargs)
+  xcrun simctl ui "$UDID" appearance "$look" >/dev/null 2>&1
+  xcrun simctl ui "$UDID" content_size "$size" >/dev/null 2>&1
+  # shellcheck disable=SC2086
+  xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" $args -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" </dev/null >/dev/null 2>"$OUT/$name.err"
+  sleep "${SHOT_WAIT:-5}"
+  if xcrun simctl io "$UDID" screenshot --type=png "$OUT/$name.png" </dev/null >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fi
+  [ -s "$OUT/$name.err" ] || rm -f "$OUT/$name.err"
+done
+xcrun simctl ui "$UDID" appearance light >/dev/null 2>&1; xcrun simctl ui "$UDID" content_size large >/dev/null 2>&1
+ls -1 "$OUT" | wc -l
