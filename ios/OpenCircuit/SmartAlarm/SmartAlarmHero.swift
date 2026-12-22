@@ -12,7 +12,6 @@ struct SmartAlarmHero: View {
     let iAmUp: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var scheme
     @State private var isRetrying = false
 
     /// Looking for the strap takes seconds, and every tap would start it over.
@@ -106,20 +105,11 @@ struct SmartAlarmHero: View {
 
     private func upButton(_ cancels: String) -> some View {
         VStack(spacing: 9) {
-            Button {
+            SmartAlarmMainButton(title: String(localized: "I'm up")) {
                 // Felt as well as seen: whoever taps this may not have opened both eyes yet.
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 iAmUp()
-            } label: {
-                Text("I'm up")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(Theme.accent)
             SmartAlarmCentredLine(line: .init(text: cancels))
                 .font(.footnote)
                 .foregroundStyle(.secondary)

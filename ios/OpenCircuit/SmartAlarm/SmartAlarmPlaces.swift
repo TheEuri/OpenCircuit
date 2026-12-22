@@ -18,6 +18,16 @@ enum SmartAlarmPlaces {
     }
 
     private static func end(of next: SmartWakeOccurrence, _ s: SmartAlarmSnapshot) -> Date { s.phoneAt ?? next.deadline }
+
+    /// The seconds in which Bluetooth may still be connecting belong to the app, not to each view: a card that warns
+    /// must not open a page that says "Connecting…".
+    static func settled(_ moment: SmartAlarmMoment, firstShown: Date) -> SmartAlarmMoment {
+        let seconds = TimeInterval(SmartAlarmLive<EmptyView>.settlingTime.components.seconds)
+        return SmartAlarmMoment(now: moment.now, isSettling: moment.isSettling && moment.now < firstShown.addingTimeInterval(seconds))
+    }
+
+    /// When the alarm was first on screen since the app started: `SmartAlarmWatch` is there from the first moment.
+    @MainActor static let firstShown = Date()
 }
 
 /// `SmartAlarmLive`, or in a screenshot the made-up state it asks for.
@@ -34,11 +44,17 @@ struct SmartAlarmFeed<Content: View>: View {
             let demo = SmartAlarmDemo.snapshot(state)
             content(demo.snapshot, SmartAlarmActions(), demo.moment)
         } else {
-            SmartAlarmLive(content: content)
+            live
         }
         #else
-        SmartAlarmLive(content: content)
+        live
         #endif
+    }
+
+    private var live: some View {
+        SmartAlarmLive { snapshot, actions, moment in
+            content(snapshot, actions, SmartAlarmPlaces.settled(moment, firstShown: SmartAlarmPlaces.firstShown))
+        }
     }
 }
 
