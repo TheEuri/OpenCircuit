@@ -23,7 +23,7 @@ extension SmartAlarmController.Environment {
                  let connection = HelioConnection.shared
                  return HelioStatus.from(connection: connection.state, phase: connection.session?.phase, hasKey: true,
                                          keyRejected: HelioKeyStore.shared.isRejected, hasSavedStrap: true,
-                                         endedBusy: connection.endedBusy).kind
+                                         endedBusy: connection.endedBusy, loginTrouble: connection.session?.loginTrouble).kind
              },
              phoneBattery: {
                  let device = UIDevice.current

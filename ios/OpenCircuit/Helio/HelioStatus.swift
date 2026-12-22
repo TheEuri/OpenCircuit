@@ -39,7 +39,7 @@ struct HelioStatus: Equatable {
     /// keep `zeppBluetoothCopy` as the direct instruction.
     static let zeppCoexistCopy = String(localized: "Zepp can stay installed and open: both apps share the strap's connection. If OpenCircuit ever says the strap is busy, wait a minute and try again. Start workouts in OpenCircuit (Activity tab ▸ Workout).")
 
-    /// The strap has refused a key it accepted before several times in a row (`HelioSession.keyKeepsBeingRefused`).
+    /// The strap goes on refusing a key it accepted before (`HelioSession.LoginTrouble.refused`).
     static let keepsRefusingCopy = String(localized: "The strap keeps refusing the saved key. OpenCircuit goes on trying. If you unpaired the strap in Zepp or reset it, get the key again and replace it.")
 
     /// - Parameters:
@@ -47,10 +47,11 @@ struct HelioStatus: Equatable {
     ///   - phase: the live session's phase, nil without a session.
     ///   - hasKey / keyRejected: from the key store.
     ///   - hasSavedStrap: a strap was connected on this phone before.
-    ///   - keyKeepsBeingRefused: the session's, while it goes on trying.
+    ///   - loginTrouble: the session's (smart wake alarm). Every screen has to pass it: the phase goes on saying
+    ///     `.authenticating`, for hours if need be.
     static func from(connection: HelioConnection.State, phase: HelioSession.Phase?, hasKey: Bool,
                      keyRejected: Bool, hasSavedStrap: Bool, endedBusy: Bool = false,
-                     keyKeepsBeingRefused: Bool = false) -> HelioStatus {
+                     loginTrouble: HelioSession.LoginTrouble? = nil) -> HelioStatus {
         switch connection {
         case .bluetoothOff:
             return .init(kind: .bluetoothOff, title: String(localized: "Bluetooth is off"),
@@ -86,8 +87,8 @@ struct HelioStatus: Equatable {
         case .keyRejected?:
             return rejected
         case .authenticating?:
-            return .init(kind: .authenticating, title: String(localized: "Checking the key…"),
-                         detail: keyKeepsBeingRefused ? keepsRefusingCopy : nil, tone: .working)
+            if let loginTrouble { return goesOnTrying(loginTrouble) }   // smart wake alarm
+            return .init(kind: .authenticating, title: String(localized: "Checking the key…"), detail: nil, tone: .working)
         case .strapBusy?:
             return busy
         case .unsupported?:
@@ -99,6 +100,14 @@ struct HelioStatus: Equatable {
             return .init(kind: .syncing, title: String(localized: "Syncing history…"), detail: nil, tone: .working)
         case .ready?:
             return .init(kind: .ready, title: String(localized: "Connected"), detail: nil, tone: .good)
+        }
+    }
+
+    /// The logins go on failing and the app goes on trying: what is wrong matters more than that it is busy with it.
+    private static func goesOnTrying(_ trouble: HelioSession.LoginTrouble) -> HelioStatus {
+        switch trouble {
+        case .refused: return .init(kind: .keyRejected, title: rejected.title, detail: keepsRefusingCopy, tone: .attention)
+        case .unanswered: return busy
         }
     }
 

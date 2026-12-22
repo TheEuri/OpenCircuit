@@ -562,8 +562,8 @@ final class HelioSession: WearableSession {
     var measureShowsNight = false
     /// A find or a buzz waits for a new login: the strap understands another app's right now.
     var motorWaitsForLogin = false
-    /// The strap goes on refusing a key it accepted before.
-    var keyKeepsBeingRefused = false
+    /// Logging in with a key this strap accepted before goes on failing. It is tried on and on, and the screens say so.
+    var loginTrouble: LoginTrouble?
     @ObservationIgnored var nightHeartRateObserver: (@MainActor (Int, Date) -> Void)?
     @ObservationIgnored var smartAlarmEditorObserver: (@MainActor (ZeppAlarmEditor.Event) -> Void)?
     @ObservationIgnored var onSmartAlarmSetupRead: (@MainActor () -> Void)? { didSet { tellLateSetupRead() } }
@@ -999,7 +999,8 @@ final class HelioSession: WearableSession {
         appInBackground = false
         switch phase {
         case .keyless, .keyRejected, .strapBusy: startTierZero()
-        case .starting, .authenticating, .settingUp, .ready, .syncing, .unsupported: break
+        case .authenticating: retryLoginNow()   // smart wake alarm
+        case .starting, .settingUp, .ready, .syncing, .unsupported: break
         }
     }
 
