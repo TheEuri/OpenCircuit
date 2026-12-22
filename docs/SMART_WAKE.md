@@ -108,8 +108,11 @@ What helps mornings more than any alarm is enough sleep. The alarm says what an 
 | The strap's alarm slot | `SmartAlarmStrapSlot.swift` |
 | The iPhone's alarms: AlarmKit, or notifications before iOS 26 | `SmartAlarmPhone.swift` |
 | Notices, silence, records of the nights, rehearsal | `SmartAlarmNotices.swift`, `SmartAlarmKeepAwake.swift`, `SmartAlarmNights.swift`, `SmartAlarmRehearsal.swift` |
-| What the session does for it: the night's heart rate, vibrations that must be answered, logging in again beside Zepp | `ios/OpenCircuit/Helio/HelioSession+SmartAlarm.swift` and its neighbours |
+| What the strap's session does for it: the night's heart rate, vibrations that must be answered, seeing Zepp log in and logging in again, seconds of extra time from iOS | `ios/OpenCircuit/Helio/HelioSession+SmartAlarm.swift`, `HelioConnection+SmartAlarm.swift`, `StrapNightHeartRate.swift`, `StrapCallPlayer.swift`, `StrapLoginWatch.swift`, `StrapExtraTime.swift` |
+| The minute around the strap's own alarm, when nothing else is sent to it | `SmartAlarmLinkHold.swift` |
 | What every screen says, in one place, and the dial | `SmartAlarmStory.swift`, `SmartAlarmDial.swift` |
+| The page, the card and where they show up | `SmartAlarmView.swift`, `SmartAlarmHero.swift`, `SmartAlarmControls.swift`, `SmartAlarmCard.swift`, `SmartAlarmPlaces.swift` |
+| Editing, the first time, the test, how it works, past mornings | `SmartAlarmEditSheet.swift`, `SmartAlarmFirstTimeView.swift`, `SmartAlarmTestSheet.swift`, `SmartAlarmHowSheet.swift`, `SmartAlarmMorningsView.swift` |
 
 Rules for changing it:
 
