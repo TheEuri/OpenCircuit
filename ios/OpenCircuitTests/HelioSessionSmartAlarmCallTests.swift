@@ -478,4 +478,21 @@ final class HelioSessionSmartAlarmCallTests: XCTestCase {
         XCTAssertFalse(rig.strap.isBuzzing)
         XCTAssertFalse(rig.findState.callOwesStop)
     }
+
+    /// That stop and the next buzz wait for the same login.
+    func testAnOwedStopGoesOutBeforeTheBuzzThatComesAfterIt() {
+        rig.connect()
+        XCTAssertNil(session.startFind())
+        rig.pass(1)
+        rig.link.zeppLogsIn()
+        rig.pass(0.25)
+        session.stopFind()
+        XCTAssertNil(session.buzz())
+        XCTAssertTrue(rig.pass(atMost: 5) { !self.session.motorWaitsForLogin })
+        XCTAssertEqual(rig.motor.suffix(2), [0x06, 0x03])
+        XCTAssertTrue(rig.strap.isBuzzing, "the buzz is felt")
+        rig.pass(3)
+        XCTAssertFalse(rig.strap.isBuzzing)
+        XCTAssertFalse(rig.findState.callOwesStop)
+    }
 }

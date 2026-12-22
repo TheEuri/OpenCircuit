@@ -519,8 +519,9 @@ extension HelioSession {
             smartWake.keyIsProved = true
             keyStore?.noteAccepted(by: identityID)
         }
-        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
+        // First: right behind the find or the buzz that waited for this login, it would cut that off.
         sendOwedCallStop()
+        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
     }
 
     // MARK: The first login of a connection
