@@ -183,11 +183,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     /// The smart wake alarm's "I'm up" button, the app's only notification action. A plain tap on any
-    /// notification opens the app, as always.
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    /// notification opens the app, as always. Not the `async` form: that one may answer iOS off the main thread,
+    /// and UIKit ends the app for it.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
         guard let deadline = SmartAlarmNotice.awakeDeadline(action: response.actionIdentifier,
-                                                            userInfo: response.notification.request.content.userInfo) else { return }
-        await SmartAlarmController.inUse?.iAmAwakeFromNotice(deadline: deadline)
+                                                            userInfo: response.notification.request.content.userInfo) else {
+            return completionHandler()
+        }
+        Task { @MainActor in
+            await SmartAlarmController.inUse?.iAmAwakeFromNotice(deadline: deadline)
+            completionHandler()
+        }
     }
 
     /// Closed in the app switcher while the smart wake alarm follows the night: say so, as far as iOS lets it.
