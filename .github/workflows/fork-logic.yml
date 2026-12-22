@@ -3,7 +3,7 @@
 name: Fork logic
 on:
   push:
-    branches: ['smart-wake-strap', 'smart/**']
+    branches: ['smart-wake-strap', 'smart/**', 'logic/**']
 permissions:
   contents: read
 concurrency:
