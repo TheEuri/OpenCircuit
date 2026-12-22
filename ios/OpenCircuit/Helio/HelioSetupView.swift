@@ -29,8 +29,17 @@ struct DeviceChoiceView: View {
             Button("Use the RingConn ring") { DeviceSwitcher.activate(.ringConn) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The \(choice.current.inlineName) disconnects. Its history stays on this phone.")
+            Text(switchNote)
         }
+    }
+
+    private var switchNote: String {
+        var note = String(localized: "The \(choice.current.inlineName) disconnects. Its history stays on this phone.")
+        // Fork: the smart wake alarm lives on the strap.
+        if SmartAlarmController.inUse?.settings.isOn == true {
+            note += " " + String(localized: "The smart wake alarm belongs to the strap, so it turns off.")
+        }
+        return note
     }
 
     private func row(_ device: ActiveDeviceChoice, detail: String, action: @escaping () -> Void) -> some View {
