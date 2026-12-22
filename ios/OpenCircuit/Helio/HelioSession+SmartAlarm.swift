@@ -519,8 +519,9 @@ extension HelioSession {
             smartWake.keyIsProved = true
             keyStore?.noteAccepted(by: identityID)
         }
-        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
+        // First: right behind the find or the buzz that waited for this login, it would cut that off.
         sendOwedCallStop()
+        if smartWake.openLogin?.stage == .proving { endLogin(proved: true) }
     }
 
     // MARK: The first login of a connection
@@ -636,7 +637,8 @@ extension HelioSession {
         stopFind()
         smartWake.callCount += 1
         smartWake.call = .init(id: smartWake.callCount, onFirstAnswer: onFirstAnswer, done: done)
-        smartWake.player = StrapCallPlayer(pulses, quietAt: quietMinute(after: now), owesStop: findState.callOwesStop)
+        smartWake.player = StrapCallPlayer(pulses, quietAt: smartWakeEnvironment.hold.quietMinute(after: now),
+                                           owesStop: findState.callOwesStop)
         helioLog.notice("helio: call START (\(pulses.count, privacy: .public) pulse(s))")
         extraTime.hold(.call)
         let loginIsDead = motorNeedsLogin
@@ -687,13 +689,6 @@ extension HelioSession {
             let now = self.clock()
             self.feedCall { $0.loggedIn(proved, now: now) }
         }
-    }
-
-    /// The next time nothing may go out on `0x001A`, unless it is over already.
-    private func quietMinute(after now: Date) -> Date? {
-        guard let times = smartWakeEnvironment.hold.times,
-              now < times.deadline.addingTimeInterval(SmartAlarmLinkHold.quietAfter) else { return nil }
-        return times.deadline.addingTimeInterval(-SmartAlarmLinkHold.quietBefore)
     }
 
     /// The `06` a call couldn't prove, on the same connection, now that the strap understands this app again.
@@ -752,8 +747,10 @@ extension HelioSession {
         return String(localized: "The strap's own alarm is about to go off, so nothing else vibrates it now. Try again in two minutes.")
     }
 
-    /// The strap understands another app's login by now: log in first, and `start` then. false: no need.
-    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> Void) -> Bool {
+    /// The strap understands another app's login by now: log in first, and `start` then. false: no need. The screen
+    /// shows it as running meanwhile, so `motorNotice` says it when nothing starts after all.
+    func waitsForLogin(_ start: @escaping @MainActor (HelioSession) -> String?) -> Bool {
+        motorNotice = nil
         guard ready, canVibrate, motorNeedsLogin else { return false }
         guard !motorWaitsForLogin else { return true }
         motorWaitsForLogin = true
@@ -761,9 +758,14 @@ extension HelioSession {
             // Stopped (or the screen left) meanwhile: then nothing starts late.
             guard let self, self.motorWaitsForLogin else { return }
             self.motorWaitsForLogin = false
-            if proved { start(self) }
+            self.motorNotice = proved ? start(self) : Self.didNotVibrate
         }
         return true
+    }
+
+    /// What Shortcuts says about it.
+    private static var didNotVibrate: String {
+        WearableShortcuts.sentence(.busy, ActiveDeviceChoice.helioStrap.inlineName) + String(localized: " It didn't vibrate.")
     }
 
     /// A find's or a buzz's stop that went out while the strap understood another app's login: nobody heard it, so
